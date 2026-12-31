@@ -1,0 +1,206 @@
+{
+ "Generali": [
+  {
+   "name": "Copia",
+   "icon": "svg:copia",
+   "mac": "cmd+c",
+   "win": "ctrl+c"
+  },
+  {
+   "name": "Incolla",
+   "icon": "svg:incolla",
+   "mac": "cmd+v",
+   "win": "ctrl+v"
+  },
+  {
+   "name": "Taglia",
+   "icon": "svg:taglia",
+   "mac": "cmd+x",
+   "win": "ctrl+x"
+  },
+  {
+   "name": "Annulla",
+   "icon": "svg:annulla",
+   "mac": "cmd+z",
+   "win": "ctrl+z"
+  },
+  {
+   "name": "Ripeti",
+   "icon": "svg:ripeti",
+   "mac": "cmd+shift+z",
+   "win": "ctrl+y"
+  },
+  {
+   "name": "Salva",
+   "icon": "svg:salva",
+   "mac": "cmd+s",
+   "win": "ctrl+s"
+  },
+  {
+   "name": "Seleziona tutto",
+   "icon": "svg:seleziona",
+   "mac": "cmd+a",
+   "win": "ctrl+a"
+  },
+  {
+   "name": "Cerca",
+   "icon": "svg:cerca",
+   "mac": "cmd+f",
+   "win": "ctrl+f"
+  },
+  {
+   "name": "Stampa",
+   "icon": "svg:stampa",
+   "mac": "cmd+p",
+   "win": "ctrl+p"
+  }
+ ],
+ "Sistema": [
+  {
+   "name": "Cambia app",
+   "icon": "svg:cambia",
+   "mac": "cmd+tab",
+   "win": "alt+tab"
+  },
+  {
+   "name": "Ricerca sistema",
+   "icon": "svg:cerca",
+   "mac": "cmd+space",
+   "win": "win+s"
+  },
+  {
+   "name": "Blocca schermo",
+   "icon": "svg:lucchetto",
+   "mac": "ctrl+cmd+q",
+   "win": "win+l"
+  },
+  {
+   "name": "Cattura area",
+   "icon": "svg:foto",
+   "mac": "cmd+shift+4",
+   "win": "win+shift+s"
+  },
+  {
+   "name": "Chiudi app",
+   "icon": "svg:chiudi",
+   "mac": "cmd+q",
+   "win": "alt+f4"
+  }
+ ],
+ "Browser": [
+  {
+   "name": "Nuova scheda",
+   "icon": "svg:piu",
+   "mac": "cmd+t",
+   "win": "ctrl+t"
+  },
+  {
+   "name": "Chiudi scheda",
+   "icon": "svg:chiudi",
+   "mac": "cmd+w",
+   "win": "ctrl+w"
+  },
+  {
+   "name": "Riapri scheda",
+   "icon": "svg:ripeti",
+   "mac": "cmd+shift+t",
+   "win": "ctrl+shift+t"
+  },
+  {
+   "name": "Ricarica",
+   "icon": "svg:ricarica",
+   "mac": "cmd+r",
+   "win": "ctrl+r"
+  },
+  {
+   "name": "Scheda successiva",
+   "icon": "svg:avanti",
+   "mac": "ctrl+tab",
+   "win": "ctrl+tab"
+  },
+  {
+   "name": "Barra indirizzi",
+   "icon": "svg:globo",
+   "mac": "cmd+l",
+   "win": "ctrl+l"
+  },
+  {
+   "name": "Zoom +",
+   "icon": "svg:zoomin",
+   "mac": "cmd+plus",
+   "win": "ctrl+plus"
+  },
+  {
+   "name": "Zoom -",
+   "icon": "svg:zoomout",
+   "mac": "cmd+-",
+   "win": "ctrl+-"
+  }
+ ],
+ "Word / Office": [
+  {
+   "name": "Grassetto",
+   "icon": "svg:grassetto",
+   "mac": "cmd+b",
+   "win": "ctrl+b"
+  },
+  {
+   "name": "Corsivo",
+   "icon": "svg:corsivo",
+   "mac": "cmd+i",
+   "win": "ctrl+i"
+  },
+  {
+   "name": "Sottolinea",
+   "icon": "svg:sottolinea",
+   "mac": "cmd+u",
+   "win": "ctrl+u"
+  },
+  {
+   "name": "Nuovo documento",
+   "icon": "svg:documento",
+   "mac": "cmd+n",
+   "win": "ctrl+n"
+  }
+ ],
+ "Zoom": [
+  {
+   "name": "Microfono",
+   "icon": "svg:microfono",
+   "mac": "cmd+shift+a",
+   "win": "alt+a"
+  },
+  {
+   "name": "Video",
+   "icon": "svg:video",
+   "mac": "cmd+shift+v",
+   "win": "alt+v"
+  },
+  {
+   "name": "Condividi schermo",
+   "icon": "svg:schermo",
+   "mac": "cmd+shift+s",
+   "win": "alt+s"
+  }
+ ],
+ "VS Code": [
+  {
+   "name": "Palette comandi",
+   "icon": "svg:terminale",
+   "mac": "cmd+shift+p",
+   "win": "ctrl+shift+p"
+  },
+  {
+   "name": "Apri file",
+   "icon": "svg:cartella",
+   "mac": "cmd+p",
+   "win": "ctrl+p"
+  },
+  {
+   "name": "Commenta riga",
+   "icon": "svg:commento",
+   "mac": "cmd+/",
+   "win": "ctrl+/"
+  }
+ ]
+}

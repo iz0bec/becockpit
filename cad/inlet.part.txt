@@ -1,0 +1,14 @@
+partdown 3
+part "Panel USB-C socket" {
+  material "ABS"
+  color "#111111"
+  bought
+  designation "Flanged panel mount USB-C socket, short lead to USB-C plug, 5 A with CC wires"
+  // rough: typical flanged socket, the one bought may differ
+  param pitch = 17 mm in 14..22 mm "Screw spacing"
+  sketch flange_plan on xy { o = slot(from: [-pitch / 2, 0], to: [pitch / 2, 0], width: 9 mm) - repeat(circle(d: 3 mm), at: [[-pitch / 2, 0], [pitch / 2, 0]]) - rect(9 mm, 3.4 mm, corner: 1.6 mm) }
+  flange = extrude(flange_plan, 2 mm)
+  sketch body_plan on xy { o = rect(9.6 mm, 4.4 mm, corner: 2 mm) - rect(9 mm, 3.4 mm, corner: 1.6 mm) }
+  body = extrude(body_plan, 14 mm, down: true)
+  frame mount = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

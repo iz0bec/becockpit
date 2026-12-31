@@ -1,0 +1,44 @@
+<!doctype html>
+<!-- Copyright (C) 2026 Bartolomeo SANTORO IZ0BEC | SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>BeCockpit</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main id="deck"></main>
+<div id="toast" hidden></div>
+<nav id="bar" hidden><button id="profile"></button><div id="computer" hidden></div><div id="dock"></div><div id="notice"></div></nav>
+<div id="ask" hidden></div>
+<section id="picker" hidden></section>
+<section id="mixer" hidden></section>
+<section id="config" hidden></section>
+<section id="write" hidden></section>
+<div id="keyboard" hidden></div>
+<div id="entry" hidden></div>
+<form id="login" hidden>
+  <h2>Entra in BeCockpit</h2>
+  <button type="button" id="askentry">Chiedi al display</button>
+  <p id="entrycode"></p>
+  <h3>oppure con il PIN</h3>
+  <p>Il PIN si vede sul display: tieni premuto ☰, poi "Altri dispositivi".<br>Dal Mac non serve: icona di BeCockpit in alto, "Impostazioni".</p>
+  <input id="pin" inputmode="numeric" autocomplete="off" maxlength="6">
+  <button>Entra</button>
+  <p id="pinerr"></p>
+</form>
+<script src="/static/icons.js"></script>
+<script src="/static/offline.js"></script>
+<script src="/static/mixer.js"></script>
+<script src="/static/objects.js"></script>
+<script src="/static/logic.js"></script>
+<script src="/static/blender.js"></script>
+<script src="/static/wirecast.js"></script>
+<script src="/static/backup.js"></script>
+<script src="/static/keyboard.js"></script>
+<script src="/static/entry.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+partdown 3
+part "EC11 rotary and knob" {
+  material "6061-T6"
+  color "#b9bec5"
+  bought
+  designation "EC11 or KY-040 rotary encoder with knob"
+  sketch body_plan on xy(-9.1 mm) { o = rect(12 mm, 13 mm) }
+  body = extrude(body_plan, 6.5 mm)
+  sketch shaft_plan on xy(-2.6 mm) { c = circle(d: 6.8 mm) }
+  shaft = extrude(shaft_plan, 5 mm)
+  sketch knob_plan on xy(1.5 mm) { c = circle(d: 24 mm) }
+  knob = extrude(knob_plan, 14 mm)
+  soft = fillet(edges(knob.top, knob.sides), 2 mm)
+  frame mount = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

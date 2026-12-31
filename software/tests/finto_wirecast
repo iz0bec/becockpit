@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+# Copyright (C) 2026 Bartolomeo SANTORO IZ0BEC
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Finto Wirecast per le prove: sta al posto di osascript e riceve il comando gia' controllato."""
+import json
+import sys
+from pathlib import Path
+
+path = Path(__file__).with_name("finto_wirecast.json")
+s = json.loads(path.read_text()) if path.exists() else {"auto": False, "mute": False, "speed": "normal", "live": 12, "pre": 12, "log": []}
+name, *args = sys.argv[1].split(" ")
+if name == "read":
+    print("D", str(s["auto"]).lower(), str(s["mute"]).lower(), s["speed"], sep="\t")
+    print("L", "true", 0, 0, "Titoli", sep="\t")
+    print("S", 5, "Sottopancia", sep="\t")
+    print("L", "true", s["live"], s["pre"], "Principale", sep="\t")
+    for i, shot in enumerate(["Camera 1", "Camera 2", "Ospite è qui", "Presentazione", "Sigla", "Pausa"]):
+        print("S", 11 + i, shot, sep="\t")
+    sys.exit()
+s["log"].append(sys.argv[1])
+if name == "shot":
+    s["pre"] = int(args[1])
+    if s["auto"]:
+        s["live"] = s["pre"]
+elif name == "go":
+    s["live"] = s["pre"]
+elif name in ("auto", "mute"):
+    s[name] = not s[name]
+elif name == "speed":
+    s["speed"] = args[0]
+path.write_text(json.dumps(s))

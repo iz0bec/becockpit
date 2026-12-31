@@ -1,0 +1,67 @@
+# BeCockpit
+
+**La pulsantiera per il Mac che sa che cosa stai facendo.**
+
+Un Raspberry Pi 5 con uno schermo touch, accanto alla tastiera. Mostra i comandi del programma che usi: tasti, ma anche
+slider, rotelle e gesti. Lo costruisci tu, resta in casa tua e il codice è aperto.
+
+> **Progetto in sviluppo.** Il software funziona sul Mac dell'autore, ma molte funzioni non sono ancora state provate dal vero.
+> Il case è una bozza **mai stampata né collaudata**: non stamparlo e non usarlo ancora.
+
+## Che cosa fa
+- **Conosce il programma che hai davanti.** Ti propone "Passa a Logic", ma decidi tu: non cambia mai profilo da solo.
+- **Non solo tasti.** Gesti sul pad per Blender, mixer e rotelle per Logic Pro, scene e audio per OBS.
+- **Evita i tasti nel posto sbagliato.** Se il programma del profilo non è in primo piano, chiede prima di inviare.
+- **Profili già pronti** per grafica, video, musica, 3D, browser, riunioni e dirette. Ne crea uno di base per i programmi che non conosce.
+- **Si prepara anche da spenta.** I profili si modificano nell'app per Mac e si inviano quando vuoi.
+- **I profili sono al sicuro.** Copie automatiche, ripristino e file da condividere, senza password.
+- **Dati in casa.** Nessun account e nessun cloud. I comandi al Mac viaggiano firmati.
+
+## A che punto è
+| Parte | Stato |
+|---|---|
+| Pulsantiera, app per Mac e collegamento via rete | in uso |
+| Blender (pagina Modella) e rotelle di Logic Pro | confermati nell'uso |
+| Configuratore nell'app per Mac | provato con un server di prova |
+| OBS e Wirecast | collegati; comandi da provare dal vero |
+| Scorciatoie dei profili pronti | in gran parte da provare |
+| Tasti fisici e manopola | da collegare |
+| Case stampabile | bozza, non stampare |
+
+## Che cosa serve
+- Raspberry Pi 5 con Raspberry Pi OS e uno schermo touch
+- un Mac sulla stessa rete
+- gli strumenti da riga di comando di Xcode, per compilare l'app
+
+## Installazione
+1. Copia la cartella `software/` sul Raspberry ed esegui `cd software && ./install.sh`. Alla fine mostra un PIN e un token.
+2. Sul Mac esegui `software/app/build.sh` e apri `software/app/build/BeCockpit.app`.
+3. Concedi all'app il permesso Accessibilità e inserisci il token.
+4. Nelle impostazioni della pulsantiera scrivi l'indirizzo mostrato dall'app.
+
+Le istruzioni complete sono in [software/README.md](software/README.md). PIN e token sono come password: non pubblicarli.
+
+In più, un piccolo ricevitore ESP32 può comandare un secondo computer senza installarci nulla. Con Windows non è ancora stato provato.
+
+## Le cartelle
+| Cartella | Contenuto |
+|---|---|
+| `software/` | server del Raspberry, app per Mac, componente per Blender, firmware |
+| `cad/`, `export/` | bozza del case |
+| `docs/` | architettura, materiali, stampa e montaggio |
+
+## Autore
+Bartolomeo SANTORO IZ0BEC
+
+## Licenza
+BeCockpit è open source, con reciprocità: **puoi usarlo, studiarlo, modificarlo e anche venderlo, ma chi distribuisce una
+versione modificata deve offrirne i sorgenti con la stessa licenza e conservare i nomi degli autori.**
+
+- Software: [GPL 3.0 o successiva](LICENSE)
+- Case: [CERN-OHL-S 2.0](cad/LICENSE)
+- Nome e icona BeCockpit: non inclusi nelle licenze
+
+I dettagli sono in [LICENZE.md](LICENZE.md). Il progetto è fornito **senza garanzia**.
+
+I nomi dei programmi citati appartengono ai rispettivi proprietari e indicano solo la compatibilità. BeCockpit non è
+collegato a loro né approvato da loro.

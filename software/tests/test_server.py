@@ -1,0 +1,680 @@
+# Copyright (C) 2026 Bartolomeo SANTORO IZ0BEC
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""python3 -m unittest discover -s software/tests"""
+import asyncio
+import hmac
+import json
+import re
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent.parent / "server"))
+from aiohttp import web  # noqa: E402
+from aiohttp.test_utils import TestClient, TestServer  # noqa: E402
+
+import app as deck_app  # noqa: E402
+from device import sign  # noqa: E402
+from keymap import parse_shortcut, text_to_chords  # noqa: E402
+from store import Store, default_profiles, validate  # noqa: E402
+
+
+class Keys(unittest.TestCase):
+    def test_shortcuts(self):
+        self.assertEqual(parse_shortcut("cmd+shift+t"), [0xE3, 0xE1, 0x17])
+        self.assertEqual(parse_shortcut("ctrl+-", "it"), [0xE0, 0x38])
+        self.assertEqual(parse_shortcut("ctrl+-", "us"), [0xE0, 0x2D])
+        self.assertEqual(text_to_chords("@", "it"), [[0xE6, 0x33]])
+        with self.assertRaises(ValueError):
+            parse_shortcut("ctrl++")
+
+    def test_library_and_defaults(self):
+        lib = json.loads((Path(deck_app.__file__).parent / "library.json").read_text("utf-8"))
+        for items in lib.values():
+            for item in items:
+                for platform in (p for p in ("mac", "win") if p in item):
+                    parse_shortcut(item[platform], "it")
+                    parse_shortcut(item[platform], "us")
+        from store import TEMPLATES
+        icons = (Path(deck_app.__file__).parent / "web" / "icons.js").read_text("utf-8")
+        for template in TEMPLATES.values():
+            for item in template["keys"] + [i for p in template.get("pages", []) for i in [*p["keys"], *p.get("hard", {}).values()]]:
+                self.assertIn(f'"{item["icon"][4:]}":', icons)
+                for platform in (p for p in ("mac", "win") if p in item):
+                    for layout in (("it", "us") if "type" not in item else ()):
+                        parse_shortcut(item[platform], layout)
+        for platform in ("mac", "win"):
+            for layout in ("it", "us"):
+                validate(default_profiles(platform), layout)
+        self.assertIn("logic", default_profiles("mac")["profiles"])
+        self.assertNotIn("logic", default_profiles("win")["profiles"])
+
+
+class Server(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.received, self.front, self.running, self.logic = [], None, "", None
+
+        async def fake_s3(reader, writer):
+            writer.write(b"HELLO abc\n")
+            while line := (await reader.readline()).decode().strip():
+                seq, rest = line.split(" ", 1)
+                command, mac = rest.rsplit(" ", 1)
+                ok = mac == sign(self.deck.store.config["device_token"], "abc", int(seq), command)
+                if ok and command[0] == "A":  # self.front = None: si comporta come la S3
+                    reply = f"OK APP {self.front} {self.running}" if self.front else "ERR comando"
+                    writer.write(reply.encode() + b"\n")
+                    continue
+                if ok and command[0] == "L":
+                    text = json.dumps(self.logic) if self.logic and command != "L 7" else ""
+                    writer.write(f"OK LOGIC {text}\n".encode())
+                    continue
+                if ok and command != "PING":
+                    if not re.fullmatch(r"[LBY] -?\d+", command):  # letture periodiche dello stato: arrivano quando capita
+                        self.received.append(command)
+                writer.write(b"OK\n" if ok else b"ERR firma\n")
+            writer.close()
+
+        self.s3 = await asyncio.start_server(fake_s3, "127.0.0.1", 0)
+        self.tmp = tempfile.TemporaryDirectory()
+        application = deck_app.make_app(self.tmp.name)
+        self.deck = application["deck"]
+        self.deck.store.config.update(device_host="127.0.0.1", device_port=self.s3.sockets[0].getsockname()[1])
+        self.client = TestClient(TestServer(application))
+        await self.client.start_server()
+
+    async def asyncTearDown(self):
+        await self.client.close()
+        self.s3.close()
+        self.tmp.cleanup()
+
+    async def test_press_reaches_device(self):
+        res = await self.client.post("/api/press", json={"slot": "0"})
+        self.assertEqual((await res.json())["error"], "")
+        await self.client.post("/api/press", json={"slot": "5"})
+        self.assertEqual(self.received, ["K E3,06", "C 00CD"])
+
+    async def test_profile_program(self):
+        ps, obs = "com.adobe.Photoshop", "com.obsproject.obs-studio"
+        deck, doc = self.deck, self.deck.store.doc
+        deck.store.set_profiles({**doc, "active": "photoshop"})
+        # Con la S3 il programma attivo non e' noto: i tasti partono come sempre.
+        await self.client.post("/api/press", json={"slot": "0"})
+        self.assertEqual((len(self.received), deck.apps["status"]), (1, "none"))
+        # Photoshop chiuso, OBS davanti: niente scorciatoia, compare la domanda.
+        self.front, self.running, deck.no_apps = obs, obs, None
+        await self.client.post("/api/press", json={"slot": "0"})
+        state = await (await self.client.get("/api/state")).json()
+        self.assertEqual((len(self.received), state["ask"], state["apps"]["front"]), (1, True, obs))
+        self.assertEqual(state["doc"]["active"], "photoshop")  # mai cambio automatico
+        # I tasti fisici generici e i multimediali restano attivi.
+        await self.client.post("/api/press", json={"slot": "k1"})
+        await self.client.post("/api/press", json={"slot": "enc_push"})
+        self.assertEqual(self.received[1:], ["K E3,06", "C 00E2"])
+        await self.client.post("/api/app", json={"open": False})
+        self.assertEqual((len(self.received), deck.ask), (3, False))
+        await self.client.post("/api/app", json={"open": True})
+        self.assertEqual(self.received[3:], ["O " + ps])
+        # Photoshop davanti: la scorciatoia parte.
+        self.front, self.running = ps, f"{obs},{ps}"
+        await self.client.post("/api/press", json={"slot": "0"})
+        self.assertEqual((len(self.received), deck.ask), (5, False))
+
+    async def test_obs(self):
+        scenes, preview, sent, sockets = ["Uno", "Due: bis"], [None], [], []
+
+        async def fake_obs(request):
+            ws = web.WebSocketResponse()
+            await ws.prepare(request)
+            sockets.append(ws)
+            await ws.send_json({"op": 0, "d": {}})
+            await ws.receive_json()
+            await ws.send_json({"op": 2, "d": {}})
+            async for msg in ws:
+                d = msg.json()["d"]
+                kind, ok = d["requestType"], d["requestType"] != "ToggleInputMute"
+                if not kind.startswith("Get"):
+                    sent.append((kind, d["requestData"]))
+                out = {"currentProgramSceneName": scenes[0], "currentPreviewSceneName": preview[0],
+                       "scenes": [{"sceneName": s} for s in scenes[::-1]]}
+                if kind == "GetInputList":
+                    out = {"inputs": [{"inputName": "Mic"}, {"inputName": "Video"}]}
+                if kind == "GetInputVolume":
+                    out = {"inputVolumeDb": -6.0}
+                if kind == "GetSourceScreenshot":
+                    out = {"imageData": "data:image/jpg;base64,AA=="}
+                if kind == "GetInputMute":  # "Video" non ha audio: OBS risponde con un errore
+                    ok, out = d["requestData"]["inputName"] == "Mic", {"inputMuted": True}
+                await ws.send_json({"op": 7, "d": {"requestType": kind, "requestId": d["requestId"], "requestStatus": {"result": ok, "comment": "manca"},
+                                                   "responseData": out if kind.startswith("Get") else {}}})
+            return ws
+
+        async def until(check):
+            for _ in range(100):
+                if check():
+                    return
+                await asyncio.sleep(0.05)
+            self.fail("tempo scaduto")
+
+        async def press(slot):
+            await self.client.post("/api/press", json={"slot": slot})
+
+        application = web.Application()
+        application.add_routes([web.get("/", fake_obs)])
+        obs = TestServer(application)
+        await obs.start_server()
+        self.addAsyncCleanup(obs.close)
+        deck = self.deck
+        deck.store.set_profiles({**deck.store.doc, "active": "obs"})
+        await press("1")  # OBS spento: errore subito, nessuna domanda
+        self.assertEqual((deck.error, deck.confirm), ("OBS non collegato", ""))
+        deck.store.config.update(obs_host="127.0.0.1", obs_port=obs.port)
+        await until(lambda: deck.obs.state["scenes"])
+
+        def labels():
+            pages, sheets = deck.view()
+            return [{s: k["label"] for s, k in sheet.items() if k["value"].startswith(("scene:", "transition"))} for sheet in sheets]
+
+        self.assertEqual(labels(), [{"3": "Uno", "4": "Due: bis"}])
+        await until(lambda: [p["name"] for p in deck.view()[0]] == ["Scene", "Diretta", "Mixer"])
+        await press("4")
+        await press("1")  # la diretta chiede conferma
+        self.assertEqual(deck.confirm, "StartStream")
+        await self.client.post("/api/stream", json={"yes": False})
+        await press("1")
+        await self.client.post("/api/stream", json={"yes": True})
+        await self.client.post("/api/stream", json={"yes": True})  # secondo Si': nessun effetto
+        await press("2")
+        await until(lambda: len(sent) == 3 and deck.error)
+        self.assertEqual(sent, [("SetCurrentProgramScene", {"sceneName": "Due: bis"}), ("StartStream", {}),
+                                ("ToggleInputMute", {"inputName": "Mic/Aux"})])
+        self.assertEqual(deck.error, "OBS: manca")
+        # Microfono muto all'avvio, poi riattivato da OBS; anteprima solo in modalita' Studio.
+        self.assertEqual((deck.obs.state["muted"], deck.obs.state["preview"]), ({"Mic": True}, ""))
+        preview[0] = "Uno"
+        for event, data in (("InputMuteStateChanged", {"inputName": "Mic", "inputMuted": False}),
+                            ("StudioModeStateChanged", {"studioModeEnabled": True})):
+            await sockets[-1].send_json({"op": 5, "d": {"eventType": event, "eventData": data}})
+        await until(lambda: deck.obs.state["preview"] == "Uno")
+        self.assertEqual(deck.obs.state["muted"], {"Mic": False})
+        await sockets[-1].send_json({"op": 5, "d": {"eventType": "CurrentPreviewSceneChanged", "eventData": {"sceneName": "Due: bis"}}})
+        await until(lambda: deck.obs.state["preview"] == "Due: bis")
+        # Modalita' Studio: il tocco va in anteprima, "Manda in onda" e' accanto a ☰.
+        self.assertEqual(labels(), [{"3": "Uno", "4": "Due: bis", "14": "Manda in onda"}])
+        await press("3")
+        await press("14")
+        await until(lambda: len(sent) == 5)
+        self.assertEqual(sent[3:], [("SetCurrentPreviewScene", {"sceneName": "Uno"}), ("TriggerStudioModeTransition", {})])
+        ws = await self.client.ws_connect("/ws")
+        while "thumb" not in (message := await ws.receive_json(timeout=5)):
+            pass
+        self.assertEqual(message["image"], "data:image/jpg;base64,AA==")
+        await ws.close()
+        # Mixer: slider dal display, rotary sullo slider scelto, dissolvenza a mano.
+        await self.client.post("/api/page", json={"page": 2})
+        self.assertEqual(deck.page, 2)
+        self.assertEqual(deck.obs.state["volumes"], {"Mic": -6.0})
+        ws = await self.client.ws_connect("/ws")
+        for message in ({"level": "Mic", "db": -10}, {"level": "Mic", "db": 20}, {"level": "Mic", "db": -80}, {"knob": "Mic"}):
+            await ws.send_json(message)
+        await ws.send_str("non json")
+        await until(lambda: deck.knob == "Mic" and len(sent) == 8)
+        for slot in ("enc_right", "enc_left", "enc_push"):
+            await press(slot)
+        await ws.send_json({"tbar": 0.5, "release": False})
+        await ws.send_json({"knob": "tbar"})
+        await until(lambda: deck.knob == "tbar")
+        await press("enc_right")
+        await ws.send_json({"tbar": 1, "release": True})
+        await until(lambda: len(sent) == 14)
+        self.assertEqual([d.get("inputVolumeDb") for k, d in sent[5:10]], [-10.0, 0.0, -100.0, -59.0, -100.0])
+        self.assertEqual([(k, d.get("position"), d.get("release")) for k, d in sent[10:]],
+                         [("ToggleInputMute", None, None), ("SetTBarPosition", 0.5, False),
+                          ("SetTBarPosition", 0.55, True), ("SetTBarPosition", 1.0, True)])
+        await until(lambda: deck.tbar == 0)
+        await ws.close()
+        await until(lambda: deck.knob is None)  # display chiuso: il rotary torna normale
+        # Tante scene: la prima pagina si sfoglia, "Manda in onda" resta sempre allo stesso posto.
+        await self.client.post("/api/page", json={"page": 0})
+        scenes[:] = [f"S{i}" for i in range(30)]
+        await sockets[-1].send_json({"op": 5, "d": {"eventType": "SceneListChanged", "eventData": {}}})
+        await until(lambda: len(labels()) == 3)
+        self.assertEqual([len(x) for x in labels()], [12, 15, 6])
+        self.assertTrue(all(x["14"] == "Manda in onda" for x in labels()))
+        await self.client.post("/api/page", json={"page": 0, "sheet": 1})
+        count = len(sent)
+        await self.client.post("/api/press", json={"slot": "0", "at": ["obs", 0, 0]})  # schermata gia' cambiata: ignorato
+        await self.client.post("/api/press", json={"slot": "0", "at": ["obs", 0, 1]})
+        await until(lambda: len(sent) > count)
+        self.assertEqual(sent[count:], [("SetCurrentPreviewScene", {"sceneName": "S11"})])
+        preview[0], scenes[:] = None, ["Tre"]
+        await sockets[-1].send_json({"op": 5, "d": {"eventType": "SceneNameChanged", "eventData": {}}})
+        await until(lambda: labels() == [{"3": "Tre"}])
+        self.assertEqual(deck.sheet, 0)
+
+    async def test_pages(self):
+        from store import Store
+        # Un archivio di prima delle pagine le riceve, senza toccare i tasti e con una copia di sicurezza.
+        old = default_profiles("mac")
+        for profile in old["profiles"].values():
+            for field in ("page", "page_icon", "pages"):
+                profile.pop(field, None)
+        old["profiles"]["photoshop"]["keys"]["0"]["label"] = "Mio"
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "profiles.json"
+            path.write_text(json.dumps(old))
+            doc = Store(folder).doc
+            self.assertEqual(doc["profiles"]["photoshop"]["keys"], old["profiles"]["photoshop"]["keys"])
+            self.assertEqual([p["name"] for p in doc["profiles"]["photoshop"]["pages"]], ["Pennello", "Livelli", "Selezioni"])
+            self.assertEqual(json.loads((Path(folder) / "profiles.prima-delle-pagine.json").read_text()), old)
+            validate(doc, "it")
+        # Il rotary segue la pagina; dove la pagina non dice nulla valgono le funzioni della prima.
+        deck = self.deck
+        deck.store.set_profiles({**deck.store.doc, "active": "photoshop"})
+        await self.client.post("/api/press", json={"slot": "enc_left"})
+        await self.client.post("/api/page", json={"page": 1})
+        await self.client.post("/api/press", json={"slot": "enc_left"})
+        await self.client.post("/api/press", json={"slot": "k1"})
+        self.assertEqual(self.received, ["C 00EA", "K E6,2F", "K E3,06"])
+        await self.client.post("/api/page", json={"page": 99})
+        self.assertEqual(deck.page, 0)
+
+    async def test_logic(self):
+        deck = self.deck
+        deck.store.set_profiles({**deck.store.doc, "active": "logic"})
+        self.assertEqual([p["name"] for p in deck.view()[0]], ["Strumenti", "Mixer", "Trasporto", "Traccia"])
+        self.logic = {"on": True, "rev": 7, "f": [8000] * 9, "r": [0] * 8, "leds": [94], "t": "", "l1": "", "l2": ""}
+        await self.client.post("/api/page", json={"page": 1})
+        ws = await self.client.ws_connect("/ws")
+        while "doc" in (message := await ws.receive_json(timeout=5)):
+            pass
+        self.assertEqual((message["live"], message["state"]), ("logic", self.logic))
+        for command in ("T 0 1", "F 0 9000", "N 94", "K E3,04", "F 0 1\nK E3,04"):  # gli ultimi due: rifiutati
+            await ws.send_json({"logic": command})
+        await ws.send_json({"knob": "logic:F2"})
+        for _ in range(100):
+            if deck.knob:
+                break
+            await asyncio.sleep(0.02)
+        for slot in ("enc_right", "enc_push"):
+            await self.client.post("/api/press", json={"slot": slot})
+        self.assertEqual(self.received, ["M T 0 1", "M F 0 9000", "M N 94", "M T 2 1", "M F 2 8164", "M T 2 0", "M N 18"])
+        await self.client.post("/api/page", json={"page": 0})
+        self.assertIsNone(deck.knob)
+        await ws.close()
+
+    async def test_blender(self):
+        deck = self.deck
+        deck.store.set_profiles({**deck.store.doc, "active": "blender"})
+        self.assertEqual([p["name"] for p in deck.view()[0]], ["Strumenti", "Modella", "Scolpisci", "Vista", "Anima"])
+        await self.client.post("/api/page", json={"page": 4})
+        ws = await self.client.ws_connect("/ws")
+        for command in ("brush clay", "set size 120", "set size -5", "step boh 1", "mode EDIT", "goto 12", "drag move x -30 15", "do play", "import os", "drag boh x 1 1", "do play\nx"):
+            await ws.send_json({"blender": command})
+        await ws.send_json({"knob": "blender:frame"})
+        for _ in range(100):
+            if deck.knob:
+                break
+            await asyncio.sleep(0.02)
+        for slot in ("enc_right", "enc_push"):
+            await self.client.post("/api/press", json={"slot": slot})
+        self.assertEqual(self.received, ["X brush clay", "X set size 120", "X mode EDIT", "X goto 12", "X drag move x -30 15", "X do play", "X frame 1", "X do play"])
+        await ws.close()
+
+    async def test_wirecast(self):
+        deck = self.deck
+        deck.store.set_profiles({**deck.store.doc, "active": "wirecast"})
+        self.assertEqual(deck.view()[0][deck.page]["mixer"], "wirecast-shots")
+        ws = await self.client.ws_connect("/ws")
+        for command in ("shot 2 13", "go", "shot 2 x", "quit", "live 1"):
+            await ws.send_json({"wirecast": command})
+        for _ in range(100):
+            if deck.confirm:
+                break
+            await asyncio.sleep(0.02)
+        self.assertEqual(self.received, ["Z shot 2 13", "Z go"])  # la diretta aspetta il si'
+        await self.client.post("/api/stream", json={"yes": True})
+        self.assertEqual(self.received[-1], "Z live 1")
+        await ws.close()
+
+    async def test_bar_position(self):
+        for value, expected in (("top", "top"), ("sinistra", "top"), ("bottom", "bottom")):
+            await self.client.put("/api/settings", json={"bar": value})
+            self.assertEqual(self.deck.state()["settings"]["bar"], expected)
+
+    async def test_backup(self):
+        store = self.deck.store
+        first = json.loads(json.dumps(store.doc))
+        await self.client.put("/api/profiles", json={**first, "active": "obs"})
+        self.assertEqual(store.backups(), [])  # cambiare profilo non crea copie
+        changed = json.loads(json.dumps(first))
+        changed["profiles"]["base"]["name"] = "Mio"
+        await self.client.put("/api/profiles", json=changed)
+        names = (await (await self.client.get("/api/backups")).json())["backups"]
+        self.assertEqual(len(names), 1)
+        self.assertEqual((await self.client.post("/api/backups", json={"restore": "../config"})).status, 400)
+        self.assertEqual((await self.client.post("/api/backups", json={"restore": names[0]})).status, 200)
+        self.assertEqual(store.doc["profiles"], first["profiles"])
+        self.assertEqual(len(store.backups()), 2)
+        # Il file non contiene segreti; aggiungerlo non tocca gli altri profili.
+        text = await (await self.client.get("/api/export")).text()
+        for name in ("pin", "device_token"):
+            self.assertNotIn(store.config[name], text)
+        one = await (await self.client.get("/api/export?profile=base")).json()
+        one["profiles"]["base"]["keys"]["0"] = {"label": "Io", "icon": "", "color": "#000000", "type": "profile", "value": "base"}
+        self.assertEqual((await self.client.post("/api/backups", json={"file": one})).status, 200)
+        new = set(store.doc["profiles"]) - set(first["profiles"])
+        self.assertEqual(len(new), 1)
+        added = store.doc["profiles"][new.pop()]
+        self.assertEqual(added["name"], "Base (2)")
+        self.assertIn(added["keys"]["0"]["value"], set(store.doc["profiles"]) - set(first["profiles"]))
+        self.assertEqual(store.doc["profiles"]["base"], first["profiles"]["base"])
+        before = json.dumps(store.doc)
+        for bad in ({}, {"format": "altro"}, {**one, "profiles": {"x": {"name": "", "keys": {}}}}):
+            self.assertEqual((await self.client.post("/api/backups", json={"file": bad, "replace": True})).status, 400)
+        self.assertEqual(json.dumps(store.doc), before)
+        self.assertEqual((await self.client.post("/api/backups", json={"file": json.loads(text), "replace": True})).status, 200)
+        self.assertEqual(store.doc["profiles"], first["profiles"])
+        for i in range(35):
+            store.set_profiles({**store.doc, "profiles": {**store.doc["profiles"], "base": {**first["profiles"]["base"], "name": f"n{i}"}}})
+        self.assertEqual(len(store.backups()), 30)
+
+    async def test_broken_profiles_file(self):
+        from store import Store
+        with tempfile.TemporaryDirectory() as folder:
+            store = Store(folder)
+            store.set_profiles({**store.doc, "profiles": {**store.doc["profiles"], "mio": {"name": "Mio", "keys": {}}}})
+            store.set_profiles({**store.doc, "dock": ["mio"]})  # la copia piu' recente contiene "mio"
+            store.profiles_path.write_text('{"active": "ba')
+            again = Store(folder)
+            self.assertIn("mio", again.doc["profiles"])
+            self.assertTrue((Path(folder) / "profiles.rovinato.json").exists())
+            again.doc["profiles"]["mio"]["keys"]["0"] = {"type": "shortcut", "value": "tasto-inesistente"}
+            again.profiles_path.write_text(json.dumps(again.doc))
+            self.assertEqual(Store(folder).doc, again.doc)
+
+    async def test_bluetooth_needs_bond(self):
+        try:
+            import bt
+        except ImportError:
+            self.skipTest("manca cryptography")
+        calls, old = [], (bt.bonded, bt.find_channel)
+        bt.bonded, bt.find_channel = lambda address: False, calls.append
+        try:
+            with self.assertRaisesRegex(ConnectionError, "non sono abbinati"):
+                await bt.Radio(lambda: {"bt_address": "00:00:00:00:00:00", "device_token": "x"}).open()
+        finally:
+            bt.bonded, bt.find_channel = old
+        self.assertEqual(calls, [])  # la radio non e' stata toccata
+
+    async def test_second_computer(self):
+        got = []
+
+        async def dongle(reader, writer):
+            writer.write(b"HELLO pc\n")
+            while line := (await reader.readline()).decode().strip():
+                command = line.split(" ", 1)[1].rsplit(" ", 1)[0]
+                got.append(command)
+                writer.write(b"OK\n" if command[0] in "PKC" else b"ERR comando\n")
+            writer.close()
+        server = await asyncio.start_server(dongle, "127.0.0.1", 0)
+        cfg = self.deck.store.config
+        self.assertEqual((await self.client.post("/api/computer", json={"target": "pc"})).status, 400)  # non configurato
+        cfg.update(pc_link="s3", pc_host="127.0.0.1", pc_port=server.sockets[0].getsockname()[1])
+        self.front, self.running = "com.apple.finder", "com.apple.finder"
+        await self.deck.check_computers()
+        self.assertEqual(self.deck.seen, {"mac": True, "pc": True})
+        self.assertEqual(cfg["target"], "mac")
+        self.assertEqual((await self.client.post("/api/computer", json={"target": "pc"})).status, 200)
+        self.received.clear()
+        await self.deck.trigger("k1")  # Copia: cmd+c sul Mac, ctrl+c su Windows
+        self.assertEqual((got[-1], self.received), ("K E0,06", []))
+        self.assertEqual(self.deck.linked(), {})
+        self.assertEqual(self.deck.shortcut("photoshop", "cmd+alt+i"), "ctrl+alt+i")
+        with self.assertRaisesRegex(ValueError, "solo su Mac"):
+            self.deck.shortcut("base", "cmd+ctrl+q")
+        # La chiavetta sparisce: prima un errore, mai il tasto all'altro computer; poi si passa al Mac.
+        server.close()
+        self.deck.device.pc.close()
+        await self.deck.trigger("k1")
+        self.assertTrue(self.deck.error)
+        await self.deck.check_computers()
+        self.assertEqual((cfg["target"], self.received), ("pc", []))
+        self.deck.last_seen -= 11
+        await self.deck.check_computers()
+        self.assertEqual(cfg["target"], "mac")
+        await self.client.put("/api/settings", json={"pc_link": ""})
+        self.assertIsNone(self.deck.state()["computers"])
+
+    async def test_entry(self):
+        import time
+        self.assertEqual((await (await self.client.get("/api/pin")).json())["pin"], self.deck.store.config["pin"])
+        old, deck_app.LOCAL = deck_app.LOCAL, set()  # come da un altro dispositivo
+        try:
+            self.assertEqual((await self.client.get("/api/state")).status, 401)
+
+            def link(when, once, token=self.deck.store.config["device_token"]):
+                sign_ = hmac.new(token.encode(), f"login {when} {once}".encode(), "sha256").hexdigest()
+                return f"/entra?t={when}&n={once}&m={sign_}"
+            now = int(time.time())
+            for bad in (link(now, "a", "altro"), link(now - 500, "b"), "/entra", "/entra?t=x&n=é&m=é"):
+                self.assertEqual((await self.client.get(bad)).status, 200)
+                self.assertEqual((await self.client.get("/api/state")).status, 401)
+            await self.client.get(link(now, "c"))
+            self.assertEqual((await self.client.get("/api/state")).status, 200)
+            self.assertEqual((await self.client.get("/api/pin")).status, 403)
+            self.deck.sessions = self.deck.store.sessions()  # come dopo un riavvio
+            self.assertEqual((await self.client.get("/api/state")).status, 200)
+            self.client.session.cookie_jar.clear()
+            await self.client.get(link(now, "c"))  # gia' usato
+            self.assertEqual((await self.client.get("/api/state")).status, 401)
+        finally:
+            deck_app.LOCAL = old
+
+    async def test_entry_from_display(self):
+        old, deck_app.LOCAL = deck_app.LOCAL, set()
+        post = lambda path, **body: self.client.post(path, json=body)
+        try:
+            for yes in (False, True):
+                asked = await (await post("/api/entry")).json()
+                self.assertEqual((await post("/api/entry", secret="altro")).status, 410)
+                self.assertEqual(await (await post("/api/entry", secret=asked["secret"])).json(), {"wait": True})
+                seen = self.deck.state()["entry"]
+                self.assertEqual(seen["code"], asked["code"])
+                self.assertNotIn(asked["secret"], json.dumps(self.deck.state()))
+                self.assertIn((await post("/api/entry/answer", **seen, yes=True)).status, (401, 403))  # non si approva da solo
+                deck_app.LOCAL = old
+                self.assertEqual((await post("/api/entry/answer", code="xx", ip=seen["ip"], yes=True)).status, 400)
+                self.assertEqual((await post("/api/entry/answer", **seen, yes=yes)).status, 200)
+                deck_app.LOCAL = set()
+                self.assertEqual((await post("/api/entry", secret=asked["secret"])).status, 200 if yes else 410)
+                self.assertEqual((await self.client.get("/api/state")).status, 200 if yes else 401)
+                if not yes:
+                    self.assertEqual((await post("/api/entry")).status, 429)
+                    self.deck.refused.clear()
+            self.assertEqual((await post("/api/entry", secret=asked["secret"])).status, 410)  # vale una volta sola
+        finally:
+            deck_app.LOCAL = old
+
+    async def test_signed_request(self):
+        import hashlib
+        import time
+        old, deck_app.LOCAL = deck_app.LOCAL, set()
+
+        def header(method, path, body=b"", once="a" * 16, when=None):
+            when = when or int(time.time())
+            text = f"api {when} {once} {method} {path} {hashlib.sha256(body).hexdigest()}"
+            return {"X-BeCockpit": f"{when} {once} " + hmac.new(self.deck.store.config["device_token"].encode(), text.encode(), "sha256").hexdigest()}
+        try:
+            good = header("GET", "/api/export")
+            self.assertEqual((await self.client.get("/api/export", headers=good)).status, 200)
+            self.assertEqual((await self.client.get("/api/export", headers=good)).status, 401)  # una volta sola
+            self.assertEqual((await self.client.get("/api/state", headers=header("GET", "/api/export", once="b" * 16))).status, 401)
+            self.assertEqual((await self.client.get("/api/export", headers=header("GET", "/api/export", once="c" * 16, when=1000))).status, 401)
+            body = json.dumps({**self.deck.store.doc, "active": "obs"}).encode()
+            head = {**header("PUT", "/api/profiles", body, "d" * 16), "Content-Type": "application/json"}
+            self.assertEqual((await self.client.put("/api/profiles", data=body + b" ", headers=head)).status, 401)  # contenuto cambiato
+            self.assertEqual((await self.client.put("/api/profiles", data=body, headers=head)).status, 200)
+        finally:
+            deck_app.LOCAL = old
+
+    async def test_write(self):
+        self.received.clear()
+        self.assertEqual((await self.client.post("/api/text", json={"text": "aB", "target": "mac"})).status, 200)
+        self.assertEqual(self.received, ["K 04", "K E1,05"])
+        self.assertEqual((await self.client.post("/api/text", json={"text": "a😀", "target": "mac"})).status, 400)
+        self.assertIn("error", await (await self.client.post("/api/text", json={"text": "a", "target": "pc"})).json())
+        self.assertEqual(len(self.received), 2)  # niente testi a meta' ne' al computer sbagliato
+
+    async def test_c3(self):
+        import os
+        import pty
+        import tty
+
+        import c3
+        main, side = pty.openpty()
+        tty.setraw(main)
+        tty.setraw(side)
+        got, loop = [], asyncio.get_running_loop()
+
+        def reply():
+            text = os.read(main, 500).decode().strip()
+            got.append(text)
+            answer = {"PAIR": "PASSKEY 012345", "K 05": "ERR nessun PC collegato"}.get(text, "OK")
+            os.write(main, b"E (1) BT_GATT: rumore\n" + answer.encode() + b"\r\n")
+        loop.add_reader(main, reply)
+        old, c3.PORTS = c3.PORTS, os.ttyname(side)
+        try:
+            self.deck.store.config.update(target="pc", pc_link="c3")
+            await self.deck.device.send("K 04")
+            with self.assertRaisesRegex(ConnectionError, "nessun PC collegato"):
+                await self.deck.device.send("K 05")
+            self.assertEqual(await self.deck.device.send("W", query=True), "ERR il C3 invia solo tasti")
+            self.assertNotIn("W", got)
+            answer = await self.client.post("/api/c3", json={"action": "pair"})
+            self.assertEqual((await answer.json())["reply"], "PASSKEY 012345")
+            self.assertEqual((await self.client.post("/api/c3", json={"action": "K 04"})).status, 400)
+            self.deck.device.c3.close()
+            c3.PORTS = "/dev/inesistente*"
+            with self.assertRaisesRegex(ConnectionError, "C3 non collegato"):
+                await self.deck.device.send("K 04")
+        finally:
+            c3.PORTS = old
+            loop.remove_reader(main)
+            os.close(main)
+            os.close(side)
+
+    async def test_link_fallback(self):
+        link, sent = self.deck.device, []
+
+        class Fake:
+            online, nonce, writer = True, "b", None
+
+            async def send(self, command, query=False):
+                sent.append(command)
+                return "OK"
+
+            def close(self):
+                pass
+        await link.net.send("PING")
+        link.ble = Fake()
+        await link.send("K 04")
+        self.assertEqual((sent, link.via), ([], "rete"))  # la rete c'e': il Bluetooth sta fermo
+        self.s3.close()
+        link.net.close()
+        self.deck.store.config["device_port"] = 1
+        await link.send("K 05")
+        self.assertEqual((sent, link.via), (["K 05"], "bluetooth"))
+
+        async def lost(command, query=False):
+            error = ConnectionError("persa a meta'")
+            error.sent = True
+            raise error
+        link.net.online, link.net.send = True, lost
+        with self.assertRaises(ConnectionError):
+            await link.send("K 06")
+        self.assertEqual(sent, ["K 05"])  # forse gia' partito: non si ripete
+        self.deck.store.config["link"], link.ble = "ble", None
+        with self.assertRaisesRegex(ConnectionError, "Bluetooth non collegato"):
+            await link.send("K 07")
+
+    async def test_new_profile(self):
+        deck, replies = self.deck, {"A": "OK APP - ", "W": "OK FRONT com.apple.Preview Anteprima"}
+
+        async def send(command, query=False):
+            return replies["A" if command.startswith("A") else command]
+        deck.device.send = send
+        await asyncio.sleep(0.2)  # lascia finire il controllo gia' in corso con la finta S3
+        deck.no_apps = None
+        await deck.refresh_apps()
+        self.assertEqual(deck.unknown, {"id": "com.apple.Preview", "name": "Anteprima"})
+        wrong = await self.client.post("/api/newprofile", json={"id": "com.altro.app"})
+        self.assertEqual(wrong.status, 400)
+        made = await self.client.post("/api/newprofile", json={"id": "com.apple.Preview"})
+        self.assertEqual((made.status, await made.json()), (200, {"ok": True}))
+        profile = deck.store.doc["profiles"][deck.store.doc["active"]]
+        self.assertEqual((profile["name"], profile["app"], profile["keys"]["8"]["value"]), ("Anteprima", "com.apple.Preview", "cmd+c"))
+        replies["W"] = "OK FRONT com.apple.TextEdit TextEdit"
+        await deck.refresh_apps()
+        await self.client.post("/api/newprofile", json={"id": "com.apple.TextEdit", "never": True})
+        await deck.refresh_apps()
+        self.assertEqual(deck.unknown, {})
+        replies["W"] = "ERR comando sconosciuto"  # app per Mac non aggiornata
+        await deck.refresh_apps()
+        self.assertEqual((deck.unknown, deck.apps["status"]), ({}, "ok"))
+
+    async def test_new_templates(self):
+        with tempfile.TemporaryDirectory() as folder:
+            old = default_profiles("mac")
+            for pid in ("vlc", "iterm", "photoshop"):
+                old["profiles"].pop(pid)
+            (Path(folder) / "profiles.json").write_text(json.dumps(old))
+            store = Store(folder)
+            self.assertLessEqual({"vlc", "iterm"}, set(store.doc["profiles"]))
+            self.assertNotIn("photoshop", store.doc["profiles"])  # cancellato dall'utente: non torna
+            store.doc["profiles"].pop("vlc")
+            store.set_profiles(store.doc)
+            self.assertNotIn("vlc", Store(folder).doc["profiles"])
+
+    async def test_web_needs_browser(self):
+        deck = self.deck
+        deck.store.set_profiles({**deck.store.doc, "active": "meet"})
+        for front, sent in (("com.apple.finder", 0), ("org.mozilla.firefox", 1)):
+            async def refresh(front=front):
+                deck.apps = {"status": "ok", "front": front, "running": []}
+            deck.refresh_apps = refresh
+            self.received.clear()
+            await self.client.post("/api/press", json={"slot": "0"})
+            self.assertEqual(len([c for c in self.received if c.startswith("K")]), sent)
+            self.assertEqual(bool(deck.error), not sent)
+            await refresh()  # il controllo vero, partito all'avvio, puo' finire dopo
+            self.assertEqual(deck.state()["in_browser"], bool(sent))
+
+    async def test_dock(self):
+        doc = self.deck.store.doc
+        for dock, status in ((["base", "obs"], 200), (["base", "base"], 400), (["manca"], 400), ([["base"]], 400)):
+            r = await self.client.put("/api/profiles", json={**doc, "dock": dock})
+            self.assertEqual(r.status, status, dock)
+        self.assertEqual(self.deck.store.doc["dock"], ["base", "obs"])
+
+    async def test_guards(self):
+        res = await self.client.post("/api/press", json={"slot": "0"}, headers={"Origin": "http://evil.test"})
+        self.assertEqual(res.status, 403)
+        res = await self.client.get("/api/state", headers={"Host": "evil.test"})
+        self.assertEqual(res.status, 403)
+        res = await self.client.post("/api/press", data="slot=0")
+        self.assertEqual(res.status, 415)
+        res = await self.client.put("/api/profiles", json={"active": "x", "profiles": {}})
+        self.assertEqual(res.status, 400)
+        deck_app.LOCAL.clear()  # simula un telefono in rete
+        try:
+            self.assertEqual((await self.client.get("/api/state")).status, 401)
+            self.assertEqual((await self.client.post("/api/login", json={"pin": "x"})).status, 401)
+            res = await self.client.post("/api/login", json={"pin": self.deck.store.config["pin"]})
+            self.assertEqual(res.status, 200)
+        finally:
+            deck_app.LOCAL.update({"127.0.0.1", "::1"})
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,1638 @@
+{
+ "photoshop": {
+  "name": "Photoshop", "app": "com.adobe.Photoshop",
+  "page": "Strumenti", "page_icon": "svg:sposta",
+  "pages": [
+   {"name": "Pennello", "icon": "svg:pennello", "keys": [{"name": "Pennello", "icon": "svg:pennello", "mac": "b", "win": "b"}, {"name": "Gomma", "icon": "svg:gomma", "mac": "e", "win": "e"}, {"name": "Più piccolo", "icon": "svg:zoomout", "mac": "[", "win": "["}, {"name": "Più grande", "icon": "svg:zoomin", "mac": "]", "win": "]"}, {"name": "Scambia colori", "icon": "svg:scambia", "mac": "x", "win": "x"}, {"name": "Colori base", "icon": "svg:contagocce", "mac": "d", "win": "d"}, {"name": "Opacità 50%", "icon": "svg:opacita", "mac": "5", "win": "5"}, {"name": "Opacità 100%", "icon": "svg:opacita", "mac": "0", "win": "0"}, {"name": "Pannello pennelli", "icon": "svg:libreria", "mac": "f5", "win": "f5"}, {"name": "Annulla", "icon": "svg:annulla", "mac": "cmd+z", "win": "ctrl+z"}], "hard": {"enc_left": {"name": "Più piccolo", "icon": "svg:zoomout", "mac": "[", "win": "["}, "enc_right": {"name": "Più grande", "icon": "svg:zoomin", "mac": "]", "win": "]"}, "enc_push": {"name": "Scambia colori", "icon": "svg:scambia", "mac": "x", "win": "x"}}},
+   {"name": "Livelli", "icon": "svg:livelli", "keys": [{"name": "Nuovo livello", "icon": "svg:piu", "mac": "cmd+shift+n", "win": "ctrl+shift+n"}, {"name": "Duplica", "icon": "svg:duplica", "mac": "cmd+j", "win": "ctrl+j"}, {"name": "Unisci sotto", "icon": "svg:unisci", "mac": "cmd+e", "win": "ctrl+e"}, {"name": "Unisci visibili", "icon": "svg:unisci", "mac": "cmd+shift+e", "win": "ctrl+shift+e"}, {"name": "Raggruppa", "icon": "svg:gruppo", "mac": "cmd+g", "win": "ctrl+g"}, {"name": "Separa gruppo", "icon": "svg:separa", "mac": "cmd+shift+g", "win": "ctrl+shift+g"}, {"name": "Maschera ritaglio", "icon": "svg:lama", "mac": "cmd+alt+g", "win": "ctrl+alt+g"}, {"name": "Trasforma", "icon": "svg:trasforma", "mac": "cmd+t", "win": "ctrl+t"}, {"name": "Pannello livelli", "icon": "svg:libreria", "mac": "f7", "win": "f7"}, {"name": "Annulla", "icon": "svg:annulla", "mac": "cmd+z", "win": "ctrl+z"}]},
+   {"name": "Selezioni", "icon": "svg:selrett", "keys": [{"name": "Tutto", "icon": "svg:seleziona", "mac": "cmd+a", "win": "ctrl+a"}, {"name": "Deseleziona", "icon": "svg:deseleziona", "mac": "cmd+d", "win": "ctrl+d"}, {"name": "Riseleziona", "icon": "svg:ripeti", "mac": "cmd+shift+d", "win": "ctrl+shift+d"}, {"name": "Inverti", "icon": "svg:scambia", "mac": "cmd+shift+i", "win": "ctrl+shift+i"}, {"name": "Sfuma", "icon": "svg:opacita", "mac": "shift+f6", "win": "shift+f6"}, {"name": "Seleziona e maschera", "icon": "svg:contagocce", "mac": "cmd+alt+r", "win": "ctrl+alt+r"}, {"name": "Maschera veloce", "icon": "svg:forma", "mac": "q", "win": "q"}, {"name": "Lazo", "icon": "svg:lazo", "mac": "l", "win": "l"}, {"name": "Bacchetta", "icon": "svg:puntatore", "mac": "w", "win": "w"}, {"name": "Riempi", "icon": "svg:pennello", "mac": "shift+f5", "win": "shift+f5"}, {"name": "Copia unito", "icon": "svg:copia", "mac": "cmd+shift+c", "win": "ctrl+shift+c"}, {"name": "Annulla", "icon": "svg:annulla", "mac": "cmd+z", "win": "ctrl+z"}]}
+  ],
+  "color": "#123a5c",
+  "keys": [
+   {
+    "name": "Pennello",
+    "icon": "svg:pennello",
+    "mac": "b",
+    "win": "b"
+   },
+   {
+    "name": "Gomma",
+    "icon": "svg:gomma",
+    "mac": "e",
+    "win": "e"
+   },
+   {
+    "name": "Sposta",
+    "icon": "svg:sposta",
+    "mac": "v",
+    "win": "v"
+   },
+   {
+    "name": "Selezione",
+    "icon": "svg:selrett",
+    "mac": "m",
+    "win": "m"
+   },
+   {
+    "name": "Lazo",
+    "icon": "svg:lazo",
+    "mac": "l",
+    "win": "l"
+   },
+   {
+    "name": "Ritaglio",
+    "icon": "svg:ritaglio",
+    "mac": "c",
+    "win": "c"
+   },
+   {
+    "name": "Cerotto",
+    "icon": "svg:cerotto",
+    "mac": "j",
+    "win": "j"
+   },
+   {
+    "name": "Timbro",
+    "icon": "svg:timbro",
+    "mac": "s",
+    "win": "s"
+   },
+   {
+    "name": "Testo",
+    "icon": "svg:testo",
+    "mac": "t",
+    "win": "t"
+   },
+   {
+    "name": "Trasforma",
+    "icon": "svg:trasforma",
+    "mac": "cmd+t",
+    "win": "ctrl+t"
+   },
+   {
+    "name": "Nuovo livello",
+    "icon": "svg:livelli",
+    "mac": "cmd+shift+n",
+    "win": "ctrl+shift+n"
+   },
+   {
+    "name": "Duplica livello",
+    "icon": "svg:duplica",
+    "mac": "cmd+j",
+    "win": "ctrl+j"
+   },
+   {
+    "name": "Deseleziona",
+    "icon": "svg:deseleziona",
+    "mac": "cmd+d",
+    "win": "ctrl+d"
+   },
+   {
+    "name": "Annulla",
+    "icon": "svg:annulla",
+    "mac": "cmd+z",
+    "win": "ctrl+z"
+   }
+  ]
+ },
+ "illustrator": {
+  "name": "Illustrator", "app": "com.adobe.illustrator",
+  "color": "#5c3310",
+  "keys": [
+   {
+    "name": "Selezione",
+    "icon": "svg:puntatore",
+    "mac": "v",
+    "win": "v"
+   },
+   {
+    "name": "Sel. diretta",
+    "icon": "svg:puntatorevuoto",
+    "mac": "a",
+    "win": "a"
+   },
+   {
+    "name": "Penna",
+    "icon": "svg:penna",
+    "mac": "p",
+    "win": "p"
+   },
+   {
+    "name": "Testo",
+    "icon": "svg:testo",
+    "mac": "t",
+    "win": "t"
+   },
+   {
+    "name": "Rettangolo",
+    "icon": "svg:forma",
+    "mac": "m",
+    "win": "m"
+   },
+   {
+    "name": "Linea",
+    "icon": "svg:linea",
+    "mac": "\\",
+    "win": "\\"
+   },
+   {
+    "name": "Pennello",
+    "icon": "svg:pennello",
+    "mac": "b",
+    "win": "b"
+   },
+   {
+    "name": "Contagocce",
+    "icon": "svg:contagocce",
+    "mac": "i",
+    "win": "i"
+   },
+   {
+    "name": "Raggruppa",
+    "icon": "svg:gruppo",
+    "mac": "cmd+g",
+    "win": "ctrl+g"
+   },
+   {
+    "name": "Separa",
+    "icon": "svg:separa",
+    "mac": "cmd+shift+g",
+    "win": "ctrl+shift+g"
+   },
+   {
+    "name": "Ripeti trasf.",
+    "icon": "svg:duplica",
+    "mac": "cmd+d",
+    "win": "ctrl+d"
+   },
+   {
+    "name": "Crea contorni",
+    "icon": "svg:testo",
+    "mac": "cmd+shift+o",
+    "win": "ctrl+shift+o"
+   },
+   {
+    "name": "Contorno",
+    "icon": "svg:griglia",
+    "mac": "cmd+y",
+    "win": "ctrl+y"
+   },
+   {
+    "name": "Annulla",
+    "icon": "svg:annulla",
+    "mac": "cmd+z",
+    "win": "ctrl+z"
+   }
+  ]
+ },
+ "premiere": {
+  "name": "Premiere Pro",
+  "color": "#2d1b5e",
+  "keys": [
+   {
+    "name": "Play",
+    "icon": "svg:play",
+    "mac": "space",
+    "win": "space"
+   },
+   {
+    "name": "Selezione",
+    "icon": "svg:puntatore",
+    "mac": "v",
+    "win": "v"
+   },
+   {
+    "name": "Lama",
+    "icon": "svg:lama",
+    "mac": "c",
+    "win": "c"
+   },
+   {
+    "name": "Taglia qui",
+    "icon": "svg:dividi",
+    "mac": "cmd+k",
+    "win": "ctrl+k"
+   },
+   {
+    "name": "Attacco",
+    "icon": "svg:entrata",
+    "mac": "i",
+    "win": "i"
+   },
+   {
+    "name": "Stacco",
+    "icon": "svg:uscita",
+    "mac": "o",
+    "win": "o"
+   },
+   {
+    "name": "Rifila inizio",
+    "icon": "svg:trimsx",
+    "mac": "q",
+    "win": "q"
+   },
+   {
+    "name": "Rifila fine",
+    "icon": "svg:trimdx",
+    "mac": "w",
+    "win": "w"
+   },
+   {
+    "name": "Elimina e chiudi",
+    "icon": "svg:elimina",
+    "mac": "shift+delete",
+    "win": "shift+delete"
+   },
+   {
+    "name": "Marcatore",
+    "icon": "svg:marcatore",
+    "mac": "m",
+    "win": "m"
+   },
+   {
+    "name": "Aggancio",
+    "icon": "svg:calamita",
+    "mac": "s",
+    "win": "s"
+   },
+   {
+    "name": "Transizione",
+    "icon": "svg:transizione",
+    "mac": "cmd+d",
+    "win": "ctrl+d"
+   },
+   {
+    "name": "Esporta",
+    "icon": "svg:esporta",
+    "mac": "cmd+m",
+    "win": "ctrl+m"
+   },
+   {
+    "name": "Annulla",
+    "icon": "svg:annulla",
+    "mac": "cmd+z",
+    "win": "ctrl+z"
+   }
+  ],
+  "default": false
+ },
+ "aftereffects": {
+  "name": "After Effects",
+  "color": "#331a57",
+  "keys": [
+   {
+    "name": "Play",
+    "icon": "svg:play",
+    "mac": "space",
+    "win": "space"
+   },
+   {
+    "name": "Posizione",
+    "icon": "svg:posizione",
+    "mac": "p",
+    "win": "p"
+   },
+   {
+    "name": "Scala",
+    "icon": "svg:scala",
+    "mac": "s",
+    "win": "s"
+   },
+   {
+    "name": "Rotazione",
+    "icon": "svg:rotazione",
+    "mac": "r",
+    "win": "r"
+   },
+   {
+    "name": "Opacità",
+    "icon": "svg:opacita",
+    "mac": "t",
+    "win": "t"
+   },
+   {
+    "name": "Fotogr. chiave",
+    "icon": "svg:chiavi",
+    "mac": "u",
+    "win": "u"
+   },
+   {
+    "name": "Duplica",
+    "icon": "svg:duplica",
+    "mac": "cmd+d",
+    "win": "ctrl+d"
+   },
+   {
+    "name": "Dividi livello",
+    "icon": "svg:dividi",
+    "mac": "cmd+shift+d",
+    "win": "ctrl+shift+d"
+   },
+   {
+    "name": "Precomponi",
+    "icon": "svg:gruppo",
+    "mac": "cmd+shift+c",
+    "win": "ctrl+shift+c"
+   },
+   {
+    "name": "Tinta unita",
+    "icon": "svg:solido",
+    "mac": "cmd+y",
+    "win": "ctrl+y"
+   },
+   {
+    "name": "Testo",
+    "icon": "svg:testo",
+    "mac": "cmd+t",
+    "win": "ctrl+t"
+   },
+   {
+    "name": "Coda rendering",
+    "icon": "svg:render",
+    "mac": "cmd+m",
+    "win": "ctrl+m"
+   },
+   {
+    "name": "Salva",
+    "icon": "svg:salva",
+    "mac": "cmd+s",
+    "win": "ctrl+s"
+   },
+   {
+    "name": "Annulla",
+    "icon": "svg:annulla",
+    "mac": "cmd+z",
+    "win": "ctrl+z"
+   }
+  ],
+  "default": false
+ },
+ "lightroom": {
+  "name": "Lightroom",
+  "color": "#0f4450",
+  "keys": [
+   {
+    "name": "Griglia",
+    "icon": "svg:griglia",
+    "mac": "g",
+    "win": "g"
+   },
+   {
+    "name": "Lente",
+    "icon": "svg:cerca",
+    "mac": "e",
+    "win": "e"
+   },
+   {
+    "name": "Sviluppo",
+    "icon": "svg:regola",
+    "mac": "d",
+    "win": "d"
+   },
+   {
+    "name": "Ritaglia",
+    "icon": "svg:ritaglio",
+    "mac": "r",
+    "win": "r"
+   },
+   {
+    "name": "Scelta",
+    "icon": "svg:bandierina",
+    "mac": "p",
+    "win": "p"
+   },
+   {
+    "name": "Scarta",
+    "icon": "svg:scarta",
+    "mac": "x",
+    "win": "x"
+   },
+   {
+    "name": "Togli flag",
+    "icon": "svg:chiudi",
+    "mac": "u",
+    "win": "u"
+   },
+   {
+    "name": "Precedente",
+    "icon": "svg:annulla",
+    "mac": "left",
+    "win": "left"
+   },
+   {
+    "name": "Successiva",
+    "icon": "svg:avanti",
+    "mac": "right",
+    "win": "right"
+   },
+   {
+    "name": "Importa",
+    "icon": "svg:importa",
+    "mac": "cmd+shift+i",
+    "win": "ctrl+shift+i"
+   },
+   {
+    "name": "Esporta",
+    "icon": "svg:esporta",
+    "mac": "cmd+shift+e",
+    "win": "ctrl+shift+e"
+   },
+   {
+    "name": "Copia regol.",
+    "icon": "svg:copia",
+    "mac": "cmd+shift+c",
+    "win": "ctrl+shift+c"
+   },
+   {
+    "name": "Incolla regol.",
+    "icon": "svg:incolla",
+    "mac": "cmd+shift+v",
+    "win": "ctrl+shift+v"
+   },
+   {
+    "name": "Annulla",
+    "icon": "svg:annulla",
+    "mac": "cmd+z",
+    "win": "ctrl+z"
+   }
+  ],
+  "default": false
+ },
+ "finalcut": {
+  "name": "Final Cut Pro", "app": "com.apple.FinalCutApp",
+  "color": "#4a1d33",
+  "keys": [
+   {
+    "name": "Play",
+    "icon": "svg:play",
+    "mac": "space"
+   },
+   {
+    "name": "Selezione",
+    "icon": "svg:puntatore",
+    "mac": "a"
+   },
+   {
+    "name": "Lama",
+    "icon": "svg:lama",
+    "mac": "b"
+   },
+   {
+    "name": "Taglia qui",
+    "icon": "svg:dividi",
+    "mac": "cmd+b"
+   },
+   {
+    "name": "Attacco",
+    "icon": "svg:entrata",
+    "mac": "i"
+   },
+   {
+    "name": "Stacco",
+    "icon": "svg:uscita",
+    "mac": "o"
+   },
+   {
+    "name": "Collega",
+    "icon": "svg:collega",
+    "mac": "q"
+   },
+   {
+    "name": "Inserisci",
+    "icon": "svg:inserisci",
+    "mac": "w"
+   },
+   {
+    "name": "Accoda",
+    "icon": "svg:accoda",
+    "mac": "e"
+   },
+   {
+    "name": "Marcatore",
+    "icon": "svg:marcatore",
+    "mac": "m"
+   },
+   {
+    "name": "Aggancio",
+    "icon": "svg:calamita",
+    "mac": "n"
+   },
+   {
+    "name": "Transizione",
+    "icon": "svg:transizione",
+    "mac": "cmd+t"
+   },
+   {
+    "name": "Adatta timeline",
+    "icon": "svg:adatta",
+    "mac": "shift+z"
+   },
+   {
+    "name": "Annulla",
+    "icon": "svg:annulla",
+    "mac": "cmd+z"
+   }
+  ]
+ },
+ "logic": {
+  "name": "Logic Pro", "app": "com.apple.logic10",
+  "page": "Strumenti", "page_icon": "svg:piano", "pages": [],
+  "color": "#1f3a2a",
+  "keys": [
+   {
+    "name": "Play / Stop",
+    "icon": "svg:play",
+    "mac": "space"
+   },
+   {
+    "name": "Registra",
+    "icon": "svg:rec",
+    "mac": "r"
+   },
+   {
+    "name": "Ciclo",
+    "icon": "svg:ciclo",
+    "mac": "c"
+   },
+   {
+    "name": "Metronomo",
+    "icon": "svg:metronomo",
+    "mac": "k"
+   },
+   {
+    "name": "Mixer",
+    "icon": "svg:mixer",
+    "mac": "x"
+   },
+   {
+    "name": "Piano roll",
+    "icon": "svg:piano",
+    "mac": "p"
+   },
+   {
+    "name": "Editor",
+    "icon": "svg:onda",
+    "mac": "e"
+   },
+   {
+    "name": "Libreria",
+    "icon": "svg:libreria",
+    "mac": "y"
+   },
+   {
+    "name": "Dividi qui",
+    "icon": "svg:dividi",
+    "mac": "cmd+t"
+   },
+   {
+    "name": "Unisci",
+    "icon": "svg:unisci",
+    "mac": "cmd+j"
+   },
+   {
+    "name": "Ripeti regione",
+    "icon": "svg:duplica",
+    "mac": "cmd+r"
+   },
+   {
+    "name": "Automazione",
+    "icon": "svg:automazione",
+    "mac": "a"
+   },
+   {
+    "name": "Salva",
+    "icon": "svg:salva",
+    "mac": "cmd+s"
+   },
+   {
+    "name": "Annulla",
+    "icon": "svg:annulla",
+    "mac": "cmd+z"
+   }
+  ]
+ },
+ "indesign": {
+  "name": "InDesign", "app": "com.adobe.InDesign",
+  "color": "#5c1440",
+  "keys": [
+   {
+    "name": "Selezione",
+    "icon": "svg:puntatore",
+    "mac": "v",
+    "win": "v"
+   },
+   {
+    "name": "Sel. diretta",
+    "icon": "svg:puntatorevuoto",
+    "mac": "a",
+    "win": "a"
+   },
+   {
+    "name": "Testo",
+    "icon": "svg:testo",
+    "mac": "t",
+    "win": "t"
+   },
+   {
+    "name": "Riquadro",
+    "icon": "svg:immagine",
+    "mac": "f",
+    "win": "f"
+   },
+   {
+    "name": "Rettangolo",
+    "icon": "svg:forma",
+    "mac": "m",
+    "win": "m"
+   },
+   {
+    "name": "Contagocce",
+    "icon": "svg:contagocce",
+    "mac": "i",
+    "win": "i"
+   },
+   {
+    "name": "Inserisci file",
+    "icon": "svg:importa",
+    "mac": "cmd+d",
+    "win": "ctrl+d"
+   },
+   {
+    "name": "Raggruppa",
+    "icon": "svg:gruppo",
+    "mac": "cmd+g",
+    "win": "ctrl+g"
+   },
+   {
+    "name": "Separa",
+    "icon": "svg:separa",
+    "mac": "cmd+shift+g",
+    "win": "ctrl+shift+g"
+   },
+   {
+    "name": "Blocca",
+    "icon": "svg:lucchetto",
+    "mac": "cmd+l",
+    "win": "ctrl+l"
+   },
+   {
+    "name": "Anteprima",
+    "icon": "svg:schermo",
+    "mac": "w",
+    "win": "w"
+   },
+   {
+    "name": "Esporta",
+    "icon": "svg:esporta",
+    "mac": "cmd+e",
+    "win": "ctrl+e"
+   },
+   {
+    "name": "Salva",
+    "icon": "svg:salva",
+    "mac": "cmd+s",
+    "win": "ctrl+s"
+   },
+   {
+    "name": "Annulla",
+    "icon": "svg:annulla",
+    "mac": "cmd+z",
+    "win": "ctrl+z"
+   }
+  ]
+ },
+ "davinci": {
+  "name": "DaVinci Resolve", "app": "com.blackmagic-design.DaVinciResolve",
+  "color": "#5a2a0e",
+  "keys": [
+   {
+    "name": "Play",
+    "icon": "svg:play",
+    "mac": "space",
+    "win": "space"
+   },
+   {
+    "name": "Selezione",
+    "icon": "svg:puntatore",
+    "mac": "a",
+    "win": "a"
+   },
+   {
+    "name": "Lama",
+    "icon": "svg:lama",
+    "mac": "b",
+    "win": "b"
+   },
+   {
+    "name": "Taglia qui",
+    "icon": "svg:dividi",
+    "mac": "cmd+b",
+    "win": "ctrl+b"
+   },
+   {
+    "name": "Attacco",
+    "icon": "svg:entrata",
+    "mac": "i",
+    "win": "i"
+   },
+   {
+    "name": "Stacco",
+    "icon": "svg:uscita",
+    "mac": "o",
+    "win": "o"
+   },
+   {
+    "name": "Marcatore",
+    "icon": "svg:marcatore",
+    "mac": "m",
+    "win": "m"
+   },
+   {
+    "name": "Aggancio",
+    "icon": "svg:calamita",
+    "mac": "n",
+    "win": "n"
+   },
+   {
+    "name": "Transizione",
+    "icon": "svg:transizione",
+    "mac": "cmd+t",
+    "win": "ctrl+t"
+   },
+   {
+    "name": "Pagina Edit",
+    "icon": "svg:forbici",
+    "mac": "shift+4",
+    "win": "shift+4"
+   },
+   {
+    "name": "Pagina Color",
+    "icon": "svg:contagocce",
+    "mac": "shift+6",
+    "win": "shift+6"
+   },
+   {
+    "name": "Pagina Audio",
+    "icon": "svg:mixer",
+    "mac": "shift+7",
+    "win": "shift+7"
+   },
+   {
+    "name": "Pagina Export",
+    "icon": "svg:esporta",
+    "mac": "shift+8",
+    "win": "shift+8"
+   },
+   {
+    "name": "Annulla",
+    "icon": "svg:annulla",
+    "mac": "cmd+z",
+    "win": "ctrl+z"
+   }
+  ]
+ },
+ "blender": {
+  "name": "Blender", "app": "org.blenderfoundation.blender",
+  "page": "Strumenti", "page_icon": "svg:solido", "pages": [],
+  "color": "#4a3208",
+  "keys": [
+   {
+    "name": "Sposta",
+    "icon": "svg:sposta",
+    "mac": "g",
+    "win": "g"
+   },
+   {
+    "name": "Ruota",
+    "icon": "svg:rotazione",
+    "mac": "r",
+    "win": "r"
+   },
+   {
+    "name": "Scala",
+    "icon": "svg:scala",
+    "mac": "s",
+    "win": "s"
+   },
+   {
+    "name": "Estrudi",
+    "icon": "svg:esporta",
+    "mac": "e",
+    "win": "e"
+   },
+   {
+    "name": "Inset",
+    "icon": "svg:gruppo",
+    "mac": "i",
+    "win": "i"
+   },
+   {
+    "name": "Bevel",
+    "icon": "svg:forma",
+    "mac": "ctrl+b",
+    "win": "ctrl+b"
+   },
+   {
+    "name": "Loop cut",
+    "icon": "svg:dividi",
+    "mac": "ctrl+r",
+    "win": "ctrl+r"
+   },
+   {
+    "name": "Aggiungi",
+    "icon": "svg:piu",
+    "mac": "shift+a",
+    "win": "shift+a"
+   },
+   {
+    "name": "Duplica",
+    "icon": "svg:duplica",
+    "mac": "shift+d",
+    "win": "shift+d"
+   },
+   {
+    "name": "Edit mode",
+    "icon": "svg:cambia",
+    "mac": "tab",
+    "win": "tab"
+   },
+   {
+    "name": "Elimina",
+    "icon": "svg:elimina",
+    "mac": "x",
+    "win": "x"
+   },
+   {
+    "name": "Play",
+    "icon": "svg:play",
+    "mac": "space",
+    "win": "space"
+   },
+   {
+    "name": "Render",
+    "icon": "svg:render",
+    "mac": "f12",
+    "win": "f12"
+   },
+   {
+    "name": "Annulla",
+    "icon": "svg:annulla",
+    "mac": "cmd+z",
+    "win": "ctrl+z"
+   }
+  ]
+ },
+ "bambu": {
+  "name": "Bambu Studio", "app": "com.bambulab.bambu-studio",
+  "color": "#14532d",
+  "keys": [
+   {
+    "name": "Importa",
+    "icon": "svg:importa",
+    "mac": "cmd+i",
+    "win": "ctrl+i"
+   },
+   {
+    "name": "Sposta",
+    "icon": "svg:sposta",
+    "mac": "m",
+    "win": "m"
+   },
+   {
+    "name": "Ruota",
+    "icon": "svg:rotazione",
+    "mac": "r",
+    "win": "r"
+   },
+   {
+    "name": "Scala",
+    "icon": "svg:scala",
+    "mac": "s",
+    "win": "s"
+   },
+   {
+    "name": "Appoggia faccia",
+    "icon": "svg:adatta",
+    "mac": "f",
+    "win": "f"
+   },
+   {
+    "name": "Taglia",
+    "icon": "svg:lama",
+    "mac": "c",
+    "win": "c"
+   },
+   {
+    "name": "Disponi",
+    "icon": "svg:griglia",
+    "mac": "a",
+    "win": "a"
+   },
+   {
+    "name": "Slice piatto",
+    "icon": "svg:livelli",
+    "mac": "cmd+r",
+    "win": "ctrl+r"
+   },
+   {
+    "name": "3D / Anteprima",
+    "icon": "svg:cambia",
+    "mac": "tab",
+    "win": "tab"
+   },
+   {
+    "name": "Elimina",
+    "icon": "svg:elimina",
+    "mac": "backspace",
+    "win": "backspace"
+   },
+   {
+    "name": "Salva",
+    "icon": "svg:salva",
+    "mac": "cmd+s",
+    "win": "ctrl+s"
+   },
+   {
+    "name": "Annulla",
+    "icon": "svg:annulla",
+    "mac": "cmd+z",
+    "win": "ctrl+z"
+   }
+  ]
+ },
+ "wirecast": {
+  "name": "Wirecast", "app": "net.telestream.wirecast",
+  "color": "#5b1111",
+  "keys": [
+   {
+    "name": "Vai (Go)",
+    "icon": "svg:avanti",
+    "mac": "ctrl+alt+shift+g",
+    "win": "ctrl+alt+shift+g"
+   },
+   {
+    "name": "Registra",
+    "icon": "svg:rec",
+    "mac": "ctrl+alt+shift+r",
+    "win": "ctrl+alt+shift+r"
+   },
+   {
+    "name": "Diretta",
+    "icon": "svg:globo",
+    "mac": "ctrl+alt+shift+l",
+    "win": "ctrl+alt+shift+l"
+   },
+   {
+    "name": "Shot 1",
+    "icon": "svg:video",
+    "mac": "ctrl+alt+shift+1",
+    "win": "ctrl+alt+shift+1"
+   },
+   {
+    "name": "Shot 2",
+    "icon": "svg:video",
+    "mac": "ctrl+alt+shift+2",
+    "win": "ctrl+alt+shift+2"
+   },
+   {
+    "name": "Shot 3",
+    "icon": "svg:video",
+    "mac": "ctrl+alt+shift+3",
+    "win": "ctrl+alt+shift+3"
+   },
+   {
+    "name": "Shot 4",
+    "icon": "svg:video",
+    "mac": "ctrl+alt+shift+4",
+    "win": "ctrl+alt+shift+4"
+   },
+   {
+    "name": "Shot 5",
+    "icon": "svg:video",
+    "mac": "ctrl+alt+shift+5",
+    "win": "ctrl+alt+shift+5"
+   },
+   {
+    "name": "Shot 6",
+    "icon": "svg:video",
+    "mac": "ctrl+alt+shift+6",
+    "win": "ctrl+alt+shift+6"
+   },
+   {
+    "name": "Muto audio",
+    "icon": "svg:muto",
+    "mac": "ctrl+alt+shift+m",
+    "win": "ctrl+alt+shift+m"
+   }
+  ]
+ },
+ "obs": {
+  "name": "OBS", "app": "com.obsproject.obs-studio",
+  "page": "Scene", "page_icon": "svg:schermo",
+  "pages": [
+   {"name": "Diretta", "icon": "svg:globo", "keys": [{"name": "Registra", "icon": "svg:rec", "type": "obs", "mac": "record", "win": "record"}, {"name": "Pausa registr.", "icon": "svg:cronometro", "type": "obs", "mac": "pause", "win": "pause"}, {"name": "Diretta", "icon": "svg:globo", "type": "obs", "mac": "stream", "win": "stream"}, {"name": "Modalità Studio", "icon": "svg:dividi", "type": "obs", "mac": "studio", "win": "studio"}, {"name": "Manda in onda", "icon": "svg:play", "type": "obs", "mac": "transition", "win": "transition"}]}
+  ],
+  "color": "#2a2a5e",
+  "keys": [
+   {
+    "name": "Registra",
+    "icon": "svg:rec",
+    "type": "obs",
+    "mac": "record",
+    "win": "record"
+   },
+   {
+    "name": "Diretta",
+    "icon": "svg:globo",
+    "type": "obs",
+    "mac": "stream",
+    "win": "stream"
+   },
+   {
+    "name": "Microfono",
+    "icon": "svg:microfono",
+    "type": "obs",
+    "mac": "mute:Mic/Aux",
+    "win": "mute:Mic/Aux"
+   }
+  ]
+ },
+ "iterm": {"name": "iTerm", "app": "com.googlecode.iterm2", "color": "#1f2937", "page": "Finestre", "page_icon": "svg:terminale",
+  "pages": [{"name": "Riga", "icon": "svg:testo", "keys": [
+    {"name": "Interrompi", "icon": "svg:stop", "mac": "ctrl+c"},
+    {"name": "Cerca comando", "icon": "svg:cerca", "mac": "ctrl+r"},
+    {"name": "Comando prima", "icon": "svg:annulla", "mac": "up"},
+    {"name": "Comando dopo", "icon": "svg:ripeti", "mac": "down"},
+    {"name": "Completa", "icon": "svg:avanti", "mac": "tab"},
+    {"name": "Inizio riga", "icon": "svg:entrata", "mac": "ctrl+a"},
+    {"name": "Fine riga", "icon": "svg:uscita", "mac": "ctrl+e"},
+    {"name": "Cancella parola", "icon": "svg:gomma", "mac": "ctrl+w"},
+    {"name": "Cancella riga", "icon": "svg:elimina", "mac": "ctrl+u"},
+    {"name": "Sospendi", "icon": "svg:cronometro", "mac": "ctrl+z"},
+    {"name": "Fine (Ctrl+D)", "icon": "svg:chiudi", "mac": "ctrl+d"},
+    {"name": "Invio", "icon": "svg:inserisci", "mac": "enter"}]},
+   {"name": "Comandi", "icon": "svg:cartella", "keys": [
+    {"name": "Elenco", "icon": "svg:documento", "type": "text", "mac": "ls -la\n"},
+    {"name": "Cartella su", "icon": "svg:cartella", "type": "text", "mac": "cd ..\n"},
+    {"name": "Dove sono", "icon": "svg:posizione", "type": "text", "mac": "pwd\n"},
+    {"name": "Spazio disco", "icon": "svg:livelli", "type": "text", "mac": "df -h\n"},
+    {"name": "Processi", "icon": "svg:cronometro", "type": "text", "mac": "top\n"},
+    {"name": "Git stato", "icon": "svg:cerca", "type": "text", "mac": "git status\n"},
+    {"name": "Git storia", "icon": "svg:cronometro", "type": "text", "mac": "git log --oneline -15\n"},
+    {"name": "Git differenze", "icon": "svg:scambia", "type": "text", "mac": "git diff\n"},
+    {"name": "Git scarica", "icon": "svg:importa", "type": "text", "mac": "git pull"},
+    {"name": "Git invia", "icon": "svg:esporta", "type": "text", "mac": "git push"},
+    {"name": "SSH", "icon": "svg:globo", "type": "text", "mac": "ssh"},
+    {"name": "Raspberry", "icon": "svg:collega", "type": "text", "mac": "ssh becockpit.local"}]},
+   {"name": "Claude", "icon": "svg:commento", "keys": [
+    {"name": "Conferma", "icon": "svg:inserisci", "mac": "enter"},
+    {"name": "Interrompi", "icon": "svg:stop", "mac": "esc"},
+    {"name": "Cambia modo", "icon": "svg:cambia", "mac": "shift+tab"},
+    {"name": "Su", "icon": "svg:annulla", "mac": "up"},
+    {"name": "Giù", "icon": "svg:ripeti", "mac": "down"},
+    {"name": "Ok", "icon": "svg:play", "type": "text", "mac": "ok\n"},
+    {"name": "Procedi", "icon": "svg:avanti", "type": "text", "mac": "procedi\n"},
+    {"name": "Avvia Claude", "icon": "svg:terminale", "type": "text", "mac": "claude\n"},
+    {"name": "Riprendi", "icon": "svg:ricarica", "type": "text", "mac": "claude --continue\n"},
+    {"name": "Comandi /", "icon": "svg:cerca", "type": "text", "mac": "/"}]}],
+  "keys": [
+   {"name": "Nuova scheda", "icon": "svg:piu", "mac": "cmd+t"},
+   {"name": "Dividi verticale", "icon": "svg:dividi", "mac": "cmd+d"},
+   {"name": "Dividi orizzontale", "icon": "svg:separa", "mac": "cmd+shift+d"},
+   {"name": "Riquadro sopra", "icon": "svg:su", "mac": "cmd+alt+up"},
+   {"name": "Riquadro sotto", "icon": "svg:giu", "mac": "cmd+alt+down"},
+   {"name": "Scheda prima", "icon": "svg:indietro", "mac": "cmd+alt+left"},
+   {"name": "Scheda dopo", "icon": "svg:avanti", "mac": "cmd+alt+right"},
+   {"name": "Ingrandisci", "icon": "svg:adatta", "mac": "cmd+shift+enter"},
+   {"name": "Schermo intero", "icon": "svg:schermo", "mac": "cmd+enter"},
+   {"name": "Cerca", "icon": "svg:cerca", "mac": "cmd+f"},
+   {"name": "Copia", "icon": "svg:copia", "mac": "cmd+c"},
+   {"name": "Incolla", "icon": "svg:incolla", "mac": "cmd+v"},
+   {"name": "Storia incolla", "icon": "svg:livelli", "mac": "cmd+shift+h"},
+   {"name": "Pulisci", "icon": "svg:gomma", "mac": "cmd+k"},
+   {"name": "Chiudi", "icon": "svg:chiudi", "mac": "cmd+w"}]},
+ "solidcraft": {"name": "SolidCraft", "app": "io.tangencylabs.solidcraft", "color": "#1e3a5f", "page": "Modella", "page_icon": "svg:solido",
+  "pages": [{"name": "Schizzo", "icon": "svg:penna", "keys": [
+    {"name": "Linea", "icon": "svg:linea", "mac": "l"},
+    {"name": "Rettangolo", "icon": "svg:forma", "mac": "r"},
+    {"name": "Cerchio", "icon": "svg:rec", "mac": "c"},
+    {"name": "Quota", "icon": "svg:regola", "mac": "d"},
+    {"name": "Taglia", "icon": "svg:forbici", "mac": "t"},
+    {"name": "Offset", "icon": "svg:livelli", "mac": "o"},
+    {"name": "Proietta", "icon": "svg:importa", "mac": "p"},
+    {"name": "Costruzione", "icon": "svg:separa", "mac": "x"},
+    {"name": "Estrudi", "icon": "svg:esporta", "mac": "e"},
+    {"name": "Esc", "icon": "svg:chiudi", "mac": "esc"}]},
+   {"name": "Viste", "icon": "svg:schermo", "hard": {"enc_left": {"name": "Gira a sinistra", "icon": "svg:rotazione", "mac": "left"}, "enc_right": {"name": "Gira a destra", "icon": "svg:rotazione", "mac": "right"}}, "keys": [
+    {"name": "Fronte", "icon": "svg:schermo", "mac": "cmd+1"},
+    {"name": "Retro", "icon": "svg:schermo", "mac": "cmd+2"},
+    {"name": "Sinistra", "icon": "svg:schermo", "mac": "cmd+3"},
+    {"name": "Destra", "icon": "svg:schermo", "mac": "cmd+4"},
+    {"name": "Alto", "icon": "svg:schermo", "mac": "cmd+5"},
+    {"name": "Basso", "icon": "svg:schermo", "mac": "cmd+6"},
+    {"name": "Isometrica", "icon": "svg:solido", "mac": "cmd+7"},
+    {"name": "Di fronte", "icon": "svg:adatta", "mac": "cmd+8"},
+    {"name": "Vista iniziale", "icon": "svg:posizione", "mac": "home"},
+    {"name": "Inquadra", "icon": "svg:adatta", "mac": "f6"},
+    {"name": "Zoom +", "icon": "svg:zoomin", "mac": "pageup"},
+    {"name": "Zoom -", "icon": "svg:zoomout", "mac": "pagedown"},
+    {"name": "Gira a sinistra", "icon": "svg:rotazione", "mac": "left"},
+    {"name": "Gira a destra", "icon": "svg:rotazione", "mac": "right"}]}],
+  "keys": [
+   {"name": "Estrudi", "icon": "svg:esporta", "mac": "e"},
+   {"name": "Premi/Tira", "icon": "svg:trasforma", "mac": "q"},
+   {"name": "Raccordo", "icon": "svg:forma", "mac": "f"},
+   {"name": "Foro", "icon": "svg:contagocce", "mac": "h"},
+   {"name": "Sposta/Copia", "icon": "svg:sposta", "mac": "m"},
+   {"name": "Giunto", "icon": "svg:collega", "mac": "j"},
+   {"name": "Misura", "icon": "svg:regola", "mac": "i"},
+   {"name": "Aspetto", "icon": "svg:pennello", "mac": "a"},
+   {"name": "Mostra/Nascondi", "icon": "svg:opacita", "mac": "v"},
+   {"name": "Cerca comando", "icon": "svg:cerca", "mac": "s"},
+   {"name": "Annulla", "icon": "svg:annulla", "mac": "cmd+z"},
+   {"name": "Ripeti", "icon": "svg:ripeti", "mac": "cmd+shift+z"},
+   {"name": "Elimina", "icon": "svg:elimina", "mac": "delete"},
+   {"name": "Salva", "icon": "svg:salva", "mac": "cmd+s"},
+   {"name": "Annulla comando", "icon": "svg:chiudi", "mac": "esc"}]},
+ "mitcad": {"name": "Mitcad", "app": "fi.nocodo.mitcad", "color": "#14433f", "page": "Modella", "page_icon": "svg:solido",
+  "pages": [{"name": "Schizzo", "icon": "svg:penna", "keys": [
+    {"name": "Linea", "icon": "svg:linea", "mac": "l"},
+    {"name": "Rettangolo", "icon": "svg:forma", "mac": "r"},
+    {"name": "Cerchio", "icon": "svg:rec", "mac": "c"},
+    {"name": "Quota", "icon": "svg:regola", "mac": "d"},
+    {"name": "Taglia", "icon": "svg:forbici", "mac": "t"},
+    {"name": "Offset", "icon": "svg:livelli", "mac": "o"},
+    {"name": "Proietta", "icon": "svg:importa", "mac": "p"},
+    {"name": "Costruzione", "icon": "svg:separa", "mac": "x"},
+    {"name": "Mostra vincoli", "icon": "svg:cerca", "mac": "a"},
+    {"name": "Esc", "icon": "svg:chiudi", "mac": "esc"}]},
+   {"name": "Vincoli", "icon": "svg:lucchetto", "keys": [
+    {"name": "Orizz./Vert.", "icon": "svg:linea", "mac": "shift+v"},
+    {"name": "Coincidente", "icon": "svg:posizione", "mac": "shift+c"},
+    {"name": "Tangente", "icon": "svg:forma", "mac": "shift+t"},
+    {"name": "Uguale", "icon": "svg:scambia", "mac": "shift+e"},
+    {"name": "Parallelo", "icon": "svg:separa", "mac": "shift+p"},
+    {"name": "Perpendicolare", "icon": "svg:regola", "mac": "shift+r"},
+    {"name": "Fisso", "icon": "svg:lucchetto", "mac": "shift+f"},
+    {"name": "Punto medio", "icon": "svg:marcatore", "mac": "shift+m"},
+    {"name": "Concentrico", "icon": "svg:rec", "mac": "shift+o"},
+    {"name": "Collineare", "icon": "svg:linea", "mac": "shift+l"},
+    {"name": "Simmetrico", "icon": "svg:dividi", "mac": "shift+s"},
+    {"name": "Continuo", "icon": "svg:onda", "mac": "shift+g"}]},
+   {"name": "Viste", "icon": "svg:schermo", "keys": [
+    {"name": "Vista iniziale", "icon": "svg:posizione", "mac": "home"},
+    {"name": "Fronte", "icon": "svg:schermo", "mac": "1"},
+    {"name": "Retro", "icon": "svg:schermo", "mac": "2"},
+    {"name": "Sinistra", "icon": "svg:schermo", "mac": "3"},
+    {"name": "Destra", "icon": "svg:schermo", "mac": "4"},
+    {"name": "Alto", "icon": "svg:schermo", "mac": "5"},
+    {"name": "Basso", "icon": "svg:schermo", "mac": "6"},
+    {"name": "Isometrica", "icon": "svg:solido", "mac": "7"}]}],
+  "keys": [
+   {"name": "Estrudi", "icon": "svg:esporta", "mac": "e"},
+   {"name": "Premi/Tira", "icon": "svg:trasforma", "mac": "q"},
+   {"name": "Raccordo", "icon": "svg:forma", "mac": "f"},
+   {"name": "Foro", "icon": "svg:contagocce", "mac": "h"},
+   {"name": "Sposta/Copia", "icon": "svg:sposta", "mac": "m"},
+   {"name": "Giunto", "icon": "svg:collega", "mac": "j"},
+   {"name": "Misura", "icon": "svg:regola", "mac": "i"},
+   {"name": "Mostra/Nascondi", "icon": "svg:opacita", "mac": "v"},
+   {"name": "Trasparente", "icon": "svg:opacita", "mac": "cmd+t"},
+   {"name": "Cerca comando", "icon": "svg:cerca", "mac": "s"},
+   {"name": "Recenti", "icon": "svg:cronometro", "mac": "cmd+r"},
+   {"name": "Annulla", "icon": "svg:annulla", "mac": "cmd+z"},
+   {"name": "Ripeti", "icon": "svg:ripeti", "mac": "cmd+shift+z"},
+   {"name": "Salva", "icon": "svg:salva", "mac": "cmd+s"},
+   {"name": "Esc", "icon": "svg:chiudi", "mac": "esc"}]},
+ "cadcraft": {"name": "CADCraft", "app": "ai.storyteller.cadcraft", "color": "#4a1d1d", "page": "Disegna", "page_icon": "svg:linea",
+  "pages": [{"name": "Modifica", "icon": "svg:trasforma", "keys": [
+    {"name": "Sposta", "icon": "svg:sposta", "type": "text", "mac": "m\n"},
+    {"name": "Copia", "icon": "svg:copia", "type": "text", "mac": "co\n"},
+    {"name": "Ruota", "icon": "svg:rotazione", "type": "text", "mac": "ro\n"},
+    {"name": "Scala", "icon": "svg:scala", "type": "text", "mac": "sc\n"},
+    {"name": "Specchia", "icon": "svg:dividi", "type": "text", "mac": "mi\n"},
+    {"name": "Offset", "icon": "svg:livelli", "type": "text", "mac": "o\n"},
+    {"name": "Taglia", "icon": "svg:forbici", "type": "text", "mac": "tr\n"},
+    {"name": "Estendi", "icon": "svg:avanti", "type": "text", "mac": "ex\n"},
+    {"name": "Raccorda", "icon": "svg:forma", "type": "text", "mac": "f\n"},
+    {"name": "Unisci", "icon": "svg:unisci", "type": "text", "mac": "j\n"},
+    {"name": "Esplodi", "icon": "svg:separa", "type": "text", "mac": "x\n"},
+    {"name": "Copia proprietà", "icon": "svg:contagocce", "type": "text", "mac": "ma\n"},
+    {"name": "Cancella", "icon": "svg:elimina", "type": "text", "mac": "e\n"},
+    {"name": "Conferma", "icon": "svg:inserisci", "mac": "enter"},
+    {"name": "Esc", "icon": "svg:chiudi", "mac": "esc"}]},
+   {"name": "Aiuti", "icon": "svg:calamita", "keys": [
+    {"name": "Snap oggetto", "icon": "svg:calamita", "mac": "f3"},
+    {"name": "Griglia", "icon": "svg:griglia", "mac": "f7"},
+    {"name": "Ortogonale", "icon": "svg:regola", "mac": "f8"},
+    {"name": "Snap griglia", "icon": "svg:posizione", "mac": "f9"},
+    {"name": "Polare", "icon": "svg:rotazione", "mac": "f10"},
+    {"name": "Tracciamento", "icon": "svg:linea", "mac": "f11"},
+    {"name": "Input dinamico", "icon": "svg:testo", "mac": "f12"},
+    {"name": "Blocco", "icon": "svg:gruppo", "type": "text", "mac": "b\n"},
+    {"name": "Inserisci", "icon": "svg:importa", "type": "text", "mac": "i\n"},
+    {"name": "Rigenera", "icon": "svg:ricarica", "type": "text", "mac": "re\n"},
+    {"name": "Stampa", "icon": "svg:stampa", "mac": "cmd+p"}]}],
+  "keys": [
+   {"name": "Linea", "icon": "svg:linea", "type": "text", "mac": "l\n"},
+   {"name": "Polilinea", "icon": "svg:penna", "type": "text", "mac": "pl\n"},
+   {"name": "Cerchio", "icon": "svg:rec", "type": "text", "mac": "c\n"},
+   {"name": "Arco", "icon": "svg:onda", "type": "text", "mac": "a\n"},
+   {"name": "Rettangolo", "icon": "svg:forma", "type": "text", "mac": "rec\n"},
+   {"name": "Tratteggio", "icon": "svg:griglia", "type": "text", "mac": "h\n"},
+   {"name": "Testo", "icon": "svg:testo", "type": "text", "mac": "t\n"},
+   {"name": "Quota lineare", "icon": "svg:regola", "type": "text", "mac": "dli\n"},
+   {"name": "Distanza", "icon": "svg:regola", "type": "text", "mac": "di\n"},
+   {"name": "Layer", "icon": "svg:livelli", "type": "text", "mac": "la\n"},
+   {"name": "Zoom", "icon": "svg:zoomin", "type": "text", "mac": "z\n"},
+   {"name": "Annulla", "icon": "svg:annulla", "mac": "cmd+z"},
+   {"name": "Ripeti", "icon": "svg:ripeti", "mac": "cmd+shift+z"},
+   {"name": "Salva", "icon": "svg:salva", "mac": "cmd+s"},
+   {"name": "Esc", "icon": "svg:chiudi", "mac": "esc"}]},
+ "vectorcraft": {"name": "VectorCraft", "app": "ai.storyteller.vectorcraft", "color": "#5a3410", "page": "Strumenti", "page_icon": "svg:penna",
+  "pages": [{"name": "Oggetti", "icon": "svg:gruppo", "keys": [
+    {"name": "Raggruppa", "icon": "svg:gruppo", "mac": "cmd+g"},
+    {"name": "Separa", "icon": "svg:separa", "mac": "cmd+shift+g"},
+    {"name": "Unisci tracciato", "icon": "svg:unisci", "mac": "cmd+j"},
+    {"name": "Crea maschera", "icon": "svg:ritaglio", "mac": "cmd+7"},
+    {"name": "Togli maschera", "icon": "svg:ritaglio", "mac": "cmd+alt+7"},
+    {"name": "Tracciato composto", "icon": "svg:livelli", "mac": "cmd+8"},
+    {"name": "Testo in tracciati", "icon": "svg:testo", "mac": "cmd+shift+o"},
+    {"name": "Sblocca tutto", "icon": "svg:lucchetto", "mac": "cmd+alt+2"},
+    {"name": "Mostra tutto", "icon": "svg:cerca", "mac": "cmd+alt+3"},
+    {"name": "Incolla davanti", "icon": "svg:incolla", "mac": "cmd+f"},
+    {"name": "Incolla sul posto", "icon": "svg:incolla", "mac": "cmd+shift+v"},
+    {"name": "Deseleziona", "icon": "svg:deseleziona", "mac": "cmd+shift+a"},
+    {"name": "Annulla", "icon": "svg:annulla", "mac": "cmd+z"},
+    {"name": "Ripeti", "icon": "svg:ripeti", "mac": "cmd+shift+z"}]},
+   {"name": "Vista", "icon": "svg:schermo", "keys": [
+    {"name": "Adatta tavola", "icon": "svg:adatta", "mac": "cmd+0"},
+    {"name": "100%", "icon": "svg:zoomin", "mac": "cmd+1"},
+    {"name": "Contorni", "icon": "svg:forma", "mac": "cmd+y"},
+    {"name": "Guide intelligenti", "icon": "svg:calamita", "mac": "cmd+u"},
+    {"name": "Righelli", "icon": "svg:regola", "mac": "cmd+r"},
+    {"name": "Pannello livelli", "icon": "svg:livelli", "mac": "f7"},
+    {"name": "Mano", "icon": "svg:sposta", "mac": "h"},
+    {"name": "Zoom", "icon": "svg:zoomin", "mac": "z"}]}],
+  "keys": [
+   {"name": "Selezione", "icon": "svg:puntatore", "mac": "v"},
+   {"name": "Selez. diretta", "icon": "svg:puntatorevuoto", "mac": "a"},
+   {"name": "Penna", "icon": "svg:penna", "mac": "p"},
+   {"name": "Matita", "icon": "svg:penna", "mac": "n"},
+   {"name": "Pennello", "icon": "svg:pennello", "mac": "b"},
+   {"name": "Testo", "icon": "svg:testo", "mac": "t"},
+   {"name": "Rettangolo", "icon": "svg:forma", "mac": "m"},
+   {"name": "Ellisse", "icon": "svg:rec", "mac": "l"},
+   {"name": "Forbici", "icon": "svg:forbici", "mac": "c"},
+   {"name": "Contagocce", "icon": "svg:contagocce", "mac": "i"},
+   {"name": "Sfumatura", "icon": "svg:opacita", "mac": "g"},
+   {"name": "Ruota", "icon": "svg:rotazione", "mac": "r"},
+   {"name": "Scala", "icon": "svg:scala", "mac": "s"},
+   {"name": "Annulla", "icon": "svg:annulla", "mac": "cmd+z"},
+   {"name": "Salva", "icon": "svg:salva", "mac": "cmd+s"}]},
+ "photocraft": {"name": "PhotoCraft", "app": "ai.storyteller.photocraft", "color": "#12385c", "page": "Strumenti", "page_icon": "svg:pennello",
+  "pages": [{"name": "Livelli", "icon": "svg:livelli", "keys": [
+    {"name": "Nuovo livello", "icon": "svg:piu", "mac": "cmd+shift+n"},
+    {"name": "Duplica", "icon": "svg:duplica", "mac": "cmd+j"},
+    {"name": "Raggruppa", "icon": "svg:gruppo", "mac": "cmd+g"},
+    {"name": "Maschera ritaglio", "icon": "svg:ritaglio", "mac": "cmd+alt+g"},
+    {"name": "Unisci", "icon": "svg:unisci", "mac": "cmd+e"},
+    {"name": "Trasforma", "icon": "svg:trasforma", "mac": "cmd+t"},
+    {"name": "Riempi", "icon": "svg:contagocce", "mac": "shift+f5"},
+    {"name": "Livelli (pannello)", "icon": "svg:livelli", "mac": "f7"},
+    {"name": "Annulla", "icon": "svg:annulla", "mac": "cmd+z"},
+    {"name": "Ripeti", "icon": "svg:ripeti", "mac": "cmd+shift+z"}]},
+   {"name": "Regola", "icon": "svg:mixer", "keys": [
+    {"name": "Livelli tono", "icon": "svg:mixer", "mac": "cmd+l"},
+    {"name": "Curve", "icon": "svg:onda", "mac": "cmd+m"},
+    {"name": "Tonalità/Satur.", "icon": "svg:contagocce", "mac": "cmd+u"},
+    {"name": "Inverti", "icon": "svg:scambia", "mac": "cmd+i"},
+    {"name": "Desatura", "icon": "svg:opacita", "mac": "cmd+shift+u"},
+    {"name": "Tono auto", "icon": "svg:automazione", "mac": "cmd+shift+l"},
+    {"name": "Seleziona tutto", "icon": "svg:seleziona", "mac": "cmd+a"},
+    {"name": "Deseleziona", "icon": "svg:deseleziona", "mac": "cmd+d"},
+    {"name": "Inverti selezione", "icon": "svg:scambia", "mac": "cmd+shift+i"},
+    {"name": "Selez. e maschera", "icon": "svg:selrett", "mac": "cmd+alt+r"},
+    {"name": "Adatta schermo", "icon": "svg:adatta", "mac": "cmd+0"},
+    {"name": "100%", "icon": "svg:zoomin", "mac": "cmd+1"}]}],
+  "keys": [
+   {"name": "Sposta", "icon": "svg:sposta", "mac": "v"},
+   {"name": "Selezione", "icon": "svg:selrett", "mac": "m"},
+   {"name": "Lazo", "icon": "svg:lazo", "mac": "l"},
+   {"name": "Bacchetta", "icon": "svg:seleziona", "mac": "w"},
+   {"name": "Ritaglia", "icon": "svg:ritaglio", "mac": "c"},
+   {"name": "Correttivo", "icon": "svg:cerotto", "mac": "j"},
+   {"name": "Pennello", "icon": "svg:pennello", "mac": "b"},
+   {"name": "Timbro", "icon": "svg:timbro", "mac": "s"},
+   {"name": "Gomma", "icon": "svg:gomma", "mac": "e"},
+   {"name": "Sfumatura", "icon": "svg:opacita", "mac": "g"},
+   {"name": "Testo", "icon": "svg:testo", "mac": "t"},
+   {"name": "Contagocce", "icon": "svg:contagocce", "mac": "i"},
+   {"name": "Scambia colori", "icon": "svg:scambia", "mac": "x"},
+   {"name": "Annulla", "icon": "svg:annulla", "mac": "cmd+z"},
+   {"name": "Salva", "icon": "svg:salva", "mac": "cmd+s"}]},
+ "vlc": {"name": "VLC", "app": "org.videolan.vlc", "color": "#7c3a00", "page": "Riproduci", "page_icon": "svg:play",
+  "pages": [],
+  "keys": [
+   {"name": "Play / Pausa", "icon": "svg:play", "mac": "space"},
+   {"name": "Precedente", "icon": "svg:indietro", "mac": "cmd+left"},
+   {"name": "Successivo", "icon": "svg:avanti", "mac": "cmd+right"},
+   {"name": "Stop", "icon": "svg:stop", "mac": "cmd+."},
+   {"name": "Indietro corto", "icon": "svg:annulla", "mac": "cmd+alt+left"},
+   {"name": "Avanti corto", "icon": "svg:ripeti", "mac": "cmd+alt+right"},
+   {"name": "Indietro medio", "icon": "svg:annulla", "mac": "cmd+shift+left"},
+   {"name": "Avanti medio", "icon": "svg:ripeti", "mac": "cmd+shift+right"},
+   {"name": "Volume VLC -", "icon": "svg:volmeno", "mac": "cmd+down"},
+   {"name": "Volume VLC +", "icon": "svg:volpiu", "mac": "cmd+up"},
+   {"name": "Muto VLC", "icon": "svg:muto", "mac": "cmd+alt+down"},
+   {"name": "Sottotitoli", "icon": "svg:commento", "mac": "s"},
+   {"name": "Traccia audio", "icon": "svg:onda", "mac": "l"},
+   {"name": "Foto del video", "icon": "svg:foto", "mac": "cmd+alt+s"},
+   {"name": "Casuale", "icon": "svg:scambia", "mac": "cmd+z"}]},
+ "iina": {"name": "IINA", "app": "com.colliderli.iina", "color": "#3b1f5b", "page": "Riproduci", "page_icon": "svg:play",
+  "pages": [],
+  "keys": [
+   {"name": "Play / Pausa", "icon": "svg:play", "mac": "space"},
+   {"name": "Precedente", "icon": "svg:indietro", "mac": "cmd+left"},
+   {"name": "Successivo", "icon": "svg:avanti", "mac": "cmd+right"},
+   {"name": "Stop", "icon": "svg:stop", "mac": "cmd+."},
+   {"name": "Indietro 5 s", "icon": "svg:annulla", "mac": "left"},
+   {"name": "Avanti 5 s", "icon": "svg:ripeti", "mac": "right"},
+   {"name": "Fotogramma prima", "icon": "svg:entrata", "mac": "alt+left"},
+   {"name": "Fotogramma dopo", "icon": "svg:uscita", "mac": "alt+right"},
+   {"name": "Volume IINA -", "icon": "svg:volmeno", "mac": "down"},
+   {"name": "Volume IINA +", "icon": "svg:volpiu", "mac": "up"},
+   {"name": "Muto IINA", "icon": "svg:muto", "mac": "m"},
+   {"name": "Sottotitoli", "icon": "svg:commento", "mac": "ctrl+cmd+s"},
+   {"name": "Traccia audio", "icon": "svg:onda", "mac": "ctrl+cmd+a"},
+   {"name": "Foto del video", "icon": "svg:foto", "mac": "cmd+s"},
+   {"name": "Schermo intero", "icon": "svg:schermo", "mac": "ctrl+cmd+f"}]},
+ "spotify": {"name": "Spotify", "app": "com.spotify.client", "color": "#14532d", "page": "Riproduci", "page_icon": "svg:play",
+  "pages": [],
+  "keys": [
+   {"name": "Precedente", "icon": "svg:indietro", "type": "media", "mac": "prev"},
+   {"name": "Play / Pausa", "icon": "svg:play", "type": "media", "mac": "playpause"},
+   {"name": "Successivo", "icon": "svg:avanti", "type": "media", "mac": "next"},
+   {"name": "Volume -", "icon": "svg:volmeno", "type": "media", "mac": "voldown"},
+   {"name": "Volume +", "icon": "svg:volpiu", "type": "media", "mac": "volup"},
+   {"name": "Muto", "icon": "svg:muto", "type": "media", "mac": "mute"},
+   {"name": "Casuale", "icon": "svg:scambia", "mac": "alt+s"},
+   {"name": "Ripeti", "icon": "svg:ciclo", "mac": "alt+r"},
+   {"name": "Mi piace", "icon": "svg:marcatore", "mac": "alt+shift+b"},
+   {"name": "Cerca", "icon": "svg:cerca", "mac": "cmd+k"},
+   {"name": "Coda", "icon": "svg:livelli", "mac": "alt+shift+q"},
+   {"name": "In riproduzione", "icon": "svg:onda", "mac": "alt+shift+j"},
+   {"name": "Brani preferiti", "icon": "svg:libreria", "mac": "alt+shift+s"},
+   {"name": "Home", "icon": "svg:cartella", "mac": "alt+shift+h"}]},
+ "music": {"name": "Musica", "app": "com.apple.Music", "color": "#6b1230", "page": "Riproduci", "page_icon": "svg:play",
+  "pages": [],
+  "keys": [
+   {"name": "Precedente", "icon": "svg:indietro", "type": "media", "mac": "prev"},
+   {"name": "Play / Pausa", "icon": "svg:play", "type": "media", "mac": "playpause"},
+   {"name": "Successivo", "icon": "svg:avanti", "type": "media", "mac": "next"},
+   {"name": "Volume -", "icon": "svg:volmeno", "type": "media", "mac": "voldown"},
+   {"name": "Volume +", "icon": "svg:volpiu", "type": "media", "mac": "volup"},
+   {"name": "Muto", "icon": "svg:muto", "type": "media", "mac": "mute"},
+   {"name": "Volume Musica -", "icon": "svg:volmeno", "mac": "cmd+down"},
+   {"name": "Volume Musica +", "icon": "svg:volpiu", "mac": "cmd+up"},
+   {"name": "Brano attuale", "icon": "svg:posizione", "mac": "cmd+l"},
+   {"name": "Cerca", "icon": "svg:cerca", "mac": "cmd+f"},
+   {"name": "Visualizzatore", "icon": "svg:onda", "mac": "cmd+t"},
+   {"name": "Equalizzatore", "icon": "svg:mixer", "mac": "cmd+alt+e"}]},
+ "photos": {"name": "Foto", "app": "com.apple.Photos", "color": "#0f4a5a", "page": "Scegli", "page_icon": "svg:foto",
+  "pages": [{"name": "Modifica", "icon": "svg:mixer", "hard": {"enc_left": {"name": "Foto prima", "icon": "svg:indietro", "mac": "left"}, "enc_right": {"name": "Foto dopo", "icon": "svg:avanti", "mac": "right"}}, "keys": [
+    {"name": "Regola", "icon": "svg:mixer", "mac": "a"},
+    {"name": "Filtri", "icon": "svg:contagocce", "mac": "f"},
+    {"name": "Ritaglia", "icon": "svg:ritaglio", "mac": "c"},
+    {"name": "Migliora", "icon": "svg:automazione", "mac": "cmd+e"},
+    {"name": "Ruota a sinistra", "icon": "svg:rotazione", "mac": "cmd+r"},
+    {"name": "Ruota a destra", "icon": "svg:rotazione", "mac": "cmd+alt+r"},
+    {"name": "Annulla", "icon": "svg:annulla", "mac": "cmd+z"},
+    {"name": "Fine", "icon": "svg:inserisci", "mac": "enter"}]}],
+  "keys": [
+   {"name": "Precedente", "icon": "svg:indietro", "mac": "left"},
+   {"name": "Successiva", "icon": "svg:avanti", "mac": "right"},
+   {"name": "Apri / Chiudi", "icon": "svg:zoomin", "mac": "space"},
+   {"name": "Preferita", "icon": "svg:marcatore", "mac": "."},
+   {"name": "Modifica", "icon": "svg:pennello", "mac": "enter"},
+   {"name": "Informazioni", "icon": "svg:cerca", "mac": "cmd+i"},
+   {"name": "Ruota", "icon": "svg:rotazione", "mac": "cmd+r"},
+   {"name": "Migliora", "icon": "svg:automazione", "mac": "cmd+e"},
+   {"name": "Duplica", "icon": "svg:duplica", "mac": "cmd+d"},
+   {"name": "Nascondi", "icon": "svg:opacita", "mac": "cmd+l"},
+   {"name": "Esporta", "icon": "svg:esporta", "mac": "cmd+shift+e"},
+   {"name": "Schermo intero", "icon": "svg:schermo", "mac": "ctrl+cmd+f"},
+   {"name": "Annulla", "icon": "svg:annulla", "mac": "cmd+z"}]},
+ "zoom": {"name": "Zoom", "app": "us.zoom.xos", "color": "#1e3a8a", "page": "Riunione", "page_icon": "svg:video",
+  "pages": [],
+  "keys": [
+   {"name": "Microfono", "icon": "svg:microfono", "mac": "cmd+shift+a"},
+   {"name": "Video", "icon": "svg:video", "mac": "cmd+shift+v"},
+   {"name": "Alza la mano", "icon": "svg:marcatore", "mac": "alt+y"},
+   {"name": "Condividi", "icon": "svg:schermo", "mac": "cmd+shift+s"},
+   {"name": "Chat", "icon": "svg:commento", "mac": "cmd+shift+h"},
+   {"name": "Partecipanti", "icon": "svg:gruppo", "mac": "cmd+u"},
+   {"name": "Vista", "icon": "svg:griglia", "mac": "cmd+shift+w"},
+   {"name": "Registra", "icon": "svg:rec", "mac": "cmd+shift+r"},
+   {"name": "Pausa registr.", "icon": "svg:stop", "mac": "cmd+shift+p"},
+   {"name": "Schermo intero", "icon": "svg:adatta", "mac": "cmd+shift+f"},
+   {"name": "Esci", "icon": "svg:chiudi", "mac": "cmd+w"}]},
+ "meet": {"name": "Google Meet", "color": "#14532d", "web": true, "page": "Riunione", "page_icon": "svg:video",
+  "pages": [],
+  "keys": [
+   {"name": "Microfono", "icon": "svg:microfono", "mac": "cmd+d"},
+   {"name": "Video", "icon": "svg:video", "mac": "cmd+e"},
+   {"name": "Alza la mano", "icon": "svg:marcatore", "mac": "ctrl+cmd+h"},
+   {"name": "Chat", "icon": "svg:commento", "mac": "ctrl+cmd+c"},
+   {"name": "Partecipanti", "icon": "svg:gruppo", "mac": "ctrl+cmd+p"},
+   {"name": "Sottotitoli", "icon": "svg:testo", "mac": "c"}]},
+ "streamyard": {"name": "StreamYard", "color": "#312e81", "web": true, "page": "Studio", "page_icon": "svg:globo",
+  "pages": [],
+  "keys": [
+   {"name": "Microfono", "icon": "svg:microfono", "mac": "ctrl+alt+shift+m"},
+   {"name": "Video", "icon": "svg:video", "mac": "ctrl+alt+shift+v"},
+   {"name": "Condividi", "icon": "svg:schermo", "mac": "ctrl+alt+shift+s"},
+   {"name": "Layout 1", "icon": "svg:griglia", "mac": "ctrl+alt+shift+1"},
+   {"name": "Layout 2", "icon": "svg:griglia", "mac": "ctrl+alt+shift+2"},
+   {"name": "Layout 3", "icon": "svg:griglia", "mac": "ctrl+alt+shift+3"},
+   {"name": "Layout 4", "icon": "svg:griglia", "mac": "ctrl+alt+shift+4"},
+   {"name": "Layout 5", "icon": "svg:griglia", "mac": "ctrl+alt+shift+5"},
+   {"name": "Layout 6", "icon": "svg:griglia", "mac": "ctrl+alt+shift+6"}]},
+ "finder": {"name": "Finder", "app": "com.apple.finder", "color": "#1d4e89", "page": "Azioni", "page_icon": "svg:cartella",
+  "pages": [{"name": "Vai", "icon": "svg:avanti", "keys": [
+    {"name": "Scrivania", "icon": "svg:schermo", "mac": "cmd+shift+d"},
+    {"name": "Documenti", "icon": "svg:documento", "mac": "cmd+shift+o"},
+    {"name": "Download", "icon": "svg:importa", "mac": "cmd+alt+l"},
+    {"name": "Applicazioni", "icon": "svg:griglia", "mac": "cmd+shift+a"},
+    {"name": "Inizio", "icon": "svg:cartella", "mac": "cmd+shift+h"},
+    {"name": "AirDrop", "icon": "svg:globo", "mac": "cmd+shift+r"},
+    {"name": "Vai alla cartella", "icon": "svg:cerca", "mac": "cmd+shift+g"},
+    {"name": "Server", "icon": "svg:collega", "mac": "cmd+k"},
+    {"name": "Icone", "icon": "svg:griglia", "mac": "cmd+1"},
+    {"name": "Elenco", "icon": "svg:livelli", "mac": "cmd+2"},
+    {"name": "Colonne", "icon": "svg:separa", "mac": "cmd+3"},
+    {"name": "Galleria", "icon": "svg:immagine", "mac": "cmd+4"},
+    {"name": "File nascosti", "icon": "svg:opacita", "mac": "cmd+shift+."},
+    {"name": "Impostazioni", "icon": "svg:mixer", "mac": "cmd+,"},
+    {"name": "Chiudi finestra", "icon": "svg:chiudi", "mac": "cmd+w"}]}],
+  "keys": [
+   {"name": "Nuova finestra", "icon": "svg:piu", "mac": "cmd+n"},
+   {"name": "Nuova scheda", "icon": "svg:piu", "mac": "cmd+t"},
+   {"name": "Nuova cartella", "icon": "svg:cartella", "mac": "cmd+shift+n"},
+   {"name": "Apri", "icon": "svg:zoomin", "mac": "cmd+o"},
+   {"name": "Anteprima", "icon": "svg:cerca", "mac": "space"},
+   {"name": "Copia", "icon": "svg:copia", "mac": "cmd+c"},
+   {"name": "Incolla", "icon": "svg:incolla", "mac": "cmd+v"},
+   {"name": "Sposta qui", "icon": "svg:sposta", "mac": "cmd+alt+v"},
+   {"name": "Duplica", "icon": "svg:duplica", "mac": "cmd+d"},
+   {"name": "Rinomina", "icon": "svg:testo", "mac": "enter"},
+   {"name": "Informazioni", "icon": "svg:documento", "mac": "cmd+i"},
+   {"name": "Cestina", "icon": "svg:elimina", "mac": "cmd+backspace"},
+   {"name": "Cerca", "icon": "svg:cerca", "mac": "cmd+f"},
+   {"name": "Cartella su", "icon": "svg:indietro", "mac": "cmd+up"},
+   {"name": "Annulla", "icon": "svg:annulla", "mac": "cmd+z"}]},
+  "kodi": {"name": "Kodi", "app": "org.xbmc.kodi", "color": "#12607f", "page": "Telecomando", "page_icon": "svg:griglia", "pages": [{"name": "Video", "icon": "svg:video", "keys": [
+    {"name": "Play / Pausa", "icon": "svg:play", "mac": "space"},
+    {"name": "Stop", "icon": "svg:stop", "mac": "x"},
+    {"name": "Indietro veloce", "icon": "svg:indietro", "mac": "r"},
+    {"name": "Avanti veloce", "icon": "svg:avanti", "mac": "f"},
+    {"name": "Comandi video", "icon": "svg:mixer", "mac": "m"},
+    {"name": "Poco indietro", "icon": "svg:indietro", "mac": "left"},
+    {"name": "Poco avanti", "icon": "svg:avanti", "mac": "right"},
+    {"name": "Salto indietro", "icon": "svg:giu", "mac": "down"},
+    {"name": "Salto avanti", "icon": "svg:su", "mac": "up"},
+    {"name": "Info", "icon": "svg:documento", "mac": "i"},
+    {"name": "Sottotitoli", "icon": "svg:testo", "mac": "t"},
+    {"name": "Altri sottotitoli", "icon": "svg:testo", "mac": "l"},
+    {"name": "Altra lingua", "icon": "svg:microfono", "mac": "ctrl+a"},
+    {"name": "Proporzioni", "icon": "svg:adatta", "mac": "z"},
+    {"name": "Segnalibro", "icon": "svg:bandierina", "mac": "ctrl+b"}
+  ]}, {"name": "Vai", "icon": "svg:cartella", "keys": [
+    {"name": "Film e video", "icon": "svg:video", "mac": "ctrl+e"},
+    {"name": "Musica", "icon": "svg:musica", "mac": "ctrl+m"},
+    {"name": "Immagini", "icon": "svg:immagine", "mac": "ctrl+i"},
+    {"name": "Canali TV", "icon": "svg:schermo", "mac": "h"},
+    {"name": "Guida TV", "icon": "svg:livelli", "mac": "e"},
+    {"name": "Radio", "icon": "svg:onda", "mac": "j"},
+    {"name": "Registrazioni", "icon": "svg:rec", "mac": "k"},
+    {"name": "Impostazioni", "icon": "svg:mixer", "mac": "alt+s"},
+    {"name": "Schermo intero", "icon": "svg:adatta", "mac": "\\"},
+    {"name": "Cattura", "icon": "svg:foto", "mac": "ctrl+s"},
+    {"name": "Spegni…", "icon": "svg:uscita", "mac": "s"}
+  ]}], "keys": [
+    {"name": "Indietro", "icon": "svg:annulla", "mac": "backspace"},
+    {"name": "Su", "icon": "svg:su", "mac": "up"},
+    {"name": "Opzioni", "icon": "svg:livelli", "mac": "c"},
+    {"name": "Volume −", "icon": "svg:volmeno", "mac": "f9"},
+    {"name": "Volume +", "icon": "svg:volpiu", "mac": "f10"},
+    {"name": "Sinistra", "icon": "svg:indietro", "mac": "left"},
+    {"name": "OK", "icon": "svg:ok", "mac": "enter"},
+    {"name": "Destra", "icon": "svg:avanti", "mac": "right"},
+    {"name": "Muto", "icon": "svg:muto", "mac": "f8"},
+    {"name": "Info", "icon": "svg:documento", "mac": "i"},
+    {"name": "Menu", "icon": "svg:griglia", "mac": "m"},
+    {"name": "Giù", "icon": "svg:giu", "mac": "down"},
+    {"name": "Torna al video", "icon": "svg:schermo", "mac": "tab"},
+    {"name": "Play / Pausa", "icon": "svg:play", "mac": "space"},
+    {"name": "Stop", "icon": "svg:stop", "mac": "x"}
+  ]},
+ "safari": {
+  "name": "Safari", "app": "com.apple.Safari", "color": "#0e4f7a",
+  "page": "Naviga", "page_icon": "svg:globo",
+  "pages": [{"name": "Altro", "icon": "svg:griglia", "keys": [
+    {"name": "Nuova finestra", "icon": "svg:schermo", "mac": "cmd+n"},
+    {"name": "Finestra privata", "icon": "svg:lucchetto", "mac": "cmd+shift+n"},
+    {"name": "Schermo intero", "icon": "svg:scala", "mac": "ctrl+cmd+f"},
+    {"name": "Aggiungi preferito", "icon": "svg:bandierina", "mac": "cmd+d"},
+    {"name": "Stampa", "icon": "svg:stampa", "mac": "cmd+p"},
+    {"name": "Preferiti", "icon": "svg:libreria", "mac": "ctrl+cmd+1"},
+    {"name": "Elenco lettura", "icon": "svg:documento", "mac": "ctrl+cmd+2"},
+    {"name": "Leggi dopo", "icon": "svg:accoda", "mac": "cmd+shift+d"},
+    {"name": "Lettura", "icon": "svg:testo", "mac": "cmd+shift+r"},
+    {"name": "Cronologia", "icon": "svg:cronometro", "mac": "cmd+y"},
+    {"name": "Download", "icon": "svg:importa", "mac": "cmd+alt+l"}
+  ]}],
+  "keys": [
+    {"name": "Indietro", "icon": "svg:indietro", "mac": "cmd+left"},
+    {"name": "Avanti", "icon": "svg:avanti", "mac": "cmd+right"},
+    {"name": "Ricarica", "icon": "svg:ricarica", "mac": "cmd+r"},
+    {"name": "Indirizzo", "icon": "svg:globo", "mac": "cmd+l"},
+    {"name": "Cerca", "icon": "svg:cerca", "mac": "cmd+f"},
+    {"name": "Scheda prima", "icon": "svg:entrata", "mac": "ctrl+shift+tab"},
+    {"name": "Scheda dopo", "icon": "svg:uscita", "mac": "ctrl+tab"},
+    {"name": "Nuova scheda", "icon": "svg:piu", "mac": "cmd+t"},
+    {"name": "Chiudi scheda", "icon": "svg:chiudi", "mac": "cmd+w"},
+    {"name": "Riapri scheda", "icon": "svg:annulla", "mac": "cmd+shift+t"},
+    {"name": "Rimpicciolisci", "icon": "svg:zoomout", "mac": "cmd+-"},
+    {"name": "Ingrandisci", "icon": "svg:zoomin", "mac": "cmd+plus"},
+    {"name": "Misura normale", "icon": "svg:adatta", "mac": "cmd+0"},
+    {"name": "Inizio pagina", "icon": "svg:su", "mac": "cmd+up"},
+    {"name": "Fine pagina", "icon": "svg:giu", "mac": "cmd+down"}
+  ]},
+ "chrome": {
+  "name": "Google Chrome", "app": "com.google.Chrome", "color": "#7a5a0e",
+  "page": "Naviga", "page_icon": "svg:globo",
+  "pages": [{"name": "Altro", "icon": "svg:griglia", "keys": [
+    {"name": "Nuova finestra", "icon": "svg:schermo", "mac": "cmd+n"},
+    {"name": "Finestra privata", "icon": "svg:lucchetto", "mac": "cmd+shift+n"},
+    {"name": "Schermo intero", "icon": "svg:scala", "mac": "ctrl+cmd+f"},
+    {"name": "Aggiungi preferito", "icon": "svg:bandierina", "mac": "cmd+d"},
+    {"name": "Stampa", "icon": "svg:stampa", "mac": "cmd+p"},
+    {"name": "Preferiti", "icon": "svg:libreria", "mac": "cmd+alt+b"},
+    {"name": "Barra preferiti", "icon": "svg:regola", "mac": "cmd+shift+b"},
+    {"name": "Cronologia", "icon": "svg:cronometro", "mac": "cmd+y"},
+    {"name": "Download", "icon": "svg:importa", "mac": "cmd+shift+j"},
+    {"name": "Salva pagina", "icon": "svg:salva", "mac": "cmd+s"},
+    {"name": "Sviluppo", "icon": "svg:terminale", "mac": "cmd+alt+i"}
+  ]}],
+  "keys": [
+    {"name": "Indietro", "icon": "svg:indietro", "mac": "cmd+left"},
+    {"name": "Avanti", "icon": "svg:avanti", "mac": "cmd+right"},
+    {"name": "Ricarica", "icon": "svg:ricarica", "mac": "cmd+r"},
+    {"name": "Indirizzo", "icon": "svg:globo", "mac": "cmd+l"},
+    {"name": "Cerca", "icon": "svg:cerca", "mac": "cmd+f"},
+    {"name": "Scheda prima", "icon": "svg:entrata", "mac": "cmd+alt+left"},
+    {"name": "Scheda dopo", "icon": "svg:uscita", "mac": "cmd+alt+right"},
+    {"name": "Nuova scheda", "icon": "svg:piu", "mac": "cmd+t"},
+    {"name": "Chiudi scheda", "icon": "svg:chiudi", "mac": "cmd+w"},
+    {"name": "Riapri scheda", "icon": "svg:annulla", "mac": "cmd+shift+t"},
+    {"name": "Rimpicciolisci", "icon": "svg:zoomout", "mac": "cmd+-"},
+    {"name": "Ingrandisci", "icon": "svg:zoomin", "mac": "cmd+plus"},
+    {"name": "Misura normale", "icon": "svg:adatta", "mac": "cmd+0"},
+    {"name": "Inizio pagina", "icon": "svg:su", "mac": "cmd+up"},
+    {"name": "Fine pagina", "icon": "svg:giu", "mac": "cmd+down"}
+  ]},
+ "opera": {
+  "name": "Opera", "app": "com.operasoftware.Opera", "color": "#7a1020",
+  "page": "Naviga", "page_icon": "svg:globo",
+  "pages": [{"name": "Altro", "icon": "svg:griglia", "keys": [
+    {"name": "Nuova finestra", "icon": "svg:schermo", "mac": "cmd+n"},
+    {"name": "Finestra privata", "icon": "svg:lucchetto", "mac": "cmd+shift+n"},
+    {"name": "Schermo intero", "icon": "svg:scala", "mac": "ctrl+cmd+f"},
+    {"name": "Aggiungi preferito", "icon": "svg:bandierina", "mac": "cmd+d"},
+    {"name": "Stampa", "icon": "svg:stampa", "mac": "cmd+p"},
+    {"name": "Cronologia", "icon": "svg:cronometro", "mac": "cmd+shift+h"},
+    {"name": "Download", "icon": "svg:importa", "mac": "cmd+j"},
+    {"name": "Istantanea", "icon": "svg:ritaglio", "mac": "cmd+shift+2"},
+    {"name": "Menu schede", "icon": "svg:livelli", "mac": "ctrl+m"},
+    {"name": "Salva pagina", "icon": "svg:salva", "mac": "cmd+s"},
+    {"name": "Sviluppo", "icon": "svg:terminale", "mac": "cmd+alt+i"}
+  ]}],
+  "keys": [
+    {"name": "Indietro", "icon": "svg:indietro", "mac": "cmd+left"},
+    {"name": "Avanti", "icon": "svg:avanti", "mac": "cmd+right"},
+    {"name": "Ricarica", "icon": "svg:ricarica", "mac": "cmd+r"},
+    {"name": "Indirizzo", "icon": "svg:globo", "mac": "cmd+l"},
+    {"name": "Cerca", "icon": "svg:cerca", "mac": "cmd+f"},
+    {"name": "Scheda prima", "icon": "svg:entrata", "mac": "ctrl+shift+tab"},
+    {"name": "Scheda dopo", "icon": "svg:uscita", "mac": "ctrl+tab"},
+    {"name": "Nuova scheda", "icon": "svg:piu", "mac": "cmd+t"},
+    {"name": "Chiudi scheda", "icon": "svg:chiudi", "mac": "cmd+w"},
+    {"name": "Riapri scheda", "icon": "svg:annulla", "mac": "cmd+shift+t"},
+    {"name": "Rimpicciolisci", "icon": "svg:zoomout", "mac": "cmd+-"},
+    {"name": "Ingrandisci", "icon": "svg:zoomin", "mac": "cmd+plus"},
+    {"name": "Misura normale", "icon": "svg:adatta", "mac": "cmd+0"},
+    {"name": "Inizio pagina", "icon": "svg:su", "mac": "cmd+up"},
+    {"name": "Fine pagina", "icon": "svg:giu", "mac": "cmd+down"}
+  ]}
+}

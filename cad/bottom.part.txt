@@ -1,0 +1,35 @@
+partdown 3
+part "Bottom plate" {
+  material "PETG"
+  color "#3a3f47"
+  made by print(walls: 3, infill: 25)
+  // rough: height of the X1201 board above the plate, not measured
+  param gap = 4 mm in 3..8 mm "Space under X1201"
+  param half: count = 0 in 0..1
+
+  sketch plan on xy { outline = rect(268.2 mm, 142.2 mm, center: [137 mm, 74 mm], corner: 1 mm) }
+  plate = extrude(plan, 2.6 mm)
+  let mirrored_y_screws = [[5.8 mm, -8 mm], [5.8 mm, -28 mm], [100 mm, -5.8 mm], [196 mm, -5.8 mm], [100 mm, -142.2 mm], [196 mm, -142.2 mm], [220 mm, -5.8 mm], [268.2 mm, -5.8 mm], [220 mm, -142.2 mm], [268.2 mm, -142.2 mm]]
+  screws = hole(plate.bottom, at: mirrored_y_screws, d: 3.4 mm, counterbore_d: 6.5 mm, counterbore_depth: 1.5 mm)
+  // why: Pi 5 hole pattern, 58 x 49, which the X1201 spacers share
+  let pi_at = [[28.9 mm, 90.5 mm], [86.9 mm, 90.5 mm], [28.9 mm, 139.5 mm], [86.9 mm, 139.5 mm]]
+  sketch post_plan on plate.top { p = repeat(circle(d: 6 mm), at: pi_at) }
+  standoffs = extrude(post_plan, gap)
+  pi_screws = hole(plate.bottom, at: [[28.9 mm, -90.5 mm], [86.9 mm, -90.5 mm], [28.9 mm, -139.5 mm], [86.9 mm, -139.5 mm]], d: 2.8 mm, counterbore_d: 5.5 mm, counterbore_depth: 1.8 mm)
+  // rough: rests under the cell end of the X1201
+  sketch rest_plan on plate.top { p = repeat(circle(d: 6 mm), at: [[14 mm, 41 mm], [82 mm, 41 mm]]) }
+  rests = extrude(rest_plan, gap)
+  sketch vent_plan on plate.top { v = repeat(slot(from: [34 mm, 0], to: [80 mm, 0], width: 3 mm), at: row(from: [0, 50 mm], to: [0, 134 mm], count: 13)) }
+  vents = cut(vent_plan)
+  sketch feet_plan on plate.bottom { f = repeat(circle(d: 11 mm), at: [[18 mm, -18 mm], [130 mm, -18 mm], [256 mm, -18 mm], [18 mm, -132 mm], [130 mm, -132 mm], [256 mm, -132 mm]]) }
+  feet = cut(feet_plan, depth: 0.8 mm)
+  // why: shallow pocket outside for the project's sticker, clear of vents, screws and feet; spans both halves
+  param sticker_w = 100 mm in 40..110 mm "Sticker width"
+  param sticker_h = 60 mm in 30..66 mm "Sticker height"
+  param sticker_d = 0.4 mm in 0.2..1 mm "Sticker recess depth"
+  sketch sticker_plan on plate.bottom { s = rect(sticker_w, sticker_h, center: [150 mm, -75 mm], corner: 3 mm) }
+  sticker = cut(sticker_plan, depth: sticker_d)
+  seam = split(by: yz(150 mm), half: half)
+  frame print_bed = place(origin: [137 mm, 74 mm, 0], z: [0, 0, -1], x: [1, 0, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,8 @@
+# Segreti e dati locali: non versionare
+software/data/
+secrets.h
+# File generati
+software/app/build/
+__pycache__/
+*.tmp
+.DS_Store

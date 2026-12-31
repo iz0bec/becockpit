@@ -1,0 +1,389 @@
+{
+ "title": "Build it",
+ "about": "Stampa, cabla e monta lo streamdeck",
+ "show": "build",
+ "format": "4.163",
+ "inputs": [
+  "shell.wall = 2.6 mm",
+  "shell.disp_t = 4 mm",
+  "bottom.gap = 4 mm"
+ ],
+ "tools": [
+  "Stampante 3D Bambu P1S",
+  "Cacciaviti a croce PH0 e PH1",
+  "Saldatore e stagno",
+  "Spelafili",
+  "Calibro",
+  "Multimetro",
+  "Chiave o pinza per i dadi"
+ ],
+ "before": [
+  {
+   "title": "Controlla le misure col calibro",
+   "note": "Alcune quote del modello sono stimate.\nMisura bordo del display, presa USB-C e microSD.\nSe differiscono, correggi il modello prima di stampare.\nControlla anche l'altezza di Pi + X1201."
+  },
+  {
+   "title": "Prova i pezzi fuori dal case",
+   "note": "Collega display, Pi 5 e X1201 sul tavolo.\nVerifica immagine e tocco.\nNon applicare corrente alla USB-C del Pi."
+  }
+ ],
+ "buy": [
+  {
+   "name": "Filamento {material}",
+   "parts": [
+    "shell.part",
+    "bottom.part",
+    "cover.part",
+    "clip.part"
+   ],
+   "note": "Circa {parts.mass as mass} più supporti e scarti, per: {parts}",
+   "inputs": [
+    "material = PETG or ABS or PLA"
+   ]
+  },
+  {
+   "name": "Viti autofilettanti M3 × 8 per plastica",
+   "count": 10,
+   "note": "Fondo"
+  },
+  {
+   "name": "Viti M2,5 × 10",
+   "count": 4,
+   "note": "Pi 5 e X1201, dal fondo nei distanziali"
+  },
+  {
+   "name": "Viti autofilettanti M2,5 × 6",
+   "count": 4,
+   "note": "Fermi del display"
+  },
+  {
+   "name": "Viti M3 × 8 con dadi",
+   "count": 2,
+   "note": "Presa USB-C a pannello"
+  },
+  {
+   "name": "Celle 18650 non protette, testa piatta, max 65,3 × 18,5 mm",
+   "count": 2,
+   "note": "Uguali, nuove, stesso lotto"
+  },
+  {
+   "name": "Alimentatore USB-C 5 V 5 A",
+   "count": 1
+  },
+  {
+   "name": "Cavetto display DSI 22 → 15 pin",
+   "count": 1,
+   "note": "Lunghezza da verificare nel case, circa 20 cm"
+  },
+  {
+   "name": "Prolunga microSD a cavo piatto",
+   "count": 1,
+   "note": "Presa larga al massimo 13 mm"
+  },
+  {
+   "name": "Cavetti Dupont femmina e filo sottile",
+   "note": "Per tasti e rotary"
+  },
+  {
+   "name": "Cavetto con connettore XH2.54 2 pin",
+   "count": 1,
+   "note": "Pulsante di accensione"
+  },
+  {
+   "name": "Guaina termorestringente"
+  },
+  {
+   "name": "Colla cianoacrilica o epossidica"
+  },
+  {
+   "name": "Biadesivo sottile o fascette",
+   "note": "Presa microSD"
+  },
+  {
+   "name": "ESP32-S3 mini e cavo USB dati",
+   "count": 1,
+   "note": "Resta nel PC, fuori dal case"
+  },
+  {
+   "name": "Adesivo del progetto, circa 99 × 59 mm",
+   "count": 1,
+   "note": "Sotto il fondo"
+  },
+  {
+   "name": "Adesivo del progetto per il retro, circa 93 × 33 mm",
+   "count": 1,
+   "note": "Parete posteriore"
+  },
+  {
+   "name": "Piedini adesivi in gomma Ø 10 mm, alti almeno 5 mm",
+   "count": 6,
+   "note": "Devono sporgere almeno 4 mm oltre la sede da 0,8 mm"
+  }
+ ],
+ "steps": [
+  {
+   "title": "Incolla i due gusci",
+   "note": "Prova prima a secco il labbro e la sede.\nPoco collante, poi allinea la faccia inclinata.\nLascia asciugare.",
+   "moves": [
+    {
+     "up": "-z",
+     "add": "right",
+     "on": "left",
+     "from": "+x",
+     "glue": true
+    }
+   ]
+  },
+  {
+   "title": "Appoggia il display nel bordo",
+   "note": "Guscio capovolto su un panno morbido.\nTogli la pellicola esterna.\nVetro verso la finestra, senza forzare.",
+   "moves": [
+    {
+     "add": "screen",
+     "on": "left",
+     "from": [
+      0,
+      0.342,
+      -0.94
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Avvita i quattro fermi",
+   "note": "Viti M2,5 × 6.\nA sinistra inclina il cacciavite: c'è una colonnina vicina.\nStringi appena: il vetro non va schiacciato.",
+   "moves": [
+    {
+     "add": [
+      "clamp0",
+      "clamp1"
+     ],
+     "on": "screen",
+     "from": [
+      1,
+      0,
+      -2
+     ],
+     "by": "screw",
+     "with": "screwdriver"
+    },
+    {
+     "add": [
+      "clamp2",
+      "clamp3"
+     ],
+     "on": "screen",
+     "from": [
+      0,
+      0.342,
+      -0.94
+     ],
+     "by": "screw",
+     "with": "screwdriver"
+    }
+   ]
+  },
+  {
+   "title": "Inserisci i sei tasti MX",
+   "note": "Da fuori, finché le alette scattano.\nPoi monta i copritasti.",
+   "moves": [
+    {
+     "add": [
+      "switch0",
+      "switch1",
+      "switch2",
+      "switch3",
+      "switch4",
+      "switch5"
+     ],
+     "on": "right",
+     "from": [
+      0,
+      -0.342,
+      0.94
+     ],
+     "by": "press",
+     "with": "hand"
+    }
+   ]
+  },
+  {
+   "title": "Monta il rotary",
+   "note": "Corpo da dentro, albero verso fuori.\nFissa il dado, poi infila la manopola.",
+   "moves": [
+    {
+     "add": "rotary",
+     "on": "right",
+     "from": [
+      0,
+      -0.342,
+      0.94
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Monta il pulsante di accensione",
+   "note": "Deve essere momentaneo, non a scatto.\nStringi il dado da dentro.",
+   "moves": [
+    {
+     "add": "power",
+     "on": "right",
+     "from": "+z",
+     "with": "hand"
+    }
+   ]
+  },
+  {
+   "title": "Fissa la presa USB-C",
+   "note": "Da fuori, sul retro, con viti M3 e dadi.\nUsa una presa adatta a 5 A con fili CC.",
+   "moves": [
+    {
+     "add": "inlet",
+     "on": "left",
+     "from": "+y",
+     "by": "screw",
+     "with": "screwdriver"
+    }
+   ]
+  },
+  {
+   "title": "Salda tasti e rotary",
+   "note": "Tutto spento, senza celle.\nTasti: GPIO 17, 27, 22, 23, 24, 25 (pin 11, 13, 15, 16, 18, 22).\nRotary: A GPIO5 (29), B GPIO13 (33), pressione GPIO26 (37).\nComune a GND (pin 39). Mai 5 V sui GPIO.\nModulo KY-040: il + va a 3,3 V.",
+   "show": [
+    "switch0",
+    "switch1",
+    "switch2",
+    "switch3",
+    "switch4",
+    "switch5",
+    "rotary"
+   ]
+  },
+  {
+   "title": "Fissa Pi e X1201 al fondo",
+   "note": "Monta prima dissipatore e X1201 sotto il Pi.\nViti M2,5 × 10 da sotto.\nStringi piano: sotto la testa c'è poco materiale.",
+   "moves": [
+    {
+     "add": "boards",
+     "on": "floor_l",
+     "from": "+z",
+     "by": "screw",
+     "with": "screwdriver"
+    }
+   ]
+  },
+  {
+   "title": "Collega tutti i cavi",
+   "note": "Cavo DSI al display (ed eventuali 5 V/GND).\nFili ai GPIO.\nPresa del pannello alla USB-C della X1201.\nPulsante: vedi il passo successivo.",
+   "show": [
+    "boards",
+    "screen",
+    "inlet",
+    "power"
+   ]
+  },
+  {
+   "title": "Collega il pulsante alla X1201",
+   "note": "Trova l'XH2.54 del pulsante esterno dalla serigrafia o dallo schema Geekworm.\nMai una presa 5 V in/out: la spina è identica e il pulsante metterebbe i 5 V in corto.\nPrima di collegarlo, con la scheda alimentata (celle inserite correttamente), misura i due pin: non devi leggere l'alimentazione a 5 V.\nConfronta il valore atteso con la documentazione della scheda.\nPoi spegni, scollega, togli le celle e inserisci la spina.",
+   "show": [
+    "boards",
+    "power"
+   ]
+  },
+  {
+   "title": "Sistema la prolunga microSD",
+   "note": "Presa nella fessura destra, sulla mensola.\nFissala con biadesivo o fascetta.\nL'altra estremità va nello slot del Pi.\nNon piegare a spigolo il cavo piatto.",
+   "show": [
+    "right"
+   ]
+  },
+  {
+   "title": "Inserisci le celle 18650",
+   "note": "Solo 18650 non protette a testa piatta, max 65,3 × 18,5 mm.\nUna cella invertita o in corto può incendiarsi.\nControlla + e − sulla scheda, due volte.\nNon usare celle ammaccate o diverse tra loro.\nControlla che nessun filo nudo tocchi le schede.",
+   "show": [
+    "boards"
+   ]
+  },
+  {
+   "title": "Chiudi il fondo sinistro",
+   "note": "Accompagna i cavi senza pizzicarli.\nViti M3 × 8, senza forzare.",
+   "moves": [
+    {
+     "add": "floor_l",
+     "on": "left",
+     "from": "-z",
+     "by": "screw",
+     "with": "screwdriver"
+    }
+   ]
+  },
+  {
+   "title": "Chiudi il fondo destro",
+   "note": "Stesse viti M3 × 8.",
+   "moves": [
+    {
+     "add": "floor_r",
+     "on": "right",
+     "from": "-z",
+     "by": "screw",
+     "with": "screwdriver"
+    }
+   ]
+  },
+  {
+   "title": "Applica gli adesivi",
+   "note": "Pulisci i due incavi: sotto il fondo e sul retro.\nSotto, centra l'adesivo a cavallo delle due metà.\nDietro, a destra delle feritoie, sopra la presa USB-C.\nNon coprire asole o sportellini.",
+   "show": [
+    "floor_l",
+    "floor_r",
+    "left"
+   ]
+  },
+  {
+   "title": "Incolla i sei piedini",
+   "note": "Uno in ogni sede rotonda sotto il fondo.\nDevono sporgere almeno 4 mm oltre la sede.\nServono a far entrare aria dalle asole del fondo.\nControlla che il case non traballi.",
+   "show": [
+    "floor_l",
+    "floor_r"
+   ]
+  },
+  {
+   "title": "Aggancia gli sportellini",
+   "note": "Premi finché scattano.",
+   "moves": [
+    {
+     "add": "usb_cover",
+     "on": "left",
+     "from": "-x",
+     "by": "snap"
+    },
+    {
+     "add": "hdmi_cover",
+     "on": "left",
+     "from": "+y",
+     "by": "snap"
+    }
+   ]
+  },
+  {
+   "title": "Prima accensione sorvegliata",
+   "note": "Collega l'alimentatore alla presa del case.\nPremi il pulsante e prova schermo, tasti e tocco.\nSe senti odore o le celle scaldano, scollega.\nControlla la temperatura del Pi: il dissipatore è passivo.",
+   "show": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "title": "Per cambiare le celle",
+   "note": "Spegni il Raspberry.\nScollega l'alimentatore.\nApri il fondo sinistro.\nControlla la polarità + e − prima di richiudere.",
+   "show": [
+    "floor_l",
+    "boards"
+   ]
+  }
+ ],
+ "flexible": [
+  "rotary"
+ ]
+}

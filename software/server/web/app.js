@@ -1,0 +1,506 @@
+// Copyright (C) 2026 Bartolomeo SANTORO IZ0BEC
+// SPDX-License-Identifier: GPL-3.0-or-later
+"use strict";
+const $ = (s) => document.querySelector(s);
+const HARD = { k1: "Tasto 1", k2: "Tasto 2", k3: "Tasto 3", k4: "Tasto 4", k5: "Tasto 5", k6: "Tasto 6",
+  enc_left: "Rotary ◀", enc_right: "Rotary ▶", enc_push: "Rotary ●" };
+const TYPES = { shortcut: "Scorciatoia", text: "Scrivi testo", media: "Multimedia", obs: "OBS", profile: "Cambia profilo" };
+const MEDIA = { playpause: "Play / pausa", next: "Successivo", prev: "Precedente", stop: "Stop", volup: "Volume +", voldown: "Volume -", mute: "Muto" };
+let pageVersion = "", state = null, edit = null, editProfile = "", editPage = 0, selected = "0", dirty = false;
+
+// Crea elementi senza innerHTML: etichette e nomi restano sempre testo.
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(t.timer); t.timer = setTimeout(() => (t.hidden = true), 3500);
+}
+async function api(path, method = "GET", body) {
+  if (OFFLINE) return offlineApi(path, method, body);
+  const res = await fetch(path, { method, headers: body ? { "Content-Type": "application/json" } : {},
+    body: body ? JSON.stringify(body) : undefined });
+  if (res.status === 401 && path !== "/api/login") { $("#login").hidden = false; throw new Error("serve il PIN"); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+
+// "svg:nome" = icona del set (icons.js); qualsiasi altro testo (emoji) resta testo.
+function iconNode(icon = "") {
+  const box = el("span", { className: "icon" });
+  const path = icon.startsWith("svg:") && Object.hasOwn(ICONS, icon.slice(4)) && ICONS[icon.slice(4)];
+  if (!path) { box.textContent = icon; return box; }
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  const shape = document.createElementNS(ns, "path");
+  shape.setAttribute("d", path);
+  svg.append(shape);
+  box.append(svg);
+  return box;
+}
+
+function isOn(key) {
+  if (key.type !== "obs" || !state.obs.online) return false;
+  const [action] = key.value.split(":", 1), target = key.value.slice(action.length + 1);
+  return (action === "record" && state.obs.recording) || (action === "stream" && state.obs.streaming)
+    || (action === "scene" && state.obs.scene === target);
+}
+// Miniature delle scene in onda e in anteprima: aggiornate senza ridisegnare i tasti.
+const thumbs = {};
+function showThumb(button) {
+  const image = thumbs[button.dataset.scene];
+  if (!image) return;
+  let img = button.querySelector("img");
+  if (!img) { img = el("img", { className: "thumb", alt: "", draggable: false }); button.prepend(img); button.classList.add("hasthumb"); }
+  img.src = image;
+}
+function onThumb({ thumb, image }) {
+  if (!state.settings.obs_thumbs || ![state.obs.scene, state.obs.preview].includes(thumb)) return;
+  thumbs[thumb] = image;
+  document.querySelectorAll("#deck .key[data-scene]").forEach((b) => b.dataset.scene === thumb && showThumb(b));
+}
+// Stato di un tasto OBS: [classe, scritta]. In modalita' Studio: rosso = in onda, verde = anteprima.
+function obsMark(key) {
+  if (key.type !== "obs" || !state.obs.online) return ["", ""];
+  const { scene, preview, muted } = state.obs;
+  if (key.value === "studio") return preview ? ["preview", "Attiva"] : ["", ""];
+  if (key.value.startsWith("mute:")) return muted[key.value.slice(5)] ? ["muted", "MUTO"] : ["", ""];
+  if (!preview || !key.value.startsWith("scene:")) return ["", ""];
+  const name = key.value.slice(6);
+  return name === scene ? ["", "In onda"] : name === preview ? ["preview", "Anteprima"] : ["", ""];
+}
+function render() {
+  for (const name of Object.keys(thumbs))
+    if (!state.obs.online || !state.settings.obs_thumbs || ![state.obs.scene, state.obs.preview].includes(name)) delete thumbs[name];
+  const keys = [], at = [state.doc.active, state.view.page, state.view.sheet];
+  for (let i = 0; i < 15; i++) {
+    const key = state.view.keys[i];
+    const button = el("button", { className: "key" });
+    if (key) {
+      button.style.background = key.color || "#2b3a55";
+      button.append(iconNode(key.icon),
+        el("span", { className: "label", textContent: key.label || "" }));
+      button.classList.toggle("on", isOn(key));
+      const [mark, note] = obsMark(key);
+      if (mark) button.classList.add(mark);
+      if (note) button.append(el("span", { className: "note", textContent: note }));
+      if (key.type === "obs" && key.value.startsWith("scene:")) { button.dataset.scene = key.value.slice(6); showThumb(button); }
+      button.onclick = () => api("/api/press", "POST", { slot: String(i), at }).catch((e) => toast(e.message));
+    }
+    keys.push(button);
+  }
+  $("#deck").replaceChildren(...keys);
+  renderBar();
+  renderMixer();
+  renderEntry();
+  if (state.unknown.id !== asking) asking = "";
+  if (state.confirm) renderConfirm(); else if (!asking) renderAsk(state.ask);
+}
+
+const appName = (id) => state.app_names[id] || id;
+// "" = in primo piano o non noto; altrimenti "chiuso" o "in secondo piano".
+function away() {
+  const app = state.linked[state.doc.active];
+  if (!app || state.apps.status !== "ok" || state.apps.front === app) return "";
+  return state.apps.running.includes(app) ? "in secondo piano" : "chiuso";
+}
+function switchTo(id) {
+  $("#picker").hidden = true;
+  if (edit) edit.active = edit.profiles[id] ? id : edit.active;
+  api("/api/profiles", "PUT", { ...state.doc, active: id }).catch((e) => toast(e.message));
+}
+const profileIcon = (id) => state.profile_icons[id]
+  || { icon: state.doc.profiles[id].name.trim().slice(0, 2).toUpperCase(), color: "#2b3a55" };
+let profileShown = "", dockShown = "", noticeShown = "";
+// Si ridisegna solo se cambia: un aggiornamento non deve annullare un tocco ne' ripetere l'avviso.
+function renderBar() {
+  const { status, front } = state.apps, { profiles, active } = state.doc, linked = state.linked;
+  const { pages, page, sheet, sheets } = state.view, how = away();
+  $("#bar").hidden = false;
+  document.body.classList.add("bar");
+  document.body.classList.toggle("bartop", state.settings.bar === "top");
+  const note = how || (state.via === "bluetooth" ? "via Bluetooth" : "");
+  if (profileShown !== profiles[active].name + "|" + how + note) {
+    profileShown = profiles[active].name + "|" + how + note;
+    $("#profile").classList.toggle("away", !!how);
+    $("#profile").replaceChildren(el("span", { className: "label", textContent: "☰ " + profiles[active].name }),
+      note ? el("span", { className: "note", textContent: note }) : "");
+  }
+  const items = JSON.stringify(state.view, ["pages", "name", "icon", "page", "sheet", "sheets"]);
+  if (items !== dockShown) {
+    dockShown = items;
+    const buttons = pages.length < 2 ? [] : pages.map((p, i) => el("button", { className: i === page ? "current" : "", title: p.name,
+      onclick: () => goPage(i) }, iconNode(p.icon), el("small", { textContent: p.name })));
+    const turn = (step, text, title) => el("button", { className: "turn", textContent: text, title,
+      onclick: () => goPage(page, (sheet + step + sheets) % sheets) });
+    if (sheets > 1) buttons.push(turn(-1, "‹", "Precedente"), el("span", { className: "count", textContent: `${sheet + 1}/${sheets}` }), turn(1, "›", "Successiva"));
+    $("#dock").replaceChildren(...buttons);
+  }
+  renderComputer();
+  // Meet e StreamYard stanno nel browser: con quello davanti non serve proporre il suo profilo.
+  const target = status === "ok" && front && linked[active] !== front && !state.in_browser
+    && Object.keys(linked).find((id) => linked[id] === front);
+  const fresh = !target && status === "ok" && state.unknown.id;
+  const text = target ? `Passa a ${profiles[target].name}` : fresh ? `＋ Profilo per ${state.unknown.name}`
+    : state.computers?.target === "pc" ? (state.computers.seen.pc === false ? `${state.settings.pc_name} non collegato` : "")
+    : status === "offline" ? "Mac non collegato" : front ? `Sul Mac: ${appName(front)}` : "";
+  if (text + "|" + (target || fresh) === noticeShown) return;
+  noticeShown = text + "|" + (target || fresh);
+  $("#notice").replaceChildren(target ? el("button", { textContent: text, onclick: () => switchTo(target) })
+    : fresh ? el("button", { className: "new", textContent: text, onclick: renderNew }) : text);
+}
+// Quale computer si comanda: compare solo se nelle impostazioni ce n'e' un secondo.
+let computerShown = "";
+function renderComputer() {
+  const c = state.computers, box = $("#computer"), text = JSON.stringify([c, state.settings.pc_name, state.settings.platform]);
+  box.hidden = !c;
+  if (!c || text === computerShown) return;
+  computerShown = text;
+  const names = { mac: state.settings.platform === "mac" ? "Mac" : "PC 1", pc: state.settings.pc_name };
+  box.replaceChildren(...Object.entries(names).map(([id, name]) => el("button", {
+    className: `${id}${c.target === id ? " current" : ""}${c.seen[id] === false ? " gone" : ""}`, title: `Comanda ${name}`,
+    onclick: () => c.target === id || api("/api/computer", "POST", { target: id }).catch((e) => toast(e.message)) },
+    el("span", { textContent: name }))));
+}
+// Programma senza profilo: si chiede solo dopo il tocco su "＋ Profilo per ...".
+let asking = "";
+function renderNew() {
+  const box = $("#ask"), { id, name } = state.unknown;
+  if (!id || busyConfig()) return;
+  asking = id;
+  const reply = (never) => () => {
+    asking = ""; box.hidden = true; $("#picker").hidden = true;
+    api("/api/newprofile", "POST", { id, never }).then(() => toast(never ? `Non lo chiederò più per ${name}` : `Profilo ${name} creato`), (e) => toast(e.message));
+  };
+  box.replaceChildren(el("div", { className: "box" },
+    el("p", { textContent: `Creare un profilo per ${name}? Parte dai comandi comuni: apri, salva, copia, incolla, annulla, impostazioni…` }),
+    el("div", { className: "row" },
+      el("button", { className: "yes", textContent: "Sì, crealo", onclick: reply(false) }),
+      el("button", { textContent: "Non ora", onclick: () => { asking = ""; box.hidden = true; } }),
+      el("button", { textContent: "Mai per questa app", onclick: reply(true) }))));
+  box.hidden = false;
+}
+// PIN e indirizzo per entrare da un altro dispositivo: solo sul display.
+function devicesForm() {
+  if (location.hostname !== "localhost") return "";
+  const info = el("p", { className: "pinshow" });
+  return el("div", {}, el("h3", { textContent: "Altri dispositivi" }),
+    el("button", { textContent: "Mostra indirizzo e PIN", onclick: () => {
+      if (info.textContent) return (info.textContent = "");
+      api("/api/pin").then(({ address, pin }) => (info.textContent = `${address}  PIN ${pin}`), (e) => toast(e.message));
+    } }), info);
+}
+// Tastiera C3: abbinamento con un computer senza app.
+function c3Row() {
+  const info = el("span", { textContent: "" });
+  const ask = (action, show) => api("/api/c3", "POST", { action }).then((r) => (info.textContent = r.error || show(r.reply)), (e) => toast(e.message));
+  const status = (r) => {
+    const n = (name) => Number((r.match(new RegExp(name + "=(\\d+)")) || [])[1]);
+    return n("pc") ? "Computer collegato" : n("abbinamento") ? "In attesa del codice" : n("dispositivi") ? "Abbinato, computer non collegato" : "Nessun computer abbinato";
+  };
+  return el("details", {}, el("summary", { textContent: "Tastiera Bluetooth C3" }),
+    el("div", { className: "row" },
+      el("button", { textContent: "Stato", onclick: () => ask("status", status) }),
+      el("button", { textContent: "Abbina un computer", onclick: () => ask("pair", (r) => `Entro 3 minuti: sul computer aggiungi il dispositivo Bluetooth BeCockpit e scrivi ${r.replace("PASSKEY ", "")}`) }),
+      el("button", { textContent: "Dimentica i computer", onclick: () => confirm("Dimenticare tutti i computer abbinati al C3?") && ask("forget", () => "Fatto. Togli BeCockpit anche dal Bluetooth del computer.") })),
+    info);
+}
+function togglePin(id) {
+  const dock = state.doc.dock || [];
+  if (!dock.includes(id) && dock.length >= 8) return toast("Massimo 8 profili in evidenza");
+  const next = dock.includes(id) ? dock.filter((x) => x !== id) : [...dock, id];
+  api("/api/profiles", "PUT", { ...state.doc, dock: next })
+    .then(() => { state.doc.dock = next; if (edit) edit.dock = next; fillPicker(); }, (e) => toast(e.message));
+}
+function renderConfirm() {
+  const box = $("#ask"), wirecast = state.confirm.startsWith("wirecast "), start = state.confirm === "StartStream" || state.confirm === "wirecast live 1";
+  const reply = (yes) => () => { box.hidden = true; api("/api/stream", "POST", { yes }).then((r) => r.error && toast(r.error), (e) => toast(e.message)); };
+  box.replaceChildren(el("div", { className: "box" },
+    el("p", { textContent: (start ? "Avviare la diretta" : "Fermare la diretta") + (wirecast ? " di Wirecast?" : "?") }),
+    el("div", { className: "row" },
+      el("button", { className: "yes", textContent: "Sì", onclick: reply(true) }),
+      el("button", { textContent: "No", onclick: reply(false) }))));
+  box.hidden = false;
+}
+function renderAsk(open) {
+  const box = $("#ask"), how = away();
+  box.hidden = !open || !how;
+  if (box.hidden) return;
+  const name = appName(state.linked[state.doc.active]);
+  const reply = (yes) => () => {
+    box.hidden = true;
+    api("/api/app", "POST", { open: yes }).then((r) => yes && toast(r.error || `Apro ${name}…`), (e) => toast(e.message));
+  };
+  box.replaceChildren(el("div", { className: "box" },
+    el("p", { textContent: how === "chiuso" ? `${name} è chiuso. Aprirlo?` : `${name} non è in primo piano. Passare a ${name}?` }),
+    el("div", { className: "row" },
+      el("button", { className: "yes", textContent: "Sì", onclick: reply(true) }),
+      el("button", { textContent: "No", onclick: reply(false) }),
+      el("button", { textContent: "Altri profili", onclick: () => { reply(false)(); openPicker(); } }))));
+}
+
+// ☰ fisso nella dock: tocco breve = sempre i profili (mai una domanda che blocchi l'uscita), pressione di 1 s = configurazione.
+const busyConfig = () => !$("#config").hidden;
+{
+  const button = $("#profile");
+  let timer = null;
+  const cancel = () => { clearTimeout(timer); timer = null; button.classList.remove("holding"); };
+  button.onpointerdown = () => {
+    if (!state || busyConfig()) return;
+    button.classList.add("holding");
+    timer = setTimeout(() => { cancel(); openConfig(); }, 1000);
+  };
+  button.onpointerup = () => { if (timer) { cancel(); openPicker(); } };
+  button.onpointerleave = button.onpointercancel = cancel;
+  button.oncontextmenu = (e) => e.preventDefault();
+}
+function goPage(page, sheet = 0) {
+  if (busyConfig()) return;
+  $("#picker").hidden = true;
+  api("/api/page", "POST", { page, sheet }).catch((e) => toast(e.message));
+}
+let pickerOrder = [];
+function fillPicker() {
+  const picker = $("#picker"), dock = state.doc.dock || [], all = state.doc.profiles;
+  const how = away(), name = how && appName(state.linked[state.doc.active]);
+  const launch = how ? [el("button", { className: "key launch", onclick: () => {
+    picker.hidden = true;
+    api("/api/app", "POST", { open: true }).then((r) => toast(r.error || `Apro ${name}…`), (e) => toast(e.message));
+  } }, el("span", { className: "label", textContent: (how === "chiuso" ? "Apri " : "Porta avanti ") + name }), el("span", { className: "note", textContent: how }))] : [];
+  launch.push(el("button", { className: "key", onclick: openWrite }, iconNode("⌨"), el("span", { className: "label", textContent: "Scrivi un testo" })));
+  picker.replaceChildren(...launch, ...pickerOrder.filter((id) => all[id]).map((id) => [id, all[id]]).map(([id, p]) => el("div", { className: "pick" },
+    el("button", { className: "key", onclick: () => switchTo(id) }, iconNode(profileIcon(id).icon), el("span", { className: "label", textContent: p.name })),
+    el("button", { className: "pin" + (dock.includes(id) ? " on" : ""), textContent: "📌", title: "Metti tra i primi", onclick: () => togglePin(id) }))),
+  el("button", { className: "key", textContent: "✕ Chiudi", onclick: () => (picker.hidden = true) }));
+}
+function openPicker() {
+  const dock = state.doc.dock || [];
+  const open = (id) => state.apps.running.includes(state.linked[id]), rest = Object.keys(state.doc.profiles).filter((id) => !dock.includes(id));
+  pickerOrder = [...dock, ...rest.filter(open), ...rest.filter((id) => !open(id))];  // prima i fissati, poi i programmi aperti
+  fillPicker();
+  // Ritardo: evita che lo stesso tocco prema un profilo appena comparso.
+  setTimeout(() => ($("#picker").hidden = false), 50);
+}
+
+function openConfig() {
+  edit = structuredClone(state.doc); editProfile = edit.active; selected = "0"; dirty = false;
+  editPage = state.view.pages[state.view.page].mixer ? 0 : state.view.page;
+  $("#config").hidden = false;
+  renderConfig();
+}
+function field(text, input) { return el("label", {}, text, input); }
+function select(options, value, onchange) {
+  const s = el("select", {}, ...Object.entries(options).map(([v, t]) => el("option", { value: v, textContent: t })));
+  s.value = value; s.onchange = () => onchange(s.value);
+  return s;
+}
+function input(value, oninput, extra = {}) {
+  const i = el("input", { value, ...extra });
+  i.oninput = () => oninput(i.value);
+  return i;
+}
+const CODES = { Enter: "enter", Escape: "esc", Tab: "tab", Space: "space", Backspace: "backspace", Delete: "delete",
+  Home: "home", End: "end", PageUp: "pageup", PageDown: "pagedown", ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
+function capture(event, target, done) {
+  event.preventDefault();
+  if (["Control", "Shift", "Alt", "Meta", "AltGraph"].includes(event.key)) return;
+  let name = CODES[event.code];
+  if (!name && /^F\d+$/.test(event.key)) name = event.key.toLowerCase();
+  if (!name && /^Key[A-Z]$/.test(event.code)) name = event.key.length === 1 && /[a-z]/i.test(event.key) ? event.key.toLowerCase() : event.code[3].toLowerCase();
+  if (!name && /^Digit\d$/.test(event.code)) name = event.code[5];
+  if (!name && event.key.length === 1) name = event.key === "+" ? "plus" : event.key.toLowerCase();
+  if (!name) return;
+  const mods = [event.ctrlKey && "ctrl", event.altKey && "alt", event.shiftKey && "shift",
+    event.metaKey && (state.settings.platform === "mac" ? "cmd" : "win")].filter(Boolean);
+  target.value = [...mods, name].join("+");
+  done(target.value);
+}
+
+const appOf = (profile) => profile.app ?? state.linked[editProfile] ?? "";
+function renderConfig() {
+  const profile = edit.profiles[editProfile], page = editPage ? profile.pages[editPage - 1] : profile;
+  const slotButton = (slot, caption) => {
+    const k = page.keys[slot];
+    const b = el("button", { className: slot === selected ? "sel" : "", textContent: k ? "" : caption,
+      onclick: () => { selected = slot; renderConfig(); } });
+    if (k) { b.style.background = k.color || ""; b.append(iconNode(k.icon), el("span", { textContent: k.label || "" })); }
+    return b;
+  };
+  const header = el("div", { className: "row" },
+    select(Object.fromEntries(Object.entries(edit.profiles).map(([id, p]) => [id, p.name])), editProfile,
+      (v) => { editProfile = v; editPage = 0; renderConfig(); }),
+    input(profile.name, (v) => { profile.name = v; dirty = true; }, { maxLength: 30 }),
+    select({ "": "Nessun programma", ...state.app_names, ...(appOf(profile) ? { [appOf(profile)]: appName(appOf(profile)) } : {}) },
+      appOf(profile), (v) => { profile.app = v; dirty = true; }),
+    el("button", { textContent: "➕ Profilo", onclick: () => {
+      const id = "p" + Date.now().toString(36);
+      edit.profiles[id] = { name: "Nuovo profilo", keys: {} };
+      editProfile = id; editPage = 0; dirty = true; renderConfig();
+    } }),
+    el("button", { textContent: "🗑 Profilo", onclick: removeProfile }),
+    el("button", { textContent: "💾 Salva", onclick: saveProfiles }),
+    OFFLINE ? "" : el("button", { textContent: "✕ Chiudi", onclick: () => {
+      if (!dirty || confirm("Chiudere senza salvare?")) $("#config").hidden = true;
+    } }));
+  const grid = el("div", {},
+    el("div", { className: "mini" }, ...Array.from({ length: 15 }, (_, i) => slotButton(String(i), String(i + 1)))),
+    editProfile === "obs" && !editPage ? el("label", { textContent: "Gli spazi liberi mostrano da soli le scene di OBS." }) : "",
+    el("h3", { textContent: editPage ? "Tasti fisici e rotary (vuoto = come nella prima pagina)" : "Tasti fisici e rotary" }),
+    el("div", { className: "mini" }, ...Object.entries(HARD).map(([s, c]) => slotButton(s, c))));
+  $("#config").replaceChildren(header, pageForm(profile, page), el("div", { className: "cols" }, grid, keyForm(page)), backupForm(), OFFLINE ? "" : settingsForm());
+  if (OFFLINE) $("#config").prepend(syncForm());
+}
+function pageForm(profile, page) {
+  const pages = profile.pages || [], nameField = editPage ? "name" : "page", iconField = editPage ? "icon" : "page_icon";
+  const names = [profile.page || "Principale", ...pages.map((p) => p.name)];
+  const icon = { icon: page[iconField] || "svg:griglia" };
+  return el("div", {}, el("div", { className: "row" },
+    select(Object.fromEntries(names.map((n, i) => [i, `Pagina ${i + 1}: ${n}`])), String(editPage), (v) => { editPage = Number(v); renderConfig(); }),
+    input(page[nameField] || (editPage ? "" : "Principale"), (v) => { page[nameField] = v; dirty = true; }, { maxLength: 20, title: "Nome della pagina" }),
+    el("button", { textContent: "➕ Pagina", onclick: () => {
+      if (pages.length >= 5) return toast("Massimo 5 pagine oltre alla prima");
+      profile.pages = [...pages, { name: "Nuova", icon: "svg:griglia", keys: {} }];
+      editPage = profile.pages.length; dirty = true; renderConfig();
+    } }),
+    editPage ? el("button", { textContent: "🗑 Pagina", onclick: () => {
+      if (!confirm(`Eliminare la pagina "${page.name}"?`)) return;
+      profile.pages.splice(editPage - 1, 1); editPage = 0; dirty = true; renderConfig();
+    } }) : ""),
+    iconPicker(icon, ({ icon: v }) => { page[iconField] = v; dirty = true; renderConfig(); }));
+}
+function removeProfile() {
+  if (Object.keys(edit.profiles).length === 1) return toast("Serve almeno un profilo");
+  if (!confirm(`Eliminare il profilo "${edit.profiles[editProfile].name}"?`)) return;
+  delete edit.profiles[editProfile];
+  for (const p of Object.values(edit.profiles))
+    for (const page of [p, ...(p.pages || [])])
+      for (const [slot, k] of Object.entries(page.keys)) if (k.type === "profile" && !edit.profiles[k.value]) delete page.keys[slot];
+  if (edit.dock) edit.dock = edit.dock.filter((id) => edit.profiles[id]);
+  editProfile = Object.keys(edit.profiles)[0]; editPage = 0;
+  if (!edit.profiles[edit.active]) edit.active = editProfile;
+  dirty = true; renderConfig();
+}
+async function saveProfiles() {
+  try { await api("/api/profiles", "PUT", edit); dirty = false; toast(OFFLINE ? "Salvato sul Mac" : "Salvato"); }
+  catch (e) { toast(e.message); }
+}
+
+function keyForm(profile) {
+  const key = profile.keys[selected] || { label: "", icon: "", color: "#2b3a55", type: "shortcut", value: "" };
+  const change = (name, value) => { key[name] = value; profile.keys[selected] = key; dirty = true; };
+  const set = (values) => { Object.assign(key, values); profile.keys[selected] = key; dirty = true; renderConfig(); };
+  const library = {};
+  const platform = state.settings.platform;
+  for (const [category, items] of Object.entries(state.library))
+    items.forEach((item, i) => { if (item[platform]) library[`${category}|${i}`] = `${category}: ${item.name} (${item[platform]})`; });
+  let value;
+  if (key.type === "media") value = select({ "": "— scegli —", ...MEDIA }, key.value, (v) => change("value", v));
+  else if (key.type === "profile") value = select({ "": "— scegli —", ...Object.fromEntries(Object.entries(edit.profiles).map(([id, p]) => [id, p.name])) }, key.value, (v) => change("value", v));
+  else if (key.type === "obs") {
+    const options = { "": "— scegli —", record: "Avvia/ferma registrazione", stream: "Avvia/ferma diretta", transition: "Manda in onda (modalità Studio)", mixer: "Mixer",
+      pause: "Pausa registrazione", studio: "Modalità Studio sì/no" };
+    for (const s of state.obs.scenes) options["scene:" + s] = "Scena: " + s;
+    for (const a of Object.keys(state.obs.muted))
+      Object.assign(options, { ["mute:" + a]: "Muto: " + a, ["volup:" + a]: "Volume su: " + a, ["voldown:" + a]: "Volume giù: " + a });
+    if (key.value) options[key.value] ||= key.value;
+    value = el("div", {}, select(options, key.value, (v) => change("value", v)),
+      input(key.value, (v) => change("value", v), { placeholder: "oppure scene:Nome / mute:Nome audio" }));
+  } else {
+    value = input(key.value, (v) => change("value", v), { placeholder: key.type === "text" ? "testo da scrivere" : "es. cmd+shift+t" });
+  }
+  const record = el("input", { readOnly: true, placeholder: "tocca qui e premi la combinazione (con tastiera)" });
+  record.onkeydown = (e) => capture(e, record, (v) => set({ value: v }));
+  return el("div", {},
+    el("h3", { textContent: HARD[selected] || `Tasto ${Number(selected) + 1}` }),
+    field("Dalla libreria", select({ "": "— scegli —", ...library }, "", (v) => {
+      if (!v) return;
+      const [category, i] = v.split("|");
+      const item = state.library[category][i];
+      set({ label: item.name, icon: item.icon, type: item.type || "shortcut", value: item[platform] });
+    })),
+    field("Etichetta", input(key.label, (v) => change("label", v), { maxLength: 30 })),
+    iconPicker(key, set),
+    field("Oppure emoji", input(key.icon.startsWith("svg:") ? "" : key.icon, (v) => change("icon", v), { maxLength: 8 })),
+    field("Colore", input(key.color, (v) => change("color", v), { type: "color" })),
+    field("Tipo di azione", select(TYPES, key.type, (v) => set({ type: v, value: "" }))),
+    field("Valore", value),
+    key.type === "shortcut" ? field("Registra", record) : "",
+    el("button", { textContent: "Svuota tasto", onclick: () => { delete profile.keys[selected]; dirty = true; renderConfig(); } }));
+}
+
+function iconPicker(key, set) {
+  const names = Object.keys(ICONS);
+  return el("details", {}, el("summary", {}, "Icona: scegli dal set ", iconNode(key.icon)),
+    el("div", { className: "icons" }, ...names.map((name) => {
+      const b = el("button", { title: name, onclick: () => set({ icon: "svg:" + name }) }, iconNode("svg:" + name));
+      return b;
+    })));
+}
+
+function settingsForm() {
+  const s = { ...state.settings };
+  return el("div", {},
+    el("h3", { textContent: "Impostazioni" }),
+    el("div", { className: "row" },
+      select({ mac: "PC: Mac", win: "PC: Windows" }, s.platform, (v) => (s.platform = v)),
+      select({ it: "Tastiera italiana", us: "Tastiera USA" }, s.layout, (v) => (s.layout = v))),
+    field("Posizione della dock", select({ bottom: "In basso", top: "In alto" }, s.bar, (v) => (s.bar = v))),
+    field("Collegamento con il Mac", select({ auto: "Rete, con Bluetooth di riserva", net: "Solo rete", ble: "Solo Bluetooth" }, s.link, (v) => (s.link = v))),
+    field("Indirizzo del Mac con BeCockpit", input(s.device_host, (v) => (s.device_host = v))),
+    devicesForm(),
+    el("h3", { textContent: "Secondo computer, senza app" }),
+    field("Come si collega", select({ "": "Nessuno", s3: "Chiavetta S3 (Wi-Fi)", c3: "Tastiera Bluetooth C3" }, s.pc_link, (v) => (s.pc_link = v))),
+    field("Nome sul pulsante (massimo 8 lettere)", input(s.pc_name, (v) => (s.pc_name = v), { maxLength: 8 })),
+    el("div", { className: "row" },
+      select({ win: "Sistema: Windows", mac: "Sistema: Mac" }, s.pc_platform, (v) => (s.pc_platform = v)),
+      select({ it: "Tastiera italiana", us: "Tastiera USA" }, s.pc_layout, (v) => (s.pc_layout = v))),
+    field("Indirizzo della chiavetta S3", input(s.pc_host, (v) => (s.pc_host = v))),
+    c3Row(),
+    el("h3", { textContent: "OBS" }),
+    field("Indirizzo del PC con OBS (vuoto = OBS non usato)", input(s.obs_host, (v) => (s.obs_host = v))),
+    field("Porta OBS", input(s.obs_port, (v) => (s.obs_port = v), { inputMode: "numeric" })),
+    field("Miniature delle scene OBS (circa 200 kbit/s)", select({ on: "Attive", off: "Spente" }, s.obs_thumbs ? "on" : "off", (v) => (s.obs_thumbs = v === "on"))),
+    field("Password OBS (vuoto = invariata)", input("", (v) => (s.obs_password = v), { type: "password" })),
+    el("div", { className: "row" },
+      el("button", { textContent: "Salva impostazioni", onclick: () => api("/api/settings", "PUT", s).then(() => toast("Impostazioni salvate"), (e) => toast(e.message)) }),
+      el("button", { textContent: "Prova collegamento", onclick: () => api("/api/test", "POST", {}).then((r) => toast(r.error || "Collegato"), (e) => toast(e.message)) })));
+}
+
+let socket = null;
+function sendWs(message) { if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message)); }
+function connect() {
+  const ws = socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
+  ws.onopen = () => { if (knob) sendWs({ knob }); };
+  ws.onmessage = (event) => {
+    const next = JSON.parse(event.data);
+    if (next.thumb) return onThumb(next);
+    if (next.state && !next.doc) return onLive(next.live, next.state);
+    if (next.level) return onLevel(next.level, next.db);
+    if ("tbar" in next && !next.doc) return onTbar(next.tbar);
+    if (next.version !== pageVersion && $("#config").hidden) return location.reload();
+    state = next;
+    render();
+    if (state.error) toast(state.error);
+  };
+  ws.onclose = () => setTimeout(start, 2000);
+}
+async function start() {
+  if (OFFLINE) return startOffline().catch((e) => toast(String(e.message || e)));
+  try {
+    const next = await api("/api/state");
+    // Prima di tutto: una pagina vecchia potrebbe non capire i dati nuovi.
+    if (pageVersion && next.version !== pageVersion && $("#config").hidden) return location.reload();
+    state = next; pageVersion ||= state.version; $("#login").hidden = true; render(); connect(); }
+  catch (e) { if ($("#login").hidden) { toast("Server non raggiungibile"); setTimeout(start, 2000); } }
+}
+$("#login").onsubmit = async (event) => {
+  event.preventDefault();
+  try { await api("/api/login", "POST", { pin: $("#pin").value }); start(); }
+  catch (e) { $("#pinerr").textContent = e.message; }
+};
+start();

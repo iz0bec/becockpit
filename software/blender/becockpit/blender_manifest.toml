@@ -1,0 +1,13 @@
+schema_version = "1.0.0"
+id = "becockpit"
+version = "0.3.0"
+name = "BeCockpit"
+tagline = "Collega Blender alla pulsantiera BeCockpit"
+maintainer = "Bartolomeo SANTORO IZ0BEC"
+type = "add-on"
+blender_version_min = "4.2.0"
+license = ["SPDX:GPL-3.0-or-later"]
+platforms = ["macos-arm64", "macos-x64"]
+
+[permissions]
+files = "Collegamento locale con l'app BeCockpit su questo Mac"

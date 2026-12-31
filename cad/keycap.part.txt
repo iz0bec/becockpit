@@ -1,0 +1,15 @@
+partdown 3
+part "MX switch and keycap" {
+  material "ABS"
+  color "#d9d9d6"
+  bought
+  designation "MX mechanical switch with 1u keycap"
+  sketch body_plan on xy(-6.5 mm) { o = rect(13.8 mm, 13.8 mm) }
+  body = extrude(body_plan, 6.5 mm)
+  sketch top_plan on xy { o = rect(15.4 mm, 15.4 mm) }
+  top = extrude(top_plan, 6 mm)
+  sketch cap_low on xy(6 mm) { o = rect(18 mm, 18 mm, corner: 2 mm) }
+  sketch cap_high on xy(14 mm) { o = rect(13 mm, 14 mm, corner: 3 mm) }
+  cap = loft([cap_low, cap_high])
+  frame mount = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

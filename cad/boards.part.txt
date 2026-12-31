@@ -1,0 +1,24 @@
+partdown 3
+part "Pi 5 and X1201" {
+  material "FR4" (density: 1800 kg/m3)
+  color "#1f7a4d"
+  bought
+  designation "Raspberry Pi 5 with Geekworm X1201 and passive heatsink"
+  // rough: simple envelopes, part positions on the X1201 are not published
+  sketch ups_plan on xy(6.6 mm) { o = rect(85 mm, 106.6 mm, center: [47.9 mm, 89.7 mm]) }
+  ups = extrude(ups_plan, 1.6 mm)
+  sketch spacer_plan on ups.top { p = repeat(circle(d: 5 mm), at: [[28.9 mm, 90.5 mm], [86.9 mm, 90.5 mm], [28.9 mm, 139.5 mm], [86.9 mm, 139.5 mm]]) }
+  spacers = extrude(spacer_plan, 5 mm)
+  sketch pi_plan on xy(13.2 mm) { o = rect(85 mm, 56 mm, center: [47.9 mm, 115 mm]) }
+  pi_board = extrude(pi_plan, 1.5 mm)
+  sketch sink_plan on xy(14.7 mm) { o = rect(36 mm, 36 mm, center: [56 mm, 115 mm]) }
+  heatsink = extrude(sink_plan, 9 mm)
+  sketch usb_plan on xy(14.7 mm) { o = rect(18 mm, 50 mm, center: [13 mm, 115 mm]) }
+  usb_blocks = extrude(usb_plan, 15 mm)
+  sketch cell_plan on yz(14 mm) { c = circle(d: 18.5 mm, center: [48 mm, 17.6 mm]) + circle(d: 18.5 mm, center: [69 mm, 17.6 mm]) }
+  cells = extrude(cell_plan, 65 mm)
+  sketch holder_plan on ups.top { o = rect(70 mm, 40 mm, center: [46.5 mm, 58.5 mm]) }
+  holders = extrude(holder_plan, 2 mm)
+  color cells.sides "#3466a8"
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

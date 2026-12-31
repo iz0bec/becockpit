@@ -1,0 +1,16 @@
+partdown 3
+part "Luckfox 7 inch screen" {
+  material "Glass" (density: 2000 kg/m3)
+  color "#101418"
+  bought
+  designation "Luckfox 7in DSI touchscreen 800x480"
+  sketch glass_plan on xy { o = rect(192.96 mm, 110.76 mm, corner: 2 mm) }
+  glass = extrude(glass_plan, 4 mm, down: true)
+  // rough: driver board drawn as a plain block
+  sketch board_plan on xy(-4 mm) { o = rect(166 mm, 100 mm) }
+  board = extrude(board_plan, 4 mm, down: true)
+  sketch lit on xy { o = rect(154.88 mm, 86.72 mm) }
+  image = cut(lit, depth: 0.2 mm)
+  color image.floor "#2f6fb3"
+  frame mount = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

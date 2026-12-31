@@ -1,0 +1,14 @@
+partdown 3
+part "Power push button" {
+  material "ABS"
+  color "#c23b3b"
+  bought
+  designation "12 mm momentary push button"
+  sketch stem_plan on xy(-18 mm) { c = circle(d: 11.6 mm) }
+  stem = extrude(stem_plan, 18 mm)
+  sketch nut_plan on xy { c = circle(d: 15 mm) }
+  bezel = extrude(nut_plan, 2 mm)
+  sketch cap_plan on bezel.top { c = circle(d: 10 mm) }
+  cap = extrude(cap_plan, 3 mm)
+  frame mount = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

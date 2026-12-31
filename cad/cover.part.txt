@@ -1,0 +1,21 @@
+partdown 3
+part "Port cover" {
+  material "PETG"
+  color "#e0832f"
+  made by print(walls: 3, infill: 30)
+  param w = 53 mm in 20..60 mm "Opening width"
+  param h = 17 mm in 8..20 mm "Opening height"
+  param snap = 0.35 mm in 0.2..0.6 mm "Snap bump"
+
+  sketch face_plan on xy { o = rect(w + 3 mm, h + 3 mm, corner: 2 mm) }
+  face = extrude(face_plan, 1.6 mm)
+  // why: two thin tongues flex past the 2.6 mm wall and catch behind it
+  sketch tongue_plan on xy { l = rect(1.2 mm, h - 4 mm, center: [-w / 2 + 0.8 mm, 0]) + rect(1.2 mm, h - 4 mm, center: [w / 2 - 0.8 mm, 0]) }
+  tongues = extrude(tongue_plan, 3.4 mm, down: true)
+  sketch bump_plan on xy(-2.7 mm) { l = rect(0.2 mm + snap, h - 5 mm, center: [-w / 2 + 0.2 mm - snap / 2, 0]) + rect(0.2 mm + snap, h - 5 mm, center: [w / 2 - 0.2 mm + snap / 2, 0]) }
+  bumps = extrude(bump_plan, 0.7 mm, down: true)
+  sketch nail_plan on face.top { n = slot(from: [-5 mm, -h / 2 - 1.5 mm], to: [5 mm, -h / 2 - 1.5 mm], width: 2 mm) }
+  nail = cut(nail_plan, depth: 0.9 mm)
+  frame print_bed = place(origin: [0, 0, 1.6 mm], z: [0, 0, 1], x: [1, 0, 0])
+  frame mount = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

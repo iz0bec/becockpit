@@ -1,0 +1,11 @@
+partdown 3
+part "Screen clamp" {
+  material "PETG"
+  color "#e0832f"
+  made by print(walls: 3, infill: 60)
+  sketch plan on xy { o = slot(from: [0, 0], to: [8 mm, 0], width: 6 mm) }
+  tab = extrude(plan, 2.4 mm)
+  screw = hole(tab.top, at: [0, 0], d: 2.8 mm)
+  frame print_bed = place(origin: [4 mm, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
+  frame mount = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}
