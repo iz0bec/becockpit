@@ -2,6 +2,10 @@
 
 **La pulsantiera per il Mac che sa che cosa stai facendo.**
 
+![BeCockpit, rendering del case con lo schermo e i tasti](docs/img/vista-principale.png)
+
+*Rendering del modello CAD, non una fotografia: il case non è mai stato stampato né collaudato. Altre immagini e simulazioni nella [galleria](docs/GALLERIA.md).*
+
 Un Raspberry Pi 5 con uno schermo touch, accanto alla tastiera. Mostra i comandi del programma che usi: tasti, ma anche
 slider, rotelle e gesti. Lo costruisci tu, resta in casa tua e il codice è aperto.
 
@@ -17,6 +21,17 @@ slider, rotelle e gesti. Lo costruisci tu, resta in casa tua e il codice è aper
 - **I profili sono al sicuro.** Copie automatiche, ripristino e file da condividere, senza password.
 - **Dati in casa.** Nessun account e nessun cloud. I comandi al Mac viaggiano firmati.
 
+## Come si presenta
+Cambi programma e la pulsantiera ti propone i suoi comandi. *Simulazione: schermate vere dell'interfaccia applicate al
+modello 3D, con il collegamento al Mac simulato.*
+
+![Simulazione del cambio di profilo](docs/img/simulazione-profili.gif)
+
+| | |
+|---|---|
+| ![Schermata per Photoshop](docs/img/schermata-photoshop.png) | ![Schermata per Blender](docs/img/schermata-blender.png) |
+| ![Schermata per Logic Pro](docs/img/schermata-logic.png) | ![Scelta del profilo](docs/img/schermata-scelta-profilo.png) |
+
 ## A che punto è
 | Parte | Stato |
 |---|---|
@@ -27,6 +42,12 @@ slider, rotelle e gesti. Lo costruisci tu, resta in casa tua e il codice è aper
 | Scorciatoie dei profili pronti | in gran parte da provare |
 | Tasti fisici e manopola | da collegare |
 | Case stampabile | bozza, non stampare |
+
+## Com'è fatta
+Schermo touch, sei tasti, una manopola e il pulsante di accensione, con il Raspberry all'interno. *Rendering di una bozza: il case non va
+ancora stampato.*
+
+![Esploso del case, rendering](docs/img/esploso.png)
 
 ## Che cosa serve
 - Raspberry Pi 5 con Raspberry Pi OS e uno schermo touch
