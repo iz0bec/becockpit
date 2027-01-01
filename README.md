@@ -58,6 +58,7 @@ Mostra i comandi del programma che usi: tasti, ma anche slider, rotelle e gesti.
 - **Evita i tasti nel posto sbagliato.** Se il programma del profilo non è in primo piano, chiede prima di inviare.
 - **Profili già pronti** per ufficio (Word, Excel, PowerPoint, Pages, Numbers, Keynote), CAD, grafica, video, musica, 3D, browser, riunioni e dirette. Per un programma nuovo scegli il tipo e ne crea uno, con le scorciatoie comuni già dentro.
 - **Si prepara anche da spenta.** I profili si modificano nell'app per Mac e si inviano quando vuoi.
+- **Si aggiorna con un tocco**, sul Raspberry e in Docker. Se la versione nuova non parte, torna da sola quella di prima.
 - **I profili sono al sicuro.** Copie automatiche, ripristino e file da condividere, senza password.
 - **Dati in casa.** Nessun account e nessun cloud. I comandi al Mac viaggiano firmati.
 

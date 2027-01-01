@@ -153,6 +153,7 @@ struct Config: Codable {
     var bluetooth: Bool?  // assente = attivo
     var dock: Bool?  // assente = icona nel Dock
     var raspberry: String?  // ultimo indirizzo visto
+    var novita: Bool?  // assente = avvisa quando esce una versione nuova
     var solo_locale = false  // true: accetta solo collegamenti da questo Mac
 
     static func load(_ url: URL) throws -> Config {
@@ -370,12 +371,41 @@ final class Receiver {
 
 // MARK: Barra dei menu
 
+/// Chiede a GitHub qual e' l'ultima versione: solo un avviso, l'app non si sostituisce da sola.
+enum News {
+    static let page = URL(string: "https://github.com/iz0bec/becockpit/releases/latest")!
+
+    static func numbers(_ text: String) -> [Int]? {
+        let parts = (text.hasPrefix("v") ? String(text.dropFirst()) : text).split(separator: ".", omittingEmptySubsequences: false).map { Int($0) }
+        guard (2...3).contains(parts.count), parts.allSatisfy({ $0 != nil && $0! >= 0 }) else { return nil }
+        return parts.map { $0! } + (parts.count == 2 ? [0] : [])
+    }
+
+    static func newer(_ tag: String, than own: String) -> String? {
+        guard let new = numbers(tag), let now = numbers(own), now.lexicographicallyPrecedes(new) else { return nil }
+        return tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
+    }
+
+    static func check(_ done: @escaping (String?) -> Void) {
+        struct Release: Decodable { let tag_name: String }
+        var request = URLRequest(url: URL(string: "https://api.github.com/repos/iz0bec/becockpit/releases/latest")!, timeoutInterval: 20)
+        request.setValue("BeCockpit", forHTTPHeaderField: "User-Agent")
+        URLSession(configuration: .ephemeral).dataTask(with: request) { data, reply, _ in
+            guard (reply as? HTTPURLResponse)?.statusCode == 200, let data, let release = try? JSONDecoder().decode(Release.self, from: data) else { return }
+            let own = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+            DispatchQueue.main.async { done(newer(release.tag_name, than: own)) }
+        }.resume()
+    }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     lazy var configurator = Configurator(receiver)
     let receiver: Receiver, url: URL
     var item: NSStatusItem!
     var window: NSWindow?
     let status = NSTextField(wrappingLabelWithString: "")
+    var latest: String?  // versione piu' nuova di questa
+    lazy var updateButton = NSButton(title: "", target: self, action: #selector(openUpdate))
 
     init(_ receiver: Receiver, _ url: URL) { self.receiver = receiver; self.url = url }
 
@@ -399,6 +429,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             receiver.onAddress = { [weak self] in if let self { try? self.receiver.config.save(self.url) } }
             Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.updateStatus(); self?.configurator.copyFromRaspberry() }
             NSApp.mainMenu = editMenu()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 30) { [weak self] in self?.checkNews() }
+            Timer.scheduledTimer(withTimeInterval: 24 * 3600, repeats: true) { [weak self] _ in self?.checkNews() }
         }
     }
 
@@ -406,6 +438,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         showWindow()
         return false
+    }
+
+    func checkNews() {
+        guard receiver.config.novita != false else { return }
+        News.check { [weak self] in
+            self?.latest = $0
+            self?.showNews()
+        }
+    }
+
+    func showNews() {
+        updateButton.isHidden = latest == nil
+        updateButton.title = "Scarica la versione \(latest ?? "")…"
+        if let window, let size = window.contentView?.fittingSize { window.setContentSize(size) }
+    }
+
+    @objc func openUpdate() { NSWorkspace.shared.open(News.page) }
+
+    @objc func toggleNews() {
+        var config = receiver.config
+        config.novita = config.novita == false ? nil : false
+        do { try config.save(url) } catch { return show("Non salvato: \(error.localizedDescription)") }
+        receiver.config = config
+        latest = nil
+        showNews()
+        checkNews()
     }
 
     var statusText: String {
@@ -435,7 +493,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 NSButton(title: "Tieni in background", target: self, action: #selector(hideWindow)),
                 NSButton(title: "Esci", target: self, action: #selector(quit)),
             ])
-            let stack = NSStackView(views: [status, buttons])
+            let stack = NSStackView(views: [status, updateButton, buttons])
             stack.orientation = .vertical
             stack.alignment = .leading
             stack.spacing = 16
@@ -445,6 +503,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             created.isReleasedWhenClosed = false
             created.contentView = stack
             window = created
+            showNews()
         }
         window!.orderFront(nil)
         updateStatus()
@@ -495,6 +554,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return entry
         }
         _ = add(statusText)
+        if let latest { _ = add("Scarica la versione \(latest)…", #selector(openUpdate)) }
         _ = add("Profili…", #selector(openProfiles))
         _ = add("Impostazioni (nel browser)…", #selector(openConfigurator))
         _ = add("Apri BeCockpit", #selector(showWindow))
@@ -505,6 +565,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         _ = add("Imposta token…", #selector(askToken))
         add("Mostra nel Dock", #selector(toggleDock)).state = receiver.config.dock == false ? .off : .on
         add("Apri all'accesso", #selector(toggleLogin)).state = SMAppService.mainApp.status == .enabled ? .on : .off
+        add("Avvisa delle nuove versioni", #selector(toggleNews)).state = receiver.config.novita == false ? .off : .on
         menu.addItem(.separator())
         _ = add("Informazioni su BeCockpit", #selector(about))
         _ = add("Esci (la pulsantiera non funzionerà)", #selector(quit))

@@ -80,6 +80,7 @@ function obsMark(key) {
   return name === scene ? ["", "In onda"] : name === preview ? ["preview", "Anteprima"] : ["", ""];
 }
 function render() {
+  showUpdate();
   for (const name of Object.keys(thumbs))
     if (!state.obs.online || !state.settings.obs_thumbs || ![state.obs.scene, state.obs.preview].includes(name)) delete thumbs[name];
   const keys = [], at = [state.doc.active, state.view.page, state.view.sheet];
@@ -293,6 +294,8 @@ function fillPicker() {
     api("/api/app", "POST", { open: true }).then((r) => toast(r.error || `Apro ${name}…`), (e) => toast(e.message));
   } }, el("span", { className: "label", textContent: (how === "chiuso" ? "Apri " : "Porta avanti ") + name }), el("span", { className: "note", textContent: how }))] : [];
   launch.push(el("button", { className: "key", onclick: openWrite }, iconNode("⌨"), el("span", { className: "label", textContent: "Scrivi un testo" })));
+  if (state.update?.latest) launch.push(el("button", { className: "key update", onclick: startUpdate }, iconNode("svg:importa"),
+    el("span", { className: "label", textContent: "Versione " + state.update.latest }), el("span", { className: "note", textContent: state.update.can ? "tocca per aggiornare" : "disponibile" })));
   const badge = (id) => state.computers && state.windows?.[id] ? el("span", { className: "note win-" + state.windows[id], textContent: WINDOWS[state.windows[id]] }) : "";
   picker.replaceChildren(...launch, ...pickerOrder.filter((id) => all[id]).map((id) => [id, all[id]]).map(([id, p]) => el("div", { className: "pick" },
     el("button", { className: "key" + (onWindows() && state.windows?.[id] === "no" ? " off" : ""), onclick: () => switchTo(id) }, iconNode(profileIcon(id)), el("span", { className: "label", textContent: p.name }), badge(id)),
@@ -382,7 +385,7 @@ function renderConfig() {
   const level = state.windows?.[editProfile];
   const windows = level ? el("label", { textContent: `${WINDOWS[level]}. Su un PC Windows ${WINDOWS_TEXT[level]}${dirty ? " Si aggiorna quando salvi." : ""}` }) : "";
   const icon = iconPicker({ icon: profileIcon(editProfile, profile) }, ({ icon: v }) => { profile.icon = v; dirty = true; renderConfig(); }, "Icona del profilo ");
-  $("#config").replaceChildren(header, windows, icon, pageForm(profile, page), el("div", { className: "cols" }, grid, keyForm(page)), backupForm(), OFFLINE ? "" : powerForm(), OFFLINE ? "" : settingsForm());
+  $("#config").replaceChildren(header, windows, icon, pageForm(profile, page), el("div", { className: "cols" }, grid, keyForm(page)), backupForm(), OFFLINE ? "" : updateForm(), OFFLINE ? "" : powerForm(), OFFLINE ? "" : settingsForm());
   if (OFFLINE) $("#config").prepend(syncForm());
 }
 function pageForm(profile, page) {
@@ -480,6 +483,32 @@ function iconPicker(key, set, title = "Icona del tasto ") {
   return details;
 }
 
+// Aggiornamenti: avviso discreto, si installa solo con un tocco e una conferma.
+async function startUpdate() {
+  const u = state.update;
+  if (!u.can) return toast(`Versione ${u.latest} disponibile: come installarla è nel manuale`);
+  if (!confirm((dirty ? "Hai modifiche non salvate: andranno perse.\n\n" : "") + `Installare la versione ${u.latest}?\n\nLa pulsantiera si ferma per circa mezzo minuto. I tuoi profili restano. Se qualcosa non va, torna da sola la versione di adesso.`)) return;
+  try { await api("/api/update", "POST", { action: "install", version: u.latest }); dirty = false; $("#config").hidden = $("#picker").hidden = true; }
+  catch (e) { toast(e.message); }
+}
+function updateForm() {
+  const u = state.update;
+  if (!u) return "";
+  return el("div", {}, el("h3", { textContent: "Aggiornamenti" }),
+    el("p", { textContent: `Versione installata: ${u.current}. ` + (u.latest ? `È disponibile la ${u.latest}.` : "") }),
+    u.message ? el("p", { className: "warn", textContent: u.message }) : "",
+    el("div", { className: "row" },
+      u.can ? el("button", { className: "primary", textContent: `⤓ Aggiorna alla ${u.latest}`, onclick: startUpdate }) : "",
+      el("button", { textContent: "Controlla ora", onclick: () => api("/api/update", "POST", { action: "check" })
+        .then((r) => { toast(r.latest ? `Disponibile la versione ${r.latest}` : "Hai già l'ultima versione"); setTimeout(renderConfig, 300); }, (e) => toast(e.message)) })));
+}
+function showUpdate() {  // pallino su ☰ e avanzamento
+  const u = state.update, box = $("#updating");
+  $("#profile").classList.toggle("fresh", !!u?.latest);
+  box.hidden = !u?.busy; box.textContent = u?.busy || "";
+  if (u?.message && u.message !== showUpdate.told) toast(u.message);
+  showUpdate.told = u?.message;
+}
 // Riavvio e spegnimento, solo sul Raspberry e sempre con una conferma.
 function powerForm() {
   if (!state.can_power) return "";
@@ -502,6 +531,7 @@ function settingsForm() {
       select({ it: "Tastiera italiana", us: "Tastiera USA" }, s.layout, (v) => (s.layout = v))),
     field("Aspetto della barra", select({ touch: "Touch bar, con volume e luminosità", dock: "Dock con le sole pagine" }, s.bar_style, (v) => (s.bar_style = v))),
     field("Scorciatoia scritta sulle tessere", select({ on: "Visibile", off: "Nascosta" }, s.hints ? "on" : "off", (v) => (s.hints = v === "on"))),
+    field("Avviso di nuove versioni (chiede a GitHub una volta al giorno)", select({ on: "Attivo", off: "Spento" }, s.updates ? "on" : "off", (v) => (s.updates = v === "on"))),
     field("Posizione della barra", select({ bottom: "In basso", top: "In alto" }, s.bar, (v) => (s.bar = v))),
     field("Collegamento con il Mac", select({ auto: "Rete, con Bluetooth di riserva", net: "Solo rete", ble: "Solo Bluetooth" }, s.link, (v) => (s.link = v))),
     field("Indirizzo del Mac con BeCockpit", input(s.device_host, (v) => (s.device_host = v))),

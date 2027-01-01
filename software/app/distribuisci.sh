@@ -32,5 +32,10 @@ zip="$out/BeCockpit-$version-Mac.zip"
 rm -f "$zip"
 ditto -c -k --norsrc --keepParent "$app" "$zip"
 cp "$work/software/app/build/becockpit-blender.zip" "$out/"
+# Il programma per il pulsante Aggiorna (Raspberry e Docker): solo i file versionati.
+[ "$(cat server/version.txt)" = "$version" ] || { echo "Fermo: server/version.txt e app/build.sh hanno versioni diverse."; exit 1; }
+[ -z "$(git status --porcelain -- server)" ] || { echo "Fermo: in server/ ci sono modifiche non salvate con git."; exit 1; }
+git archive --format=zip -o "$out/BeCockpit-$version-Raspberry.zip" HEAD server
+if git grep -a -l -F -f "$work/token" HEAD -- server; then echo "Fermo: c'e' il token."; exit 1; fi
 echo "Creata: $zip"
-shasum -a 256 "$zip"
+shasum -a 256 "$zip" "$out/BeCockpit-$version-Raspberry.zip"

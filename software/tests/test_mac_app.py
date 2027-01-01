@@ -31,6 +31,8 @@ class MacApp(unittest.IsolatedAsyncioTestCase):
         config.write_text(json.dumps({"token": TOKEN, "porta": self.port, "solo_locale": True}))
         shutil.copy2(Path(__file__).with_name("finto_wirecast"), self.tmp.name)
         self.app = subprocess.Popen([APP, "--prova", "--config", config], stdout=subprocess.PIPE, text=True)
+        self.addCleanup(self.app.stdout.close)
+        self.addCleanup(lambda: self.app.poll() is None and self.app.kill())  # anche se la preparazione fallisce
         for _ in range(100):
             try:
                 _, writer = await asyncio.open_connection("127.0.0.1", self.port)

@@ -7,7 +7,7 @@ RUN pip install --no-cache-dir "aiohttp>=3.9,<4" "cryptography>=42" \
 COPY server /app/server
 RUN chmod -R a+rX /app
 USER becockpit
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 BECOCKPIT_CONTAINER=1
 VOLUME /data
 EXPOSE 8080
-CMD ["python3", "/app/server/app.py", "--data", "/data"]
+CMD ["python3", "/app/server/container.py", "/data"]

@@ -20,7 +20,7 @@ HARD_SLOTS = [f"k{i}" for i in range(1, 7)] + ["enc_left", "enc_right", "enc_pus
 BAR_SLOTS = [f"b{i}" for i in range(1, 17)]  # tasti rapidi della touch bar
 OBS_ACTIONS = {"pause", "studio", "mixer", "volup", "voldown", "transition", "scene", "record", "stream", "mute"}
 
-DEFAULT_CONFIG = {"link": "auto", "bar": "bottom", "bar_style": "touch", "hints": True, "obs_thumbs": True, "platform": "mac", "layout": "it", "device_host": "becockpit-s3.local",
+DEFAULT_CONFIG = {"link": "auto", "bar": "bottom", "bar_style": "touch", "hints": True, "updates": True, "obs_thumbs": True, "platform": "mac", "layout": "it", "device_host": "becockpit-s3.local",
                   # Secondo computer, senza app: pc_link = "" (nessuno), s3 (chiavetta via Wi-Fi), c3 (Bluetooth).
                   "target": "mac", "pc_link": "", "pc_name": "PC", "pc_host": "becockpit-s3.local", "pc_port": 4210,
                   "pc_platform": "win", "pc_layout": "it",

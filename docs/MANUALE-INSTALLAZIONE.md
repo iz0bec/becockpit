@@ -214,6 +214,8 @@ Lo schema è anche nel [PDF dei materiali](MATERIALI.pdf), con le foto dei pezzi
 Prova un solo tasto prima di saldare gli altri. Le funzioni si scelgono nel configuratore.
 
 ## 8. Aggiornare
+**Dalla versione 1.5 basta un tocco** sulla pulsantiera, con il Raspberry e con Docker: [come funziona](MANUALE-USO.md). Per passare **alla** 1.5 da una versione precedente, o se la pulsantiera scrive che una versione va installata a mano, usa i comandi qui sotto.
+
 **Raspberry:** dalla cartella `becockpit`, `git pull` e poi `cd software && ./install.sh`. Profili, PIN e token restano.
 
 **Docker:** dalla cartella `becockpit`, `git pull` e poi `cd software && docker compose up -d --build`. Profili, PIN e token restano.

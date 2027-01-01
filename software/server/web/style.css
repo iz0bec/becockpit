@@ -270,3 +270,8 @@ body.touch #notice button:not(.stop):not(.new){background:#0a84ff}
 /* Stato sotto il nome del profilo: una riga sola, il nome non si taglia mai */
 #profile .note{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-size:11px;line-height:1.1}
 #profile .label{flex:0 0 auto;line-height:1.2}
+/* Nuova versione: pallino su ☰, tessera nell'elenco, avanzamento a tutto schermo */
+#profile.fresh::before{content:"";position:absolute;top:4px;right:5px;width:9px;height:9px;border-radius:50%;background:#38bdf8;box-shadow:0 0 0 2px #0b0b0d}
+#picker .key.update{background:#075985}
+#updating{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:#0f1117f2;font-size:22px;text-align:center;padding:24px}
+#updating[hidden]{display:none}

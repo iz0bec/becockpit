@@ -23,6 +23,7 @@ from device import Link
 from keymap import MEDIA, parse_shortcut, text_to_chords
 from obs import Obs
 from store import BAR_SLOTS, MODELS, SCREEN_SLOTS, TEMPLATES, Store, model_profile, profile_app, save
+from updates import Updates
 
 WEB = Path(__file__).parent / "web"
 LOCAL = {"127.0.0.1", "::1"}
@@ -139,6 +140,7 @@ class Deck:
         self.tbar = 0.0
         self.via = "rete"
         self.unknown = {}  # programma davanti senza profilo: {"id", "name"}
+        self.updates = Updates(data_dir, self.broadcast)
         self.live = {"logic": {"on": False}, "blender": {"on": False}, "wirecast": {"on": False}}
         self.view_pid, self.page, self.sheet = None, 0, 0
         self.library = json.loads((Path(__file__).parent / "library.json").read_text("utf-8"))
@@ -601,12 +603,12 @@ class Deck:
                 "tbar": self.tbar, "live": self.live, "apps": self.apps, "linked": self.linked(),
                 "in_browser": self.is_web() and self.apps["front"] in BROWSERS,
                 "unknown": self.unknown, "app_names": {**{app: self.store.doc["profiles"][pid]["name"] for pid, app in self.linked().items()}, **{t["app"]: t["name"] for t in TEMPLATES.values() if "app" in t}}, "profile_icons": {pid: icon for pid, p in self.store.doc["profiles"].items() if (icon := profile_icon(pid, p))}, "version": VERSION, "library": self.library,
-                "settings": {k: cfg[k] for k in ("platform", "layout", "link", "bar", "bar_style", "hints", "device_host", "obs_host", "obs_port", "obs_thumbs",
+                "settings": {k: cfg[k] for k in ("platform", "layout", "link", "bar", "bar_style", "hints", "updates", "device_host", "obs_host", "obs_port", "obs_thumbs",
                                                  "pc_link", "pc_name", "pc_host", "pc_platform", "pc_layout")},
                 "entry": {k: self.entry[k] for k in ("code", "ip")} if self.asking_entry() else None,
                 "models": {k: name for k, (name, _) in MODELS.items()},
                 "windows": {pid: self.support(pid) for pid in self.store.doc["profiles"]} if cfg["platform"] == "mac" else {},
-                "can_power": can_power(), "computers": {"target": cfg["target"], "seen": self.seen} if cfg["pc_link"] else None}
+                "can_power": can_power(), "update": self.updates.state(can_update()), "computers": {"target": cfg["target"], "seen": self.seen} if cfg["pc_link"] else None}
 
     async def broadcast(self):
         for ws in list(self.clients):
@@ -999,6 +1001,8 @@ async def put_settings(request):
         cfg["hints"] = body["hints"]
     if body.get("link") in ("auto", "net", "ble"):
         cfg["link"] = body["link"]
+    if isinstance(body.get("updates"), bool):
+        cfg["updates"] = body["updates"]
     if isinstance(body.get("obs_thumbs"), bool):
         cfg["obs_thumbs"] = body["obs_thumbs"]
     if "obs_port" in body:
@@ -1077,6 +1081,11 @@ def can_power():
     return bool(os.environ.get("INVOCATION_ID")) and Path("/run/systemd/system").exists()
 
 
+def can_update():
+    """Sul Raspberry, o in un container avviato da container.py: altrove si vede solo l'avviso."""
+    return can_power() or bool(os.environ.get("BECOCKPIT_CONTAINER")) and os.access(Path(__file__).parent.parent, os.W_OK)
+
+
 async def systemctl(*args):
     """--no-block: il comando resta in coda anche se questo programma viene fermato."""
     run = await asyncio.create_subprocess_exec("sudo", "-n", "/usr/bin/systemctl", "--no-block", *args,
@@ -1093,6 +1102,31 @@ async def power(request):
     print("Richiesto:", action)
     if await systemctl(*POWER[action]) > 0:  # negativo = fermato insieme alla pulsantiera: il riavvio e' partito
         raise ValueError("Il Raspberry non lo permette: esegui di nuovo install.sh")
+    return web.json_response({"ok": True})
+
+
+async def update(request):
+    """Aggiornamenti: "check" cerca adesso, "install" installa la versione mostrata (Raspberry e Docker)."""
+    deck = request.app["deck"]
+    body = await request.json()
+    updates = deck.updates
+    if updates.busy:
+        raise ValueError("Aggiornamento già in corso")
+    if body.get("action") == "check":
+        try:
+            await updates.check()
+        except Exception:
+            raise ValueError("GitHub non risponde: controlla Internet e riprova") from None
+        return web.json_response({"latest": updates.found["version"] if updates.found else ""})
+    if body.get("action") != "install":
+        raise ValueError("comando sconosciuto")
+    if not updates.state(can_update())["can"] or body.get("version") != updates.found["version"]:
+        raise ValueError("Da qui non si può installare")
+    if deck.obs.state.get("streaming") or deck.obs.state.get("recording"):
+        raise ValueError("OBS sta registrando o trasmettendo: aggiorna dopo")
+    print("Richiesto: aggiornamento alla", updates.found["version"])
+    updates.busy = "Preparo l'aggiornamento…"
+    updates.task = asyncio.create_task(updates.install())
     return web.json_response({"ok": True})
 
 
@@ -1151,6 +1185,7 @@ async def background(app):
     tasks = [asyncio.create_task(deck.obs.run()), asyncio.create_task(deck.watch_apps()),
              asyncio.create_task(deck.watch_computers()),
              asyncio.create_task(deck.watch_thumbs()),
+             asyncio.create_task(deck.updates.watch(lambda: deck.store.config["updates"])),
              asyncio.create_task(deck.watch_live("logic", "L")),
              asyncio.create_task(deck.watch_live("blender", "B")),
              asyncio.create_task(deck.watch_live("wirecast", "Y")),
@@ -1174,7 +1209,7 @@ def make_app(data_dir):
                     web.get("/api/icon/{icon:[0-9a-f]{16}}.png", get_icon), web.get("/api/icons", get_icons), web.post("/api/icons", change_icons),
                     web.get("/api/export", export_profiles), web.post("/api/backups", load_backup),
                     web.post("/api/stream", answer_stream), web.post("/api/obs", obs_action),
-                    web.post("/api/page", go_page), web.post("/api/power", power), web.post("/api/newprofile", new_profile), web.get("/api/models", get_models),
+                    web.post("/api/page", go_page), web.post("/api/power", power), web.post("/api/update", update), web.post("/api/newprofile", new_profile), web.get("/api/models", get_models),
                     web.get("/ws", websocket),
                     web.get("/", lambda r: web.FileResponse(WEB / "index.html")),
                     web.static("/static", WEB)])
@@ -1187,4 +1222,7 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, default=8080)
     parser.add_argument("--data", default=str(Path(__file__).parent.parent / "data"))
     args = parser.parse_args()
-    web.run_app(make_app(args.data), port=args.port, shutdown_timeout=2)
+    main = make_app(args.data)
+    web.run_app(main, port=args.port, shutdown_timeout=2)
+    if main["deck"].updates.ready:
+        main["deck"].updates.hand_over(args.port, args.data)

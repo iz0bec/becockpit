@@ -228,3 +228,28 @@ Tieni premuto **☰** per un secondo e scorri fino a **Riavvia o spegni**. Ogni 
 Per riaccenderlo dopo lo spegnimento, stacca e riattacca l'alimentazione. Non togliere la corrente a dispositivo acceso: la microSD può rovinarsi.
 
 I pulsanti compaiono solo con il Raspberry. Se premendoli esce "Il Raspberry non lo permette", esegui di nuovo `install.sh`. Con Docker il server si riavvia dal Mac.
+
+## 14. Aggiornare BeCockpit
+Quando esce una versione nuova, su ☰ compare un **pallino azzurro** e nell'elenco dei profili una tessera azzurra con il numero. Nessuna finestra ti interrompe e **niente si installa da solo**.
+
+| Dove | Come si aggiorna |
+|---|---|
+| **Raspberry** | ☰ > tessera azzurra, poi conferma |
+| **Docker** | allo stesso modo |
+| **App per Mac** | si scarica a mano: **Scarica la versione…** nella finestra o nel menu dell'app |
+| **Add-on per Blender** | si scarica a mano, dalla stessa pagina dell'app |
+
+Aggiorna insieme la pulsantiera e l'app, così vanno d'accordo.
+
+Che cosa succede quando tocchi **Aggiorna**:
+
+1. BeCockpit scarica il file da GitHub e controlla che sia integro.
+2. Lo prova **prima** di installarlo, con la pulsantiera ancora in funzione.
+3. Mette da parte la versione di adesso, i profili e le impostazioni, e avvia quella nuova. La pulsantiera si ferma per pochi secondi, al massimo circa un minuto.
+4. Se la versione nuova non parte, **torna da sola quella di prima**.
+
+Non togliere la corrente mentre aggiorna. Durante una registrazione o una diretta con OBS l'aggiornamento non parte.
+
+Tieni premuto **☰** e scorri fino ad **Aggiornamenti** per vedere la versione installata o premere **Controlla ora**.
+
+**Privacy.** Una volta al giorno BeCockpit chiede a GitHub il numero dell'ultima versione. Non invia nulla di tuo; come ogni sito, GitHub vede il tuo indirizzo Internet. Per spegnere il controllo: Impostazioni > **Avviso di nuove versioni**, e nel menu dell'app **Avvisa delle nuove versioni**.
