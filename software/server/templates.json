@@ -964,66 +964,16 @@
   "name": "Wirecast", "app": "net.telestream.wirecast",
   "color": "#5b1111",
   "keys": [
-   {
-    "name": "Vai (Go)",
-    "icon": "svg:avanti",
-    "mac": "ctrl+alt+shift+g",
-    "win": "ctrl+alt+shift+g"
-   },
-   {
-    "name": "Registra",
-    "icon": "svg:rec",
-    "mac": "ctrl+alt+shift+r",
-    "win": "ctrl+alt+shift+r"
-   },
-   {
-    "name": "Diretta",
-    "icon": "svg:globo",
-    "mac": "ctrl+alt+shift+l",
-    "win": "ctrl+alt+shift+l"
-   },
-   {
-    "name": "Shot 1",
-    "icon": "svg:video",
-    "mac": "ctrl+alt+shift+1",
-    "win": "ctrl+alt+shift+1"
-   },
-   {
-    "name": "Shot 2",
-    "icon": "svg:video",
-    "mac": "ctrl+alt+shift+2",
-    "win": "ctrl+alt+shift+2"
-   },
-   {
-    "name": "Shot 3",
-    "icon": "svg:video",
-    "mac": "ctrl+alt+shift+3",
-    "win": "ctrl+alt+shift+3"
-   },
-   {
-    "name": "Shot 4",
-    "icon": "svg:video",
-    "mac": "ctrl+alt+shift+4",
-    "win": "ctrl+alt+shift+4"
-   },
-   {
-    "name": "Shot 5",
-    "icon": "svg:video",
-    "mac": "ctrl+alt+shift+5",
-    "win": "ctrl+alt+shift+5"
-   },
-   {
-    "name": "Shot 6",
-    "icon": "svg:video",
-    "mac": "ctrl+alt+shift+6",
-    "win": "ctrl+alt+shift+6"
-   },
-   {
-    "name": "Muto audio",
-    "icon": "svg:muto",
-    "mac": "ctrl+alt+shift+m",
-    "win": "ctrl+alt+shift+m"
-   }
+   {"name": "Vai (Go)", "icon": "svg:avanti", "type": "wirecast", "mac": "go", "win": "ctrl+alt+shift+g", "win_type": "shortcut"},
+   {"name": "Registra", "icon": "svg:rec", "type": "wirecast", "mac": "rec 1", "win": "ctrl+alt+shift+r", "win_type": "shortcut"},
+   {"name": "Diretta", "icon": "svg:globo", "type": "wirecast", "mac": "live 1", "win": "ctrl+alt+shift+l", "win_type": "shortcut"},
+   {"name": "Shot 1", "icon": "svg:video", "type": "wirecast", "mac": "shot 1", "win": "ctrl+alt+shift+1", "win_type": "shortcut"},
+   {"name": "Shot 2", "icon": "svg:video", "type": "wirecast", "mac": "shot 2", "win": "ctrl+alt+shift+2", "win_type": "shortcut"},
+   {"name": "Shot 3", "icon": "svg:video", "type": "wirecast", "mac": "shot 3", "win": "ctrl+alt+shift+3", "win_type": "shortcut"},
+   {"name": "Shot 4", "icon": "svg:video", "type": "wirecast", "mac": "shot 4", "win": "ctrl+alt+shift+4", "win_type": "shortcut"},
+   {"name": "Shot 5", "icon": "svg:video", "type": "wirecast", "mac": "shot 5", "win": "ctrl+alt+shift+5", "win_type": "shortcut"},
+   {"name": "Shot 6", "icon": "svg:video", "type": "wirecast", "mac": "shot 6", "win": "ctrl+alt+shift+6", "win_type": "shortcut"},
+   {"name": "Muto audio", "icon": "svg:muto", "type": "wirecast", "mac": "mute", "win": "ctrl+alt+shift+m", "win_type": "shortcut"}
   ]
  },
  "obs": {

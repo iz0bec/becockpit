@@ -10,6 +10,9 @@
 #include <USBHIDConsumerControl.h>
 #include <mbedtls/md.h>
 #include "secrets.h"
+#ifndef DEVICE_NAME  // nome in rete: in secrets.h, per distinguere piu' chiavette
+#define DEVICE_NAME "becockpit-s3"
+#endif
 
 // Chiavetta LilyGO T-Dongle-S3: togliere le due barre qui sotto (../compila.sh dongle lo fa da solo).
 // #define T_DONGLE_S3
@@ -143,7 +146,7 @@ void setup() {
     showState();
     delay(250);
   }
-  MDNS.begin("becockpit-s3");
+  MDNS.begin(DEVICE_NAME);
   server.begin();
 }
 

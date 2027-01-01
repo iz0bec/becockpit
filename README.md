@@ -29,9 +29,9 @@ BeCockpit è un **software**. Scegli tu dove farlo vivere:
 | Che cosa costruisci | niente | il case, da stampare e montare |
 | Tasti fisici e manopola | no | **sì** (previsti, non ancora provati dal vero) |
 | Si accende da sola | Docker deve essere avviato e il tablet sbloccato | **sì**, parte a tutto schermo |
-| Con il Mac spento | non funziona | resta accesa, e può comandare un secondo computer |
+| Con il Mac spento | non funziona | resta accesa, e può comandare altri computer |
 | Collegamento | rete di casa | rete di casa, Bluetooth di riserva (sperimentale) |
-| Secondo computer senza app | chiavetta ESP32-S3 | ESP32-S3 oppure ESP32-C3 |
+| Altri computer, senza app | chiavetta ESP32-S3 | ESP32-S3 oppure ESP32-C3 |
 | Autorizzare un altro dispositivo | con il PIN | sul display, oppure con il PIN |
 | Batteria | quella del tablet | con la scheda X1201 (non ancora provata) |
 
@@ -51,11 +51,14 @@ Mostra i comandi del programma che usi: tasti, ma anche slider, rotelle e gesti.
 > Il case è stato stampato e collaudato dall'autore. Restano da montare e provare tasti, manopola e scheda batterie X1201.
 
 ## Che cosa fa
+- **I profili li fai tu.** Da zero, da un modello o copiandone uno: nome, tasti, icone, pagine. Quelli pronti sono solo un punto di partenza. [Come si fa](docs/MANUALE-USO.md#3-creare-e-modificare-i-profili).
+- **Una finestra sul Mac che non ruba il posto.** Cliccala sul secondo monitor: il programma che usi resta davanti e riceve i tasti.
+- **Più computer, una pulsantiera.** Fino a 8, ognuno con il suo nome: si cambia con un tocco. Sui Mac con l'app, sui PC con una chiavetta ESP32.
 - **Conosce il programma che hai davanti.** Ti propone "Passa a Logic", ma decidi tu: non cambia mai profilo da solo.
 - **Non solo tasti.** Gesti sul pad per Blender, mixer e rotelle per Logic Pro, scene e audio per OBS.
 - **Macro e icone tue.** Più azioni con un tocco, e le tue immagini PNG sui tasti. Ogni tessera ricorda la sua scorciatoia.
 - **193 icone originali in 9 set**, più i loghi di 16 programmi, per profili, pagine e tasti.
-- **Evita i tasti nel posto sbagliato.** Se il programma del profilo non è in primo piano, chiede prima di inviare.
+- **Evita i tasti nel posto sbagliato.** Se il programma del profilo non è in primo piano, chiede prima di inviare, oppure ci passa da sola, se lo scegli tu.
 - **Profili già pronti** per ufficio (Word, Excel, PowerPoint, Pages, Numbers, Keynote), CAD, grafica, video, musica, 3D, browser, riunioni e dirette. Per un programma nuovo scegli il tipo e ne crea uno, con le scorciatoie comuni già dentro.
 - **Passa anche al programma.** Tieni premuto un profilo e il suo programma viene davanti sul Mac, o si apre se è chiuso.
 - **Si prepara anche da spenta.** I profili si modificano nell'app per Mac e si inviano quando vuoi.

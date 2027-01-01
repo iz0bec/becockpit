@@ -94,6 +94,7 @@ class Radio:
         self.get_config = get_config
         self.thread = ThreadPoolExecutor(1)  # il collegamento blocca
         self.sock = self.task = self.streams = None
+        self.address = ""  # Mac a cui si e' collegati
 
     def _link(self):
         address = self.get_config().get("bt_address")
@@ -101,6 +102,7 @@ class Radio:
             raise ConnectionError("indirizzo del Mac non ancora noto: serve la rete una volta")
         if not bonded(address):
             raise ConnectionError("Raspberry e Mac non sono abbinati: nessun tentativo")
+        self.address = address
         channel = find_channel(address)
         sock = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM)
         try:

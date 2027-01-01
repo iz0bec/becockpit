@@ -18,6 +18,7 @@ from pathlib import Path
 
 from aiohttp import WSMsgType, web
 
+import computers
 import gpio
 import sistema
 import terminal
@@ -28,7 +29,7 @@ try:
     import shell
 except ImportError:  # Windows: niente terminali Unix
     shell = None
-from store import BAR_SLOTS, MODELS, SCREEN_SLOTS, TEMPLATES, Store, model_profile, profile_app, ready_for, ready_profiles, save
+from store import BAR_SLOTS, MODELS, SCREEN_SLOTS, TEMPLATES, WIRECAST_KEYS, Store, model_profile, profile_app, ready_for, ready_profiles, save
 from updates import Updates
 
 WEB = Path(__file__).parent / "web"
@@ -120,6 +121,10 @@ def check_dest(pid, key, source, dest, generic=False):
         return any([check_dest(pid, step, source, dest) for step in key["steps"]])
     if kind == "app":
         raise ValueError("I programmi si aprono solo sul Mac")
+    if kind == "wirecast":
+        if value not in WIRECAST_KEYS:
+            raise ValueError("Questo tasto esiste solo su Mac")
+        return False
     if kind not in ("shortcut", "text"):
         return False  # volume, OBS, cambio di profilo: valgono ovunque
     if source != dest and not generic and TEMPLATES.get(pid, {}).get("pc") is False:
@@ -174,6 +179,7 @@ class Deck:
         self.macro_stop = None  # Event: la macro in corso deve fermarsi
         self.confirm = ""       # "StartStream" o "StopStream" in attesa di un Si'
         self.ask = False        # mostra "Aprire il programma?"
+        self.waiting = None     # tasto premuto quando e' comparsa la domanda: (ora, posto, schermata vista)
         self.apps = {"status": "none", "front": "", "running": []}
         self.seen, self.last_seen = {}, time.monotonic()  # computer che rispondono
         self.no_apps = None     # collegamento con la S3, che non conosce i programmi
@@ -218,13 +224,17 @@ class Deck:
             return "part" if set(found) != {"no"} else "no"
         return "maybe" if "maybe" in found or not found else "yes"
 
+    def current(self):
+        return computers.current(self.store.config)
+
     async def use(self, target, error=""):
-        """Sceglie il computer da comandare."""
-        if target not in ("mac", "pc") or (target == "pc" and not self.store.config["pc_link"]):
-            raise ValueError("computer sconosciuto")
-        self.store.config["target"] = target
+        """Sceglie il computer da comandare, per identificativo."""
+        self.stop_macro()
+        computers.choose(self.store.config, target)
         self.store.save_config()
-        if target == "pc" and self.store.config["pc_link"] == "c3" and self.device.c3:  # chi sceglie il PC vuole la tastiera accesa
+        self.device.chosen()
+        self.live = {name: {"on": False} for name in self.live}  # Logic, Blender e Wirecast erano dell'altro
+        if self.store.config["target"] == "pc" and self.store.config["pc_link"] == "c3" and self.device.c3:  # chi sceglie il PC vuole la tastiera accesa
             try:
                 await self.device.c3.ask("ON")
             except ConnectionError:  # C3 staccato: lo dice gia' il controllo dei computer
@@ -237,21 +247,20 @@ class Deck:
         self.error = ""
 
     async def check_computers(self):
-        """Chi c'e'? Se quello in uso manca da GONE secondi e l'altro risponde, passa all'altro."""
-        cfg = self.store.config
-        if not cfg["pc_link"]:
+        """Chi c'e'? Se quello in uso manca da GONE secondi, passa al primo dell'elenco che risponde."""
+        names = {c["id"]: c["name"] for c in computers.listed(self.store.config)}
+        if len(names) < 2:
             self.seen = {}
             return
-        before, target = self.seen, cfg["target"]
-        mac, pc = await asyncio.gather(self.device.present("mac"), self.device.present("pc"))
-        self.seen = {"mac": mac, "pc": pc}
-        if target != self.store.config["target"]:  # cambiato a mano nel frattempo
+        before, target = self.seen, self.current()
+        found = await asyncio.gather(*(self.device.present(cid) for cid in names))
+        self.seen = dict(zip(names, found))
+        if target != self.current() or target not in names:  # cambiato a mano nel frattempo
             return
         if self.seen[target]:
             self.last_seen = time.monotonic()
-        other = "pc" if target == "mac" else "mac"
-        if self.seen[other] and time.monotonic() - self.last_seen > GONE:
-            names = {"mac": "Mac" if cfg["platform"] == "mac" else "PC 1", "pc": cfg["pc_name"]}
+        other = next((cid for cid, here in self.seen.items() if here and cid != target), None)
+        if other and time.monotonic() - self.last_seen > GONE:
             await self.use(other, f"{names[target]} non risponde: ora comandi {names[other]}")
         elif self.seen != before:
             await self.broadcast()
@@ -359,7 +368,7 @@ class Deck:
             raise ValueError("testo troppo lungo (massimo 300 caratteri)")
         chords = text_to_chords(text, cfg["layout" if cfg["target"] == "mac" else "pc_layout"])  # prima si controlla tutto
         for chord in chords:
-            if cfg["target"] != target:
+            if self.current() != target:
                 raise ConnectionError("Il computer è cambiato: scrittura interrotta")
             await self.device.chord(chord)
 
@@ -459,15 +468,20 @@ class Deck:
 
     async def watch_live(self, name, letter):
         """Stato di Logic o Blender, dieci volte al secondo e solo con un suo pannello sul display."""
-        rev, prefix = -1, "OK " + name.upper()
+        rev, prefix, asked = -1, "OK " + name.upper(), ""
         while True:
             await asyncio.sleep(0.3 if self.via == "bluetooth" else 0.1)  # via radio si chiede meno spesso
             try:
                 panel = str(self.view()[0][self.page].get("mixer") or "")
-                if not (self.clients and panel.startswith(name)):
+                # Con Wirecast lo stato serve anche nelle altre pagine: nomi e luci sui tasti.
+                if not (self.clients and (panel.startswith(name) or name == "wirecast" and self.on_mac() and self.is_app(self.store.doc["active"], name))):
                     rev = -1
                     continue
+                if asked != self.current():  # computer diverso: si chiede tutto da capo
+                    asked, rev = self.current(), -1
                 reply = await self.device.send(f"{letter} {rev}", query=True)
+                if asked != self.current():
+                    continue
                 if not reply.startswith(prefix):
                     raise ConnectionError("l'app per Mac va aggiornata")
                 text = reply.removeprefix(prefix).strip()
@@ -525,6 +539,7 @@ class Deck:
 
     async def refresh_apps(self):
         """Chiede al Mac quale programma e' in primo piano. Vero se qualcosa e' cambiato."""
+        computer = self.current()
         before, asked, unknown = (self.apps, self.ask, self.unknown, self.via), sorted({*self.linked().values(), *(BROWSERS if self.is_web() else [])}), {}
         apps = {"status": "none", "front": "", "running": []}
         if asked:
@@ -543,6 +558,9 @@ class Deck:
                         unknown = await self.ask_front()
             except ConnectionError:
                 apps["status"] = "offline" if self.no_apps is None else "none"
+        if computer != self.current():  # la risposta e' del computer di prima
+            self.no_apps = None
+            return False
         self.apps, self.unknown = apps, unknown
         if not self.in_background():
             self.ask = False
@@ -584,9 +602,25 @@ class Deck:
                 print("Programma attivo:", exc)
             await asyncio.sleep(5 if self.apps["status"] == "offline" else 1)
 
-    async def answer(self, yes):
-        """Risposta a "Aprire il programma?"."""
+    async def bring(self, app):
+        """Porta davanti un programma gia' aperto e controlla che ci sia arrivato: altrimenti il tasto non parte."""
+        await self.device.send("O " + app)
+        for _ in range(20):  # fino a 3 secondi
+            await asyncio.sleep(0.15)
+            if await self.front() == app:
+                await asyncio.sleep(0.1)  # il tempo di riprendere la tastiera
+                return
+        raise ConnectionError("Il programma non è passato davanti: il tasto non è partito")
+
+    async def answer(self, yes, always=False):
+        """Risposta a "Aprire il programma?". Con "sempre" da qui in poi passa da solo, e parte il tasto appena premuto."""
+        waiting, self.waiting = self.ask and self.waiting, None
         self.ask, self.error = False, ""
+        if yes and always:
+            self.store.config["away"] = "switch"
+            self.store.save_config()
+            if waiting and time.monotonic() - waiting[0] < 60:
+                return await self.trigger(*waiting[1:])
         app = self.linked().get(self.store.doc["active"])
         if yes and app:
             try:
@@ -626,12 +660,13 @@ class Deck:
                 "tbar": self.tbar, "live": self.live, "apps": self.apps, "linked": self.linked(),
                 "in_browser": self.is_web() and self.apps["front"] in BROWSERS,
                 "unknown": {**self.unknown, **({"ready": True} if ready_for(self.unknown.get("id")) else {})}, "app_names": {**{app: self.store.doc["profiles"][pid]["name"] for pid, app in self.linked().items()}, **{t["app"]: t["name"] for t in TEMPLATES.values() if "app" in t}}, "profile_icons": {pid: icon for pid, p in self.store.doc["profiles"].items() if (icon := profile_icon(pid, p))}, "version": VERSION, "library": self.library,
-                "settings": {k: cfg[k] for k in ("platform", "layout", "link", "bar", "bar_style", "hints", "updates", "terminal", "device_host", "obs_host", "obs_port", "obs_thumbs",
-                                                 "pc_link", "pc_name", "pc_host", "pc_platform", "pc_layout")},
+                "settings": {k: cfg[k] for k in ("platform", "layout", "link", "bar", "bar_style", "away", "hints", "updates", "terminal", "device_host", "obs_host", "obs_port", "obs_thumbs",
+                                                 "pc_link", "pc_name", "pc_host", "pc_platform", "pc_layout")} | {"computers": [{k: v for k, v in c.items() if k != "bt_address"} for c in computers.listed(cfg)]},
                 "entry": {k: self.entry[k] for k in ("code", "ip")} if self.asking_entry() else None,
                 "models": {k: name for k, (name, _) in MODELS.items()}, "ready": {f"pronto-{pid}": t["name"] for pid, t in TEMPLATES.items() if not t.get("default", True)},
                 "windows": {pid: self.support(pid) for pid in self.store.doc["profiles"]} if cfg["platform"] == "mac" else {},
-                "can_power": can_power(), "system": sistema.read() if can_power() else None, "bash": can_bash(self.store), "update": self.updates.state(can_update()), "computers": {"target": cfg["target"], "seen": self.seen} if cfg["pc_link"] else None}
+                "can_power": can_power(), "system": sistema.read() if can_power() else None, "bash": can_bash(self.store), "update": self.updates.state(can_update()), "computer": {"id": self.current(), "name": computers.find(cfg, self.current())["name"]}, "computers": {"target": cfg["target"], "current": self.current(), "seen": self.seen,
+                              "list": [{k: c[k] for k in ("id", "name", "kind", "platform")} for c in computers.listed(cfg)]} if len(computers.listed(cfg)) > 1 else None}
 
     async def broadcast(self):
         for ws in list(self.clients):
@@ -646,7 +681,11 @@ class Deck:
         like = [base.get(s, {}) for s in (BAR_SLOTS if slot in BAR_SLOTS else [slot])]  # sulla barra il posto cambia
         return not slot.isdigit() and any(all(b.get(f) == key.get(f) for f in ("type", "value", "steps")) for b in like)
 
-    async def trigger(self, slot, at=None):
+    def from_mac(self, client):
+        """Il tocco arriva dal Mac che si comanda? Allora davanti c'e' il browser solo perche' ci si e' cliccato."""
+        return bool(client) and client == self.device.peer
+
+    async def trigger(self, slot, at=None, client=""):
         """at = [profilo, pagina, schermata] visti da chi preme: se intanto sono cambiati il tocco non vale."""
         if self.stop_macro():  # mentre una macro lavora, qualsiasi tasto la ferma
             return
@@ -671,18 +710,32 @@ class Deck:
         if self.error:  # tasto spento: nessun invio, nemmeno i primi passi di una macro
             await self.broadcast()
             return
-        if kind in ("shortcut", "text", "macro") and not self.generic(slot, key) and doc["active"] in self.linked():
+        app, switch, computer = self.linked().get(doc["active"]), self.store.config["away"] == "switch", self.current()
+        # Copia, Incolla...: valgono nel programma davanti, tranne quando davanti c'e' il browser da cui si preme.
+        if kind in ("shortcut", "text", "macro") and app and (not self.generic(slot, key) or switch and self.from_mac(client)):
             await self.refresh_apps()
             if self.in_background():  # la scorciatoia finirebbe nel programma sbagliato
-                self.ask = True
-                await self.broadcast()
-                return
+                generic = self.generic(slot, key)
+                if switch and app in self.apps["running"] and not (generic and await self.front() not in BROWSERS):
+                    try:
+                        await self.bring(app)
+                    except ConnectionError as exc:
+                        self.error = str(exc)
+                        return await self.broadcast()
+                    if self.store.doc["active"] != doc["active"]:
+                        return  # nell'attesa e' cambiato tutto
+                elif not generic:
+                    self.ask, self.waiting = True, (time.monotonic(), slot, at)
+                    await self.broadcast()
+                    return
         if kind in ("shortcut", "text", "macro") and not self.generic(slot, key) and self.is_web():
             await self.refresh_apps()
             if self.apps["status"] == "ok" and self.apps["front"] not in BROWSERS:
                 self.error = "Porta davanti il browser con la riunione"
                 await self.broadcast()
                 return
+        if computer != self.current():  # cambiato durante i controlli: il tasto era per l'altro
+            return
         try:
             if kind == "macro" and self.macro:
                 pass  # due tocchi insieme: ne parte una sola
@@ -719,7 +772,7 @@ class Deck:
 
     async def play_macro(self, steps, stop):
         """Un passo alla volta. Prima di ogni tasto controlla che davanti ci sia ancora il programma giusto."""
-        number, pid, target = 0, self.store.doc["active"], self.store.config["target"]
+        number, pid, target = 0, self.store.doc["active"], self.current()
         try:
             expected = await self.front()
             for number, step in enumerate(steps, 1):
@@ -728,7 +781,7 @@ class Deck:
                 await self.broadcast()
                 if number > 1:
                     await self.pause(stop, MACRO_GAP)
-                if self.store.config["target"] != target:
+                if self.current() != target:
                     raise ConnectionError("è cambiato il computer")
                 if kind == "wait":
                     await self.pause(stop, int(value) / 1000)
@@ -744,7 +797,7 @@ class Deck:
                     else:
                         raise ConnectionError("il programma non si è aperto")
                 elif kind in ("shortcut", "text"):
-                    layout = self.store.config["layout" if target == "mac" else "pc_layout"]
+                    layout = self.store.config["layout" if self.store.config["target"] == "mac" else "pc_layout"]
                     chords = [parse_shortcut(self.shortcut(pid, value), layout)] if kind == "shortcut" else text_to_chords(value, layout)
                     for i, chord in enumerate(chords):
                         if stop.is_set():
@@ -764,6 +817,25 @@ class Deck:
             await self.broadcast()
             self.error = ""
 
+    async def wirecast_shot(self, number):
+        """Inquadratura numero N del livello che ne ha di piu', lo stesso con cui si apre la Regia."""
+        state = {}
+        for turn in range(8):  # la prima domanda fa rileggere Wirecast all'app, se nessuno lo stava guardando
+            reply = await self.device.send("Y -1", query=True)
+            state = json.loads(reply.removeprefix("OK WIRECAST").strip() or "{}") if reply.startswith("OK WIRECAST") else {}
+            if state.get("s", {}).get("layers") and (turn > 1 or self.live["wirecast"].get("rev") == state.get("rev")):
+                break
+            await asyncio.sleep(0.3)
+        if not state.get("on"):
+            raise ConnectionError("Wirecast non è aperto")
+        layers = state.get("s", {}).get("layers") or []
+        if not layers:
+            raise ConnectionError(state.get("s", {}).get("err") or "Wirecast non ha documenti aperti")
+        best = max(range(len(layers)), key=lambda i: len(layers[i]["shots"]))  # a parita' il primo
+        if number > len(layers[best]["shots"]):
+            raise ValueError(f"In Wirecast non c'è l'inquadratura {number}")
+        return f"shot {best + 1} {layers[best]['shots'][number - 1][0]}"
+
     async def perform(self, kind, value, layout):
         """Esegue un'azione semplice: la usano i tasti e i passi delle macro."""
         doc, pages = self.store.doc, self.view()[0]
@@ -776,6 +848,13 @@ class Deck:
             await self.device.media(MEDIA[value])
         elif kind == "profile":
             self.store.set_profiles({**doc, "active": value})
+        elif kind == "wirecast" and not self.on_mac():
+            await self.device.chord(parse_shortcut(WIRECAST_KEYS[value], layout))
+        elif kind == "wirecast":
+            if value.startswith("live"):  # la diretta chiede sempre conferma
+                self.confirm = "wirecast " + value
+            else:
+                await self.device.send("Z " + (await self.wirecast_shot(int(value[5:])) if value.startswith("shot") else value))
         elif kind == "obs":
             action, _, target = value.partition(":")
             if action == "scene":
@@ -977,7 +1056,7 @@ async def get_state(request):
 async def press(request):
     deck = request.app["deck"]
     body = await request.json()
-    await deck.trigger(str(body["slot"]), body.get("at"))
+    await deck.trigger(str(body["slot"]), body.get("at"), request["client"])
     return web.json_response({"error": deck.error})
 
 
@@ -1030,6 +1109,8 @@ async def put_settings(request):
     deck = request.app["deck"]
     body = await request.json()
     cfg = dict(deck.store.config)
+    if cfg.get("computers") or "computers" in body:  # con l'elenco i campi di un computer solo non valgono piu'
+        body = {k: v for k, v in body.items() if k not in ("device_host", "layout") and not k.startswith("pc_")}
     if body.get("platform") in ("mac", "win"):
         cfg["platform"] = body["platform"]
     if body.get("layout") in ("it", "us"):
@@ -1044,6 +1125,9 @@ async def put_settings(request):
         cfg["pc_name"] = str(body["pc_name"]).strip()[:8] or "PC"
     if not cfg["pc_link"]:
         cfg["target"] = "mac"
+    if "computers" in body:
+        used, cfg["computers"] = computers.current(cfg), computers.clean(body["computers"], cfg)
+        computers.choose(cfg, used if computers.find(cfg, used) else cfg["computers"][0]["id"])
     for name in ("device_host", "obs_host", "pc_host"):
         if name in body:
             cfg[name] = str(body[name]).strip()[:100]
@@ -1051,6 +1135,8 @@ async def put_settings(request):
         cfg["bar"] = body["bar"]
     if body.get("bar_style") in ("touch", "dock"):
         cfg["bar_style"] = body["bar_style"]
+    if body.get("away") in ("ask", "switch"):
+        cfg["away"] = body["away"]
     if isinstance(body.get("hints"), bool):
         cfg["hints"] = body["hints"]
     if body.get("link") in ("auto", "net", "ble"):
@@ -1068,6 +1154,8 @@ async def put_settings(request):
     deck.store.config = cfg
     deck.store.save_config()
     deck.device.close()
+    deck.device.chosen()
+    deck.seen, deck.last_seen, deck.no_apps = {}, time.monotonic(), None
     await deck.obs.restart()
     await deck.broadcast()
     return web.json_response({"ok": True})
@@ -1112,7 +1200,8 @@ async def c3_action(request):
 
 async def answer_app(request):
     deck = request.app["deck"]
-    await deck.answer((await request.json()).get("open") is True)
+    body = await request.json()
+    await deck.answer(body.get("open") is True, body.get("always") is True)
     return web.json_response({"error": deck.error})
 
 

@@ -37,7 +37,7 @@ Quando comandi il PC, i tasti che non funzionano sono **spenti**, con la scritta
 
 ![Spotify mentre si comanda un PC: i tasti che non funzionano sono spenti](img/pc-tasti-spenti.png)
 
-In ☰ le etichette compaiono solo se hai impostato un secondo computer. Le calcola il programma dai tasti, quindi si aggiornano quando salvi un profilo. "Mac e PC" dice che le scorciatoie ci sono, non che siano già state provate su Windows.
+In ☰ le etichette compaiono solo se hai impostato più di un computer. Le calcola il programma dai tasti, quindi si aggiornano quando salvi un profilo. "Mac e PC" dice che le scorciatoie ci sono, non che siano già state provate su Windows.
 
 | Profilo | Su Windows |
 |---|---|
@@ -83,12 +83,14 @@ Il C3 non può fare da tastiera USB: se vuoi la chiavetta, serve la S3.
 La chiavetta LilyGO T-Dongle-S3 usa lo stesso programma e mostra lo stato su un piccolo schermo. Si carica con `compila.sh dongle PORTA`. **Mai provata.**
 
 ## Collegarla alla pulsantiera
-Nel configuratore apri le impostazioni e cerca **Secondo computer, senza app**:
+Nel configuratore apri le impostazioni, cerca **Computer da comandare** e tocca **➕ Aggiungi un computer**:
 
-1. Come si collega: **Chiavetta S3 (Wi-Fi)**.
+1. Scrivi il nome. Come si collega: **Con chiavetta S3 (Wi-Fi)**.
 2. Sistema: **Windows**. Tastiera: la stessa impostata sul PC.
 3. Indirizzo: `becockpit-s3.local`. Se il server è in Docker, o se non risponde, scrivi l'indirizzo IP della scheda: lo trovi nel router.
-4. Salva. Accanto a ☰ compare il pulsante per scegliere quale computer comandare.
+4. Salva. Accanto a ☰ compare il pulsante per [scegliere quale computer comandare](MANUALE-USO.md#12-più-computer).
+
+**Più PC?** Serve una scheda per ognuno, con un nome diverso. Prima di caricare il programma scrivi in `secrets.h`, per esempio, `#define DEVICE_NAME "becockpit-ufficio"`: l'indirizzo diventa `becockpit-ufficio.local`. **Mai provato con più schede vere.**
 
 Prova prima su un documento vuoto.
 
@@ -99,7 +101,7 @@ Serve il Raspberry.
 
 1. Carica il programma con `software/firmware/compila.sh c3 PORTA`. Qui `secrets.h` non serve.
 2. Attacca la scheda a una USB del Raspberry.
-3. Nelle impostazioni scegli **Tastiera Bluetooth C3** e salva.
+3. In **Computer da comandare** aggiungi un computer, scegli **Con tastiera Bluetooth C3** e salva. Il C3 ne comanda uno solo.
 4. Abbinala al computer dal configuratore, nella parte "Tastiera Bluetooth C3".
 
 ## Se qualcosa non va

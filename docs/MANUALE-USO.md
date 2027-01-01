@@ -11,9 +11,9 @@ Le immagini sono schermate vere dell'interfaccia, riprese con un Mac simulato.
 
 - Le **tessere** sono i comandi del programma. Sotto il nome c'è la scorciatoia da tastiera, come promemoria.
 - **☰ con un tocco**: elenco dei profili.
-- **☰ premuto per un secondo**: configuratore e impostazioni.
+- **☰ premuto per un secondo**: configuratore e impostazioni. Si aprono anche da ☰ > **Crea o modifica**.
 - **"Passa a …"**: appare quando sul Mac apri un programma che ha un profilo. Il profilo non cambia mai da solo.
-- **☰ arancione**: il programma di questo profilo non è davanti. Se tocchi un tasto, prima ti chiede se aprirlo.
+- **☰ arancione**: il programma di questo profilo non è davanti. Se tocchi un tasto, prima ti chiede che cosa fare ([capitolo 8](#8-usarla-da-telefono-tablet-o-computer)).
 - **"＋ Profilo per …"**: crea un profilo di base per un programma che non ne ha uno.
 
 ## 2. Touch bar
@@ -48,23 +48,64 @@ Da sinistra:
 
 **Cambiarli.** Nel configuratore sono i posti da "Barra 1" a "Barra 16", diversi per ogni profilo.
 
-## 3. Cambiare un tasto
-1. Tieni premuto ☰ per un secondo, oppure apri **Profili…** nell'app per Mac.
-2. Scegli il profilo e la pagina, poi tocca il posto da cambiare.
-3. Scegli un comando dalla libreria, oppure compila nome, icona, colore e azione.
-4. **Salva.**
+## 3. Creare e modificare i profili
+**I profili sono tuoi.** Quelli pronti sono solo un punto di partenza: puoi cambiarli, copiarli, cancellarli o farne uno da zero, anche con due soli tasti. Un profilo può servire a un programma, ma anche a un lavoro: "Fatture", "Podcast", "Casa".
 
-| Azione | Che cosa fa |
+**Si apre così:** tocca **☰** e poi **Crea o modifica**. Va bene anche tenere premuto ☰ per un secondo, o **Profili…** nell'app per Mac. Da iPad, browser o app si scrive più comodamente che dal display.
+
+![La pagina per creare e modificare i profili](img/manuale-profili.png)
+
+| | |
 |---|---|
-| Scorciatoia | preme una combinazione, per esempio `cmd+shift+t` |
-| Testo | scrive un testo dove si trova il cursore |
-| App | apre un programma (solo con l'app per Mac) |
-| Tasto multimediale | volume, musica, luminosità |
-| OBS | scene, audio, registrazione, diretta |
-| Profilo | apre un altro profilo |
-| **Macro** | più azioni, una dopo l'altra |
+| **1** | il profilo che stai modificando |
+| **2** | **Nuovo profilo**: da zero, da un modello o da uno pronto |
+| **3** | **Duplica**: una copia da cambiare, l'originale resta com'è |
+| **4** | il nome, come appare in ☰ |
+| **5** | il programma collegato, se c'è |
+| **6** | il nome della pagina; a destra **➕ Pagina** ne aggiunge una |
+| **7** | i posti: toccane uno per riempirlo |
+| **8** | che cosa fa il tasto scelto |
+| **9** | **Salva**: prima di premerlo non cambia niente |
 
-Una scorciatoia si può anche registrare: tocca il campo e premi i tasti sulla tastiera.
+### Un profilo da zero, passo per passo
+1. **➕ Nuovo profilo > Vuoto, da zero.**
+2. Scrivi il nome.
+3. Se serve a un programma, sceglilo in **Programma collegato**. Così la pulsantiera ti propone "Passa a …" quando lo apri, e non manda i tasti al programma sbagliato. Se vale ovunque, lascia **Nessun programma**.
+4. Tocca il posto **1**.
+5. Scegli un comando in **Dalla libreria**: nome, icona e scorciatoia si compilano da soli. Oppure scrivi tu l'**Etichetta** e la scorciatoia.
+6. Ripeti con gli altri posti. Quelli vuoti restano vuoti.
+7. **💾 Salva**, poi provalo su un documento di prova.
+
+**Se il programma non è nell'elenco**, aprilo sul Mac e tocca **＋ Profilo per …** nella barra: il profilo nasce già collegato. Poi lo cambi come vuoi. Nella finestra Cockpit dell'app lo trovi anche in Programma collegato, con scritto "davanti adesso".
+
+### Partire da uno che c'è già
+- **Cambiarlo:** sceglilo in alto e modifica. Anche quelli pronti.
+- **Copiarlo:** **⧉ Duplica**, poi cambia nome e tasti. Comodo per avere "Word" e "Word tesi".
+- **Da un modello:** in **➕ Nuovo profilo** ci sono i tipi di programma, per esempio Presentazioni o CAD 3D, con i comandi comuni già messi.
+
+### Che cosa può fare un tasto
+| Tipo di azione | Che cosa fa |
+|---|---|
+| Scorciatoia | preme una combinazione, per esempio `cmd+shift+t`. Con una tastiera vera tocca **Registra** e premila |
+| Scrivi testo | scrive un testo dove si trova il cursore |
+| Multimedia | volume, musica, luminosità |
+| OBS, Wirecast | scene, inquadrature, registrazione, diretta |
+| Cambia profilo | apre un altro profilo |
+| **Macro** | più azioni, una dopo l'altra. Può anche aprire un programma |
+
+Di ogni tasto scegli anche icona e colore. **Svuota tasto** libera il posto.
+
+### Pagine, tasti fisici e touch bar
+- Ogni profilo ha fino a **6 pagine** da 15 tasti, con nome e icona.
+- Sotto le tessere ci sono i **tasti fisici** con la manopola e i **tasti rapidi** della touch bar. Nelle pagine dopo la prima, un posto vuoto si comporta come nella prima.
+
+### Cancellare, tornare indietro, condividere
+- **🗑 Elimina** toglie il profilo, **🗑 Pagina** la pagina. Un profilo pronto cancellato non torna con gli aggiornamenti.
+- Hai sbagliato e non hai salvato? **✕ Chiudi**, e non cambia niente.
+- Hai già salvato? In fondo, **Copie di sicurezza > Ripristina**: c'è una copia di prima di ogni modifica.
+- **Scarica questo profilo** crea un file da dare ad altri o da portare su un'altra pulsantiera, dove si apre con **Carica un file**.
+
+Si possono avere fino a 100 profili.
 
 ## 4. Macro
 Una macro esegue fino a 30 passi con un solo tocco: scorciatoie, testi, apertura di programmi, comandi multimediali e OBS, pause.
@@ -131,6 +172,29 @@ Con il Raspberry apri nel browser `http://becockpit.local:8080`. Con il server s
 
 Il browser resta autorizzato per 90 giorni.
 
+### Sullo stesso Mac che comandi
+Con due monitor puoi tenere il Cockpit su uno e lavorare sull'altro. Il modo migliore è la **finestra Cockpit dell'app per Mac**: clicca l'icona di BeCockpit nel Dock, o **Apri il Cockpit** nel suo menu.
+
+- **Si clicca senza che passi davanti**: il tuo programma resta attivo e riceve i tasti.
+- È una finestra normale: può stare dietro alle altre, e ricorda misura e monitor. Si entra senza PIN.
+- **Si ridimensiona** trascinando un bordo o un angolo: i tasti grandi crescono, l'elenco dei profili ne mostra di più e la barra si mette su due righe, così i tasti rapidi si vedono senza scorrere.
+- **Pulsante giallo**: la riduce nel Dock. **Pulsante rosso**: la chiude, e l'app resta in ascolto. Per riaverla, clicca l'icona di BeCockpit nel Dock.
+- **Puntina** in alto a destra: la tiene sempre davanti a tutto. Un altro clic la libera.
+- Prende la tastiera solo mentre scrivi in un suo campo.
+- Con più di una pulsantiera, nel menu scegli quale mostrare.
+
+Anche il **browser** va bene, ma quando ci clicchi passa davanti lui. Perciò, se premi un tasto per un programma che è aperto ma non è davanti, la pulsantiera chiede:
+
+| Risposta | Che cosa succede |
+|---|---|
+| **Sì** | passa al programma; poi premi il tasto |
+| **Sempre** | passa al programma e manda il tasto. Da quel momento lo fa senza chiedere |
+| **No** | non succede niente |
+
+Si cambia nelle impostazioni, alla voce **Se il programma del profilo è aperto ma non è davanti**. Il tasto parte solo dopo aver controllato che il programma sia arrivato davanti. Se il programma è chiuso, chiede sempre.
+
+OBS e Wirecast non ne hanno bisogno: i loro comandi arrivano anche con il browser davanti.
+
 ## 9. Scrivere dallo schermo
 ☰ > **Scrivi un testo**: il testo arriva al computer in uso, dove si trova il cursore. Al massimo 300 caratteri.
 
@@ -140,7 +204,7 @@ Il browser resta autorizzato per 90 giorni.
 | [Blender](BLENDER.md) | pad con i gesti: un dito sposta, ruota o scala; due dita girano la vista | pagina Modella confermata nell'uso |
 | Logic Pro | mixer, rotelle e trasporto con i valori veri | rotelle confermate nell'uso |
 | OBS | scene, mixer, registrazione, diretta con conferma | comandi da provare dal vero |
-| Wirecast | inquadrature, messa in onda, registrazione | comandi da provare dal vero |
+| Wirecast | inquadrature con il loro nome, messa in onda, registrazione. I comandi arrivano anche se davanti c'è un altro programma | comandi da provare dal vero |
 
 Per Blender c'è una guida a parte, con l'add-on, i gesti e come chiedere nuove funzioni: [BeCockpit per Blender](BLENDER.md).
 
@@ -161,7 +225,7 @@ Le scorciatoie degli altri profili pronti sono **in gran parte da provare**: se 
 | Sistema | Finder, iTerm |
 
 ### Nella libreria, da aggiungere con un tocco
-Questi non compaiono da soli, per non riempirti l'elenco. Quando apri il programma sul Mac tocca **＋ Profilo per …**: arriva quello già fatto. Oppure, nel configuratore, **➕ Profilo > Pronto: …**
+Questi non compaiono da soli, per non riempirti l'elenco. Quando apri il programma sul Mac tocca **＋ Profilo per …**: arriva quello già fatto. Oppure, nel configuratore, **➕ Nuovo profilo > Pronto: …**
 
 | Tipo | Programmi |
 |---|---|
@@ -195,7 +259,7 @@ Aprilo sul Mac: nella barra compare **＋ Profilo per …**. Toccalo e scegli ch
 | Browser | Chrome |
 | Musica e video | VLC |
 
-Gli stessi modelli sono nel configuratore, alla voce **➕ Profilo**.
+Gli stessi modelli sono nel configuratore, alla voce **➕ Nuovo profilo**. Per partire da zero: [capitolo 3](#3-creare-e-modificare-i-profili).
 
 **Un profilo nuovo non è mai vuoto.** Contiene sempre le scorciatoie comuni a quasi tutti i programmi: nuovo, apri, salva, salva con nome, chiudi finestra, annulla, ripeti, taglia, copia, incolla, seleziona tutto, cerca, stampa, impostazioni, esci. Con un modello le trovi nella pagina **Comuni**. Anche i tasti fisici sono già pronti: copia, incolla, annulla, salva, cerca, play e il volume sulla manopola.
 
@@ -229,10 +293,41 @@ Il posto più sicuro è **la barra dei menu del programma**: accanto a ogni coma
 
 Sono siti di altri, visti il 01/01/2027: BeCockpit non ne controlla i contenuti. Una scorciatoia trovata lì può valere per un'altra versione o per la tastiera americana: provala su un documento di prova.
 
-## 12. Due computer
-Con un ESP32 puoi comandare un secondo computer senza installare nulla. Il pulsante accanto a ☰ sceglie chi riceve i tasti. Se il computer in uso non risponde da 10 secondi e l'altro sì, si passa all'altro.
+## 12. Più computer
+Una sola pulsantiera può comandare fino a **8 computer**, uno alla volta. Ognuno ha un nome, e si passa dall'uno all'altro con un tocco.
 
-Al secondo computer arrivano solo tasti e testo: niente programma attivo, apertura di programmi o valori veri. Quando comandi un PC Windows, i tasti che non funzionano appaiono spenti e ☰ dice quali profili vanno bene. Leggi anche [che cosa funziona e che cosa no](USO-SU-PC.md).
+![L'elenco dei computer nelle impostazioni](img/manuale-computer.png)
+
+### Che cosa serve
+| Computer | Come si collega | Che cosa funziona |
+|---|---|---|
+| Un Mac | l'app BeCockpit, con lo stesso token | tutto |
+| Un PC Windows, o un Mac senza app | una chiavetta ESP32-S3, una per computer | tasti, testo e volume |
+| Un computer vicino al Raspberry, via Bluetooth | un ESP32-C3 sulla USB del Raspberry. Ne comanda **uno solo** | tasti, testo e volume |
+
+### Aggiungere un computer
+1. Tieni premuto **☰** per un secondo, scorri fino a **Impostazioni** e poi a **Computer da comandare**.
+2. Tocca **➕ Aggiungi un computer**.
+3. Scrivi il nome, scegli come si collega e scrivi l'indirizzo.
+4. **Salva impostazioni**. Accanto al nome compare "collegato" o "non risponde".
+
+Per un **altro Mac**: installa lì l'app BeCockpit e concedi il permesso Accessibilità. Poi serve il token. Sul Mac che funziona già, apri il menu di BeCockpit e scegli **Copia il token per un altro Mac**. Sull'altro premi **Imposta token…** e incollalo. È come una password.
+
+Per un **PC**: [come si prepara la scheda](USO-SU-PC.md).
+
+### Passare da uno all'altro
+- **Con due computer**, accanto a ☰ ci sono due pulsanti con i nomi.
+- **Con tre o più**, c'è il nome di quello in uso. Toccalo e scegli l'altro.
+- Nelle impostazioni, **Comanda questo** fa la stessa cosa.
+- Se quello in uso non risponde da 10 secondi, si passa da soli al primo dell'elenco che risponde. Un avviso lo dice.
+
+Un tasto premuto per un computer non arriva mai a un altro, e una macro in corso si ferma.
+
+### Da sapere
+- Ai computer senza app arrivano solo tasti, testo e volume: niente programma attivo, apertura di programmi o valori veri. Quando comandi un PC Windows, i tasti che non funzionano appaiono spenti e ☰ dice quali profili vanno bene. Leggi anche [che cosa funziona e che cosa no](USO-SU-PC.md).
+- I profili sono gli stessi per tutti i computer.
+- Il collegamento con OBS è uno solo: resta quello scritto nelle impostazioni, anche se cambi computer.
+- **Bluetooth:** con i Mac è una riserva quando manca la rete, e ogni Mac va abbinato una volta al Raspberry. La pulsantiera lo usa solo con il Mac in uso. I PC usano il Bluetooth solo con il C3.
 
 ## 13. Riavviare o spegnere il Raspberry
 Tieni premuto **☰** per un secondo e scorri fino a **Riavvia o spegni**. Ogni pulsante chiede conferma.

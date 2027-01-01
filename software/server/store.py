@@ -18,9 +18,16 @@ from keymap import LAYOUTS, MEDIA, parse_shortcut, text_to_chords
 SCREEN_SLOTS = [str(i) for i in range(15)]
 HARD_SLOTS = [f"k{i}" for i in range(1, 7)] + ["enc_left", "enc_right", "enc_push"]
 BAR_SLOTS = [f"b{i}" for i in range(1, 17)]  # tasti rapidi della touch bar
+# Comandi che vanno direttamente a Wirecast, anche se davanti c'e' un altro programma. Accanto, la combinazione che li
+# sostituisce su un computer senza app (da assegnare dentro Wirecast), usata anche dai profili fino alla 1.6.
+WIRECAST_KEYS = {"go": "g", "rec 1": "r", "live 1": "l", "mute": "m", **{f"shot {n}": str(n) for n in range(1, 7)}}
+WIRECAST_KEYS = {command: "ctrl+alt+shift+" + key for command, key in WIRECAST_KEYS.items()}
+WIRECAST_ACTION = re.compile(r"go|auto|mute|(rec|live) [01]|shot [1-9]\d?")
+WIRECAST_STOP = {"10": {"label": "Ferma registr.", "icon": "svg:stop", "color": "#5b1111", "type": "wirecast", "value": "rec 0"},
+                 "11": {"label": "Ferma diretta", "icon": "svg:chiudi", "color": "#5b1111", "type": "wirecast", "value": "live 0"}}
 OBS_ACTIONS = {"pause", "studio", "mixer", "volup", "voldown", "transition", "scene", "record", "stream", "mute"}
 
-DEFAULT_CONFIG = {"link": "auto", "bar": "bottom", "bar_style": "touch", "hints": True, "updates": True, "terminal": True, "obs_thumbs": True, "platform": "mac", "layout": "it", "device_host": "becockpit-s3.local",
+DEFAULT_CONFIG = {"link": "auto", "bar": "bottom", "bar_style": "touch", "away": "ask", "hints": True, "updates": True, "terminal": True, "obs_thumbs": True, "platform": "mac", "layout": "it", "device_host": "becockpit-s3.local",
                   # Secondo computer, senza app: pc_link = "" (nessuno), s3 (chiavetta via Wi-Fi), c3 (Bluetooth).
                   "target": "mac", "pc_link": "", "pc_name": "PC", "pc_host": "becockpit-s3.local", "pc_port": 4210,
                   "pc_platform": "win", "pc_layout": "it",
@@ -48,6 +55,10 @@ def profile_app(pid, profile):
     return profile.get("app", TEMPLATES.get(pid, {}).get("app", ""))
 
 
+def action_type(item, platform):
+    return item.get(platform + "_type", item.get("type", "shortcut"))
+
+
 def template_pages(pid, platform):
     """Pagine pronte oltre alla prima, piu' nome e icona della prima."""
     template = TEMPLATES.get(pid, {})
@@ -56,7 +67,7 @@ def template_pages(pid, platform):
 
     def key(item):
         return {"label": item["name"], "icon": item["icon"], "color": template["color"],
-                "type": item.get("type", "shortcut"), "value": item[platform], **({"steps": [dict(s) for s in item["steps"]]} if "steps" in item else {})}
+                "type": action_type(item, platform), "value": item[platform], **({"steps": [dict(s) for s in item["steps"]]} if "steps" in item else {})}
 
     return {"page": template["page"], "page_icon": template["page_icon"], "pages": [
         {"name": page["name"], "icon": page["icon"],
@@ -148,9 +159,11 @@ def default_profiles(platform, only=None):
         if (only is None and not template.get("default", True)) or any(platform not in item for item in template["keys"]):
             continue
         keys = {str(i): {**key(item["name"], item["icon"][4:], item[platform], template["color"]),
-                         "type": item.get("type", "shortcut")} for i, item in enumerate(template["keys"])}
+                         "type": action_type(item, platform)} for i, item in enumerate(template["keys"])}
         profiles[pid] = {"name": template["name"], "keys": {**keys, **{s: dict(k) for s, k in hard.items()}},
                          **template_pages(pid, platform)}
+        if pid == "wirecast" and platform == "mac":
+            profiles[pid]["keys"].update(copy.deepcopy(WIRECAST_STOP))
     for pid, profile in profiles.items():
         add_bar(pid, profile, platform)
     return {"active": "base", "profiles": profiles}
@@ -173,6 +186,8 @@ def check_action(key, profiles, layout, step=False):
         pass
     elif kind == "obs" and value.split(":", 1)[0] in OBS_ACTIONS - ({"stream", "mixer"} if step else set()):
         pass  # in una macro niente diretta: chiede sempre conferma
+    elif kind == "wirecast" and WIRECAST_ACTION.fullmatch(value) and not step:
+        pass
     elif kind == "wait" and step and re.fullmatch(r"\d{2,5}", value) and 50 <= int(value) <= 10_000:
         pass
     elif kind == "app" and step and re.fullmatch(r"[A-Za-z0-9.-]{3,100}", value):
@@ -349,11 +364,12 @@ class Store:
                     self.doc["profiles"][pid].update(pages)
                 save(self.profiles_path, self.doc)
             self.fill_bars(folder)
+            self.direct_wirecast(folder)
             self.add_new_templates(folder)
         else:
             self.doc = default_profiles(self.config["platform"])
             save(self.profiles_path, self.doc)
-        self.config["bars"] = True
+        self.config["bars"] = self.config["wirecast_direct"] = True
         self.config["templates"] = sorted(TEMPLATES)
         save(self.config_path, self.config)
 
@@ -370,6 +386,28 @@ class Store:
                     doc["profiles"][pid], done = ready, True
         if done:
             shutil.copy2(self.profiles_path, folder / "profiles.prima-della-barra.json")
+            self.doc = doc
+            save(self.profiles_path, doc)
+
+    def direct_wirecast(self, folder):
+        """Una volta sola: i tasti pronti di Wirecast passano dalle combinazioni ai comandi diretti. Gli altri non si toccano."""
+        if self.config.get("wirecast_direct") or self.config["platform"] != "mac":
+            return
+        ready = {(i["name"], i["win"]): i["mac"] for i in TEMPLATES["wirecast"]["keys"]}
+        doc, done = copy.deepcopy(self.doc), False
+        for pid, profile in doc["profiles"].items():
+            if profile_app(pid, profile) != TEMPLATES["wirecast"]["app"]:
+                continue
+            for keys in (profile["keys"], *(p["keys"] for p in profile.get("pages", []))):
+                found = {s: ready[k.get("label"), k.get("value")] for s, k in keys.items() if k.get("type") == "shortcut" and (k.get("label"), k.get("value")) in ready}
+                for slot, command in found.items():
+                    keys[slot].update(type="wirecast", value=command)
+                if {"rec 1", "live 1"} & set(found.values()):  # un comando diretto avvia soltanto: servono i tasti per fermare
+                    for slot, key in WIRECAST_STOP.items():
+                        keys.setdefault(slot, dict(key))
+                done |= bool(found)
+        if done:
+            shutil.copy2(self.profiles_path, folder / "profiles.prima-di-wirecast.json")
             self.doc = doc
             save(self.profiles_path, doc)
 

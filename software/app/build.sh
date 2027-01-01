@@ -14,7 +14,7 @@ mkdir -p "$app/Contents/MacOS"
 # ARCHS="arm64 x86_64" crea un'app per tutti i Mac (la usa distribuisci.sh).
 parts=""
 for arch in ${ARCHS:-$(uname -m)}; do
-  swiftc -O -swift-version 5 -target "$arch-apple-macosx13.0" main.swift mackie.swift blender.swift wirecast.swift bluetooth.swift configurator.swift volume.swift -o "build/BeCockpit-$arch"
+  swiftc -O -swift-version 5 -target "$arch-apple-macosx13.0" main.swift mackie.swift blender.swift wirecast.swift bluetooth.swift configurator.swift cockpit.swift volume.swift -o "build/BeCockpit-$arch"
   parts="$parts build/BeCockpit-$arch"
 done
 lipo -create $parts -output "$app/Contents/MacOS/BeCockpit"

@@ -338,6 +338,105 @@ class Server(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.received[-1], "Z live 1")
         await ws.close()
 
+    async def test_wirecast_keys(self):
+        """Tasti normali con comandi diretti: partono anche con il browser davanti, e la diretta chiede conferma."""
+        deck = self.deck
+        deck.store.set_profiles({**deck.store.doc, "active": "wirecast"})
+        await deck.go(0)
+        layers = [{"name": "Titoli", "live": 0, "pre": 0, "vis": True, "shots": [[5, "Sotto"]]}, {"name": "P", "live": 12, "pre": 13, "vis": True, "shots": [[11, "A"], [12, "B"], [13, "C"]]}]
+        sent, running = [], [True]
+
+        async def send(command, query=False):
+            if command.startswith("A"):
+                return "OK APP - net.telestream.wirecast"  # davanti c'e' altro
+            if command.startswith("Y"):
+                return "OK WIRECAST " + json.dumps({"on": running[0], "rev": 3, "s": {"layers": layers if running[0] else []}})
+            if not query:
+                sent.append(command)
+            return "OK"
+        await asyncio.sleep(0.1)
+        deck.device.send = send
+        press = lambda slot: self.client.post("/api/press", json={"slot": slot})
+        for slot in ("0", "1", "4", "9", "10"):  # Vai, Registra, Shot 2, Muto, Ferma registrazione
+            await press(slot)
+        self.assertEqual((sent, deck.ask), (["Z go", "Z rec 1", "Z shot 2 12", "Z mute", "Z rec 0"], False))
+        answer = await (await press("8")).json()  # Shot 6: non c'e'
+        self.assertIn("inquadratura 6", answer["error"])
+        await press("2")
+        self.assertEqual((deck.confirm, len(sent)), ("wirecast live 1", 5))
+        await self.client.post("/api/stream", json={"yes": False})
+        self.assertEqual(len(sent), 5)
+        running[0] = False
+        self.assertIn("non è aperto", (await (await press("3")).json())["error"])
+
+    def test_wirecast_upgrade(self):
+        """I profili vecchi passano ai comandi diretti una volta sola; i tasti cambiati dall'utente restano."""
+        old = {"label": "Shot 1", "icon": "", "color": "#5b1111", "type": "shortcut", "value": "ctrl+alt+shift+1"}
+        mine = {**old, "label": "Ospite"}
+        with tempfile.TemporaryDirectory() as folder:
+            Store(folder)
+            file, config = Path(folder) / "profiles.json", Path(folder) / "config.json"
+            doc = json.loads(file.read_text())
+            doc["profiles"]["wirecast"]["keys"] = {"0": {**old, "label": "Registra", "value": "ctrl+alt+shift+r"}, "3": old, "4": mine, "11": mine}
+            file.write_text(json.dumps(doc))
+            cfg = json.loads(config.read_text())
+            del cfg["wirecast_direct"]
+            config.write_text(json.dumps(cfg))
+            keys = Store(folder).doc["profiles"]["wirecast"]["keys"]
+            self.assertEqual([(keys[s]["type"], keys[s]["value"]) for s in ("0", "3", "10")], [("wirecast", "rec 1"), ("wirecast", "shot 1"), ("wirecast", "rec 0")])
+            self.assertEqual((keys["4"], keys["11"]), (mine, mine))
+            self.assertTrue((Path(folder) / "profiles.prima-di-wirecast.json").exists())
+            doc["profiles"]["wirecast"]["keys"] = {"3": old}
+            file.write_text(json.dumps(doc))
+            self.assertEqual(Store(folder).doc["profiles"]["wirecast"]["keys"]["3"], old)
+        self.assertEqual(default_profiles("win")["profiles"]["wirecast"]["keys"]["0"]["type"], "shortcut")
+
+    async def test_switch_and_send(self):
+        """Scelta "passa al programma e manda il tasto": prima il programma davanti, poi il tasto; altrimenti niente."""
+        ps, fox, deck = "com.adobe.Photoshop", "org.mozilla.firefox", self.deck
+        mac = {"front": fox, "run": [fox, ps], "obey": True}
+        sent = []
+
+        async def send(command, query=False):
+            if command.startswith("A"):
+                asked = command[2:].split(",")
+                return f"OK APP {mac['front'] if mac['front'] in asked else '-'} {','.join(a for a in mac['run'] if a in asked)}"
+            if command == "W":
+                return f"OK FRONT {mac['front']} X"
+            if not query:
+                sent.append(command)
+            if command.startswith("O ") and mac["obey"]:
+                mac["front"] = command[2:]
+            return "OK"
+        await asyncio.sleep(0.1)
+        deck.device.send, deck.no_apps = send, None
+        deck.store.set_profiles({**deck.store.doc, "active": "photoshop"})
+        press = lambda slot: self.client.post("/api/press", json={"slot": slot})
+        await press("0")
+        self.assertEqual((sent, deck.ask), ([], True))  # di partenza chiede
+        await self.client.post("/api/app", json={"open": True, "always": True})  # "Sempre": vale da subito
+        self.assertEqual((sent[0], len(sent), sent[1][0], deck.store.config["away"]), ("O " + ps, 2, "K", "switch"))
+        await press("0")
+        self.assertEqual((len(sent), sent[2][0]), (3, "K"))  # gia' davanti
+        mac.update(front=fox, obey=False)  # il Mac non passa al programma: il tasto non parte
+        answer = await (await press("0")).json()
+        self.assertEqual((sent[3:], "non è partito" in answer["error"]), (["O " + ps], True))
+        mac["obey"] = True
+        self.assertTrue(deck.from_mac("127.0.0.1"))  # indirizzo del collegamento con il Mac
+        deck.from_mac = lambda client: False
+        # Copia: da un altro dispositivo vale nel programma davanti; premuta nel browser del Mac va al programma del profilo.
+        await press("k1")
+        self.assertEqual((len(sent), mac["front"]), (5, fox))
+        deck.from_mac = lambda client: True
+        await press("k1")
+        self.assertEqual((sent[5], sent[6][0], mac["front"]), ("O " + ps, "K", ps))
+        mac.update(front="com.apple.finder")
+        await press("k1")  # davanti c'e' il Finder, non il browser: resta li'
+        self.assertEqual((len(sent), mac["front"]), (8, "com.apple.finder"))
+        mac.update(front=fox, run=[fox])  # chiuso: si chiede sempre
+        await press("0")
+        self.assertEqual((len(sent), deck.ask), (8, True))
+
     async def test_bar_position(self):
         for value, expected in (("top", "top"), ("sinistra", "top"), ("bottom", "bottom")):
             await self.client.put("/api/settings", json={"bar": value})
@@ -446,6 +545,102 @@ class Server(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(cfg["target"], "mac")
         await self.client.put("/api/settings", json={"pc_link": ""})
         self.assertIsNone(self.deck.state()["computers"])
+
+    async def test_many_computers(self):
+        """Tre computer: due Mac con l'app e un PC. Ogni tasto va solo a quello scelto."""
+        got = {"uno": [], "due": [], "pc": []}
+        gate = asyncio.Event()
+        gate.set()
+
+        def fake(name, mac):
+            async def serve(reader, writer):
+                writer.write(f"HELLO {name}\n".encode())
+                while line := (await reader.readline()).decode().strip():
+                    command = line.split(" ", 1)[1].rsplit(" ", 1)[0]
+                    if command != "PING":
+                        got[name].append(command)
+                        await gate.wait()
+                    writer.write(f"OK BT AA:AA:AA:AA:AA:{mac}\n".encode() if command == "V" else b"OK\n" if command[0] in "PKC" else b"ERR comando\n")
+                writer.close()
+            return asyncio.start_server(serve, "127.0.0.1", 0)
+        servers = [await fake("uno", "01"), await fake("due", "02"), await fake("pc", "03")]
+        cfg = self.deck.store.config
+        cfg.update(device_host="127.0.0.1", device_port=servers[0].sockets[0].getsockname()[1])
+        shown = self.deck.state()["settings"]["computers"]
+        self.assertEqual([(c["id"], c["kind"]) for c in shown], [("mac", "app")])
+        wanted = [{**shown[0], "name": "Studio"}, {"name": "Portatile", "kind": "app", "host": "localhost"},
+                  {"name": "Ufficio", "kind": "s3", "host": "127.0.0.2", "platform": "win"}]
+        for wrong in ([], [{**wanted[0], "name": " "}], [wanted[0], {**wanted[1], "name": "studio"}], [{**wanted[0], "host": "a b"}],
+                      [wanted[0], {"name": "x", "kind": "app", "host": "127.0.0.1", "id": "nuovo"}][1:] * 2,
+                      [{"name": "a", "kind": "c3"}, {"name": "b", "kind": "c3"}], [{**wanted[0], "kind": "boh"}]):
+            self.assertEqual((await self.client.put("/api/settings", json={"computers": wrong})).status, 400, wrong)
+        self.assertNotIn("computers", cfg)
+        self.assertEqual((await self.client.put("/api/settings", json={"computers": wanted, "pc_link": "", "device_host": "altro"})).status, 200)
+        cfg = self.deck.store.config
+        one, two, pc = cfg["computers"]
+        self.assertEqual((one["id"], cfg["device_host"], self.deck.current()), ("mac", "127.0.0.1", "mac"))
+        for item, server in zip((two, pc), servers[1:]):  # nella prova cambiano le porte, non gli indirizzi
+            item.update(host="127.0.0.1", port=server.sockets[0].getsockname()[1])
+        await self.deck.check_computers()
+        self.assertEqual(self.deck.seen, {"mac": True, two["id"]: True, pc["id"]: True})
+
+        def keys():
+            found = {name: [c for c in commands if c[0] == "K"] for name, commands in got.items()}
+            for commands in got.values():
+                commands.clear()
+            return found
+        nothing = {"uno": [], "due": [], "pc": []}
+        for cid, name, sent in (("mac", "uno", "K E3,06"), (two["id"], "due", "K E3,06"), (pc["id"], "pc", "K E0,06"), ("mac", "uno", "K E3,06")):
+            self.assertEqual((await self.client.post("/api/computer", json={"target": cid})).status, 200)
+            self.assertEqual(self.deck.state()["computers"]["current"], cid)
+            keys()
+            await self.deck.trigger("k1")
+            self.assertEqual(keys(), {**nothing, name: [sent]})
+        self.assertEqual((await self.client.post("/api/computer", json={"target": "boh"})).status, 400)
+        # Il tasto e' in viaggio verso il primo Mac e si cambia computer: non deve arrivare al secondo.
+        gate.clear()
+        waiting = [asyncio.create_task(self.deck.device.send("K 04")), asyncio.create_task(self.deck.device.send("K 05"))]
+        await asyncio.sleep(0.05)
+        await self.deck.use(two["id"])
+        gate.set()
+        await asyncio.gather(*waiting)
+        self.assertEqual(keys(), {**nothing, "uno": ["K 04", "K 05"]})
+        # Ogni Mac ha il suo Bluetooth, e quello di un altro non si usa.
+        await self.deck.device.net.send("PING")
+        await self.deck.device.learn_address()
+        self.assertEqual((cfg["bt_address"], two["bt_address"], one.get("bt_address")), ("AA:AA:AA:AA:AA:02", "AA:AA:AA:AA:AA:02", ""))
+        await self.deck.use("mac")
+        self.assertEqual(cfg["bt_address"], "")
+
+        class Radio:
+            address = "AA:AA:AA:AA:AA:02"
+
+        class Ble:
+            online, nonce, writer = True, "b", None
+
+            async def send(self, command, query=False):
+                raise AssertionError("tasto al Mac sbagliato")
+
+            def close(self):
+                pass
+        link = self.deck.device
+        link.radio, link.ble = Radio(), Ble()
+        servers[0].close()
+        link.net.close()
+        with self.assertRaises(ConnectionError):
+            await link.send("K 06")
+        link.radio = link.ble = None
+        # Quello in uso manca: si passa al primo dell'elenco che risponde. Tolto dall'elenco, non si comanda piu'.
+        self.deck.last_seen -= 11
+        await self.deck.check_computers()
+        self.assertEqual(self.deck.current(), two["id"])
+        await self.client.put("/api/settings", json={"computers": [c for c in self.deck.state()["settings"]["computers"] if c["id"] == pc["id"]]})
+        self.assertEqual((self.deck.current(), self.deck.state()["computers"], self.deck.state()["computer"]["name"]), (pc["id"], None, "Ufficio"))
+        keys()
+        await self.deck.trigger("k1")
+        self.assertEqual(keys(), {**nothing, "pc": ["K E0,06"]})
+        for server in servers:
+            server.close()
 
     async def test_entry(self):
         import time

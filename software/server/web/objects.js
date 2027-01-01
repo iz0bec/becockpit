@@ -8,6 +8,7 @@ let liveParts = [];            // funzioni che aggiornano gli oggetti gia' diseg
 function onLive(name, next) {
   if (state.live[name].on !== next.on) mixerShape = "";
   state.live[name] = next;
+  if (name === "wirecast") wirecastKeys();
   renderMixer();
 }
 function renderLive(kind) {

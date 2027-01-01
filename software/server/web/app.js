@@ -4,7 +4,7 @@
 const $ = (s) => document.querySelector(s);
 const HARD = { k1: "Tasto 1", k2: "Tasto 2", k3: "Tasto 3", k4: "Tasto 4", k5: "Tasto 5", k6: "Tasto 6",
   enc_left: "Rotary ◀", enc_right: "Rotary ▶", enc_push: "Rotary ●" };
-const TYPES = { shortcut: "Scorciatoia", text: "Scrivi testo", media: "Multimedia", obs: "OBS", profile: "Cambia profilo", macro: "Macro (più passi)" };
+const TYPES = { shortcut: "Scorciatoia", text: "Scrivi testo", media: "Multimedia", obs: "OBS", wirecast: "Wirecast", profile: "Cambia profilo", macro: "Macro (più passi)" };
 const MEDIA = { playpause: "Play / pausa", next: "Successivo", prev: "Precedente", stop: "Stop", volup: "Volume +", voldown: "Volume -", mute: "Muto", brightup: "Luminosità +", brightdown: "Luminosità -" };
 let pageVersion = "", state = null, edit = null, editProfile = "", editPage = 0, selected = "0", dirty = false;
 
@@ -103,11 +103,13 @@ function render() {
       if (mark) button.classList.add(mark);
       if (note) button.append(el("span", { className: "note", textContent: note }));
       if (key.type === "obs" && key.value.startsWith("scene:")) { button.dataset.scene = key.value.slice(6); showThumb(button); }
+      if (key.type === "wirecast") { button.dataset.wirecast = key.value; button.dataset.label = key.label || ""; }
       button.onclick = () => api("/api/press", "POST", { slot: String(i), at }).catch((e) => toast(e.message));
     }
     keys.push(button);
   }
   $("#deck").replaceChildren(...keys);
+  wirecastKeys();
   renderBar();
   renderMixer();
   renderEntry();
@@ -193,7 +195,7 @@ function renderBar() {
   const busy = state.macro && `■ Ferma: ${state.macro.label} ${state.macro.step}/${state.macro.total}`;
   const fresh = !target && status === "ok" && state.unknown.id;
   const text = busy ? busy : target ? `Passa a ${profiles[target].name}` : fresh ? `＋ Profilo per ${state.unknown.name}`
-    : state.computers?.target === "pc" ? (state.computers.seen.pc === false ? `${state.settings.pc_name} non collegato` : "")
+    : state.computers?.target === "pc" ? (state.computers.seen[state.computers.current] === false ? `${state.computer.name} non collegato` : "")
     : status === "offline" ? "Mac non collegato" : front && !touch() ? `Sul Mac: ${appName(front)}` : "";
   $("#notice").hidden = touch() && !text;
   if (text + "|" + (target || fresh) === noticeShown) return;
@@ -201,18 +203,63 @@ function renderBar() {
   $("#notice").replaceChildren(busy ? el("button", { className: "stop", textContent: text, onclick: () => sendWs({ stop: true }) }) : target ? el("button", { textContent: text, onclick: () => switchTo(target) })
     : fresh ? el("button", { className: "new", textContent: text, onclick: renderNew }) : text);
 }
-// Quale computer si comanda: compare solo se nelle impostazioni ce n'e' un secondo.
+// Quale computer si comanda: compare solo con piu' di uno. Due = due pulsanti; di piu' = il nome, che apre l'elenco.
+const KINDS = { app: "Mac con l'app BeCockpit", s3: "Con chiavetta S3 (Wi-Fi)", c3: "Con tastiera Bluetooth C3" };
+const here = (id) => ({ true: "collegato", false: "non risponde" })[state.computers?.seen[id]] || "…";
+const useComputer = (id) => api("/api/computer", "POST", { target: id }).catch((e) => toast(e.message));
 let computerShown = "";
 function renderComputer() {
-  const c = state.computers, box = $("#computer"), text = JSON.stringify([c, state.settings.pc_name, state.settings.platform]);
+  const c = state.computers, box = $("#computer"), text = JSON.stringify(c);
   box.hidden = !c;
+  if (!c) $("#computers").hidden = true;
   if (!c || text === computerShown) return;
   computerShown = text;
-  const names = { mac: state.settings.platform === "mac" ? "Mac" : "PC 1", pc: state.settings.pc_name };
-  box.replaceChildren(...Object.entries(names).map(([id, name]) => el("button", {
-    className: `${id}${c.target === id ? " current" : ""}${c.seen[id] === false ? " gone" : ""}`, title: `Comanda ${name}`,
-    onclick: () => c.target === id || api("/api/computer", "POST", { target: id }).catch((e) => toast(e.message)) },
-    el("span", { textContent: name }))));
+  const button = (pc, more, onclick) => el("button", { title: more ? "Scegli il computer" : `Comanda ${pc.name}`, onclick,
+    className: `${pc.kind === "app" ? "mac" : "pc"}${c.current === pc.id ? " current" : ""}${c.seen[pc.id] === false ? " gone" : ""}` },
+    el("span", { textContent: pc.name }), more ? " ▾" : "");
+  box.replaceChildren(...(c.list.length > 2 ? [button(c.list.find((pc) => pc.id === c.current), true, openComputers)]
+    : c.list.map((pc) => button(pc, false, () => c.current === pc.id || useComputer(pc.id)))));
+  if (!$("#computers").hidden) fillComputers();
+  document.querySelectorAll("[data-computer]").forEach((e) => (e.textContent = here(e.dataset.computer) + (e.dataset.computer === c.current ? ", in uso" : "")));
+}
+function fillComputers() {
+  const c = state.computers, close = () => ($("#computers").hidden = true);
+  $("#computers").replaceChildren(...c.list.map((pc) => el("button", { className: `key${pc.id === c.current ? " current" : ""}${c.seen[pc.id] === false ? " gone" : ""}`,
+    onclick: () => { close(); if (pc.id !== c.current) useComputer(pc.id); } },
+    iconNode("svg:schermo"), el("span", { className: "label", textContent: pc.name }),
+    el("span", { className: "note", textContent: pc.id === c.current ? "in uso" : here(pc.id) }))),
+    el("button", { className: "key", onclick: close }, iconNode("✕"), el("span", { className: "label", textContent: "Chiudi" })));
+}
+function openComputers() {
+  if (busyConfig()) return;
+  $("#picker").hidden = $("#pages").hidden = true;
+  fillComputers();
+  $("#computers").hidden = !$("#computers").hidden;
+}
+// Elenco dei computer nelle impostazioni: vale dopo "Salva impostazioni", tranne "Comanda questo", che e' subito.
+function computersForm(s) {
+  const box = el("div", {}), copy = (list) => JSON.parse(JSON.stringify(list));
+  const status = (id) => {
+    const span = el("span", { textContent: here(id) + (id === state.computers.current ? ", in uso" : "") });
+    span.dataset.computer = id;
+    return span;
+  };
+  const draw = () => box.replaceChildren(...s.computers.map((pc, i) => el("div", { className: "pcrow" },
+    el("div", { className: "row" },
+      field("Nome", input(pc.name, (v) => (pc.name = v), { maxLength: 12 })),
+      field("Come si collega", select(KINDS, pc.kind, (v) => { pc.kind = v; draw(); }))),
+    el("div", { className: "row" },
+      pc.kind === "c3" ? "" : field(pc.kind === "app" ? "Indirizzo del Mac" : "Indirizzo della chiavetta", input(pc.host, (v) => (pc.host = v), { placeholder: pc.kind === "app" ? "mac-studio.local" : "becockpit-s3.local" })),
+      pc.kind === "app" ? "" : field("Sistema", select({ win: "Windows", mac: "Mac" }, pc.platform, (v) => (pc.platform = v))),
+      field("Tastiera", select({ it: "Italiana", us: "USA" }, pc.layout, (v) => (pc.layout = v)))),
+    el("div", { className: "row" },
+      pc.id && state.computers ? el("button", { textContent: "Comanda questo", onclick: () => useComputer(pc.id) }) : "",
+      s.computers.length > 1 ? el("button", { textContent: "🗑 Togli", onclick: () => { s.computers.splice(i, 1); draw(); } }) : "",
+      pc.id && state.computers ? status(pc.id) : ""))),
+    s.computers.length < 8 ? el("button", { textContent: "➕ Aggiungi un computer", onclick: () => { s.computers.push({ name: "", kind: "app", host: "", platform: "win", layout: "it" }); draw(); } }) : "");
+  draw();
+  // Dopo il salvataggio i computer nuovi hanno il loro identificativo: si riparte da quelli.
+  return [box, async () => { s.computers = copy((await api("/api/state")).settings.computers); draw(); }];
 }
 // Programma senza profilo: si chiede solo dopo il tocco su "＋ Profilo per ...".
 let asking = "";
@@ -291,10 +338,12 @@ function renderAsk(open) {
     box.hidden = true;
     api("/api/app", "POST", { open: yes }).then((r) => yes && toast(r.error || `Apro ${name}…`), (e) => toast(e.message));
   };
+  const always = () => { box.hidden = true; api("/api/app", "POST", { open: true, always: true }).then((r) => toast(r.error || "D'ora in poi passo da solo al programma. Si cambia nelle impostazioni."), (e) => toast(e.message)); };
   box.replaceChildren(el("div", { className: "box" },
     el("p", { textContent: how === "chiuso" ? `${name} è chiuso. Aprirlo?` : `${name} non è in primo piano. Passare a ${name}?` }),
     el("div", { className: "row" },
       el("button", { className: "yes", textContent: "Sì", onclick: reply(true) }),
+      how === "chiuso" ? "" : el("button", { textContent: "Sempre", title: "Passa al programma e manda il tasto, da ora in poi senza chiedere", onclick: always }),
       el("button", { textContent: "No", onclick: reply(false) }),
       el("button", { textContent: "Altri profili", onclick: () => { reply(false)(); openPicker(); } }))));
 }
@@ -328,7 +377,8 @@ function fillPicker() {
     picker.hidden = true;
     api("/api/app", "POST", { open: true }).then((r) => toast(r.error || `Apro ${name}…`), (e) => toast(e.message));
   } }, el("span", { className: "label", textContent: (how === "chiuso" ? "Apri " : "Porta avanti ") + name }), el("span", { className: "note", textContent: how }))] : [];
-  launch.push(el("button", { className: "key", onclick: openWrite }, iconNode("⌨"), el("span", { className: "label", textContent: "Scrivi un testo" })));
+  launch.push(el("button", { className: "key", onclick: openWrite }, iconNode("⌨"), el("span", { className: "label", textContent: "Scrivi un testo" })),
+    el("button", { className: "key", onclick: () => { picker.hidden = true; openConfig(); } }, iconNode("svg:matita"), el("span", { className: "label", textContent: "Crea o modifica" }), el("span", { className: "note", textContent: "i tuoi profili" })));
   if (state.update?.latest) launch.push(el("button", { className: "key update", onclick: startUpdate }, iconNode("svg:importa"),
     el("span", { className: "label", textContent: "Versione " + state.update.latest }), el("span", { className: "note", textContent: state.update.can ? "tocca per aggiornare" : "disponibile" })));
   const badge = (id) => state.computers && state.windows?.[id] ? el("span", { className: "note win-" + state.windows[id], textContent: WINDOWS[state.windows[id]] }) : "";
@@ -394,10 +444,7 @@ function renderConfig() {
   const header = el("div", { className: "row" },
     select(Object.fromEntries(byName(edit.profiles).map(([id, p]) => [id, p.name + (state.windows?.[id] ? `  (${WINDOWS[state.windows[id]]})` : "")])), editProfile,
       (v) => { editProfile = v; editPage = 0; renderConfig(); }),
-    input(profile.name, (v) => { profile.name = v; dirty = true; }, { maxLength: 30 }),
-    select({ "": "Nessun programma", ...state.app_names, ...(appOf(profile) ? { [appOf(profile)]: appName(appOf(profile)) } : {}) },
-      appOf(profile), (v) => { profile.app = v; dirty = true; }),
-    select({ "": "➕ Profilo", vuoto: "Vuoto", ...state.models, ...Object.fromEntries(Object.entries(state.ready || {}).sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => [id, `Pronto: ${name}`])) }, "", async (model) => {
+    select({ "": "➕ Nuovo profilo", vuoto: "Vuoto, da zero", ...state.models, ...Object.fromEntries(Object.entries(state.ready || {}).sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => [id, `Pronto: ${name}`])) }, "", async (model) => {
       try {
         const id = "p" + Date.now().toString(36), ready = model === "vuoto" ? null : (OFFLINE ? state.model_profiles : await api("/api/models"))?.[model];
         edit.profiles[id] = ready ? structuredClone(ready) : { name: "Nuovo profilo", keys: {} };
@@ -405,11 +452,21 @@ function renderConfig() {
       } catch (e) { toast(e.message); }
       renderConfig();
     }),
-    el("button", { textContent: "🗑 Profilo", onclick: removeProfile }),
+    el("button", { textContent: "⧉ Duplica", title: "Una copia di questo profilo, da cambiare come vuoi", onclick: () => {
+      if (Object.keys(edit.profiles).length >= 100) return toast("Massimo 100 profili");
+      const id = "p" + Date.now().toString(36);
+      edit.profiles[id] = { ...structuredClone(profile), name: profile.name.slice(0, 24) + " copia", icon: profileIcon(editProfile, profile), app: appOf(profile) };
+      editProfile = id; dirty = true; renderConfig();
+    } }),
+    el("button", { textContent: "🗑 Elimina", onclick: removeProfile }),
     el("button", { textContent: "💾 Salva", onclick: saveProfiles }),
     OFFLINE ? "" : el("button", { textContent: "✕ Chiudi", onclick: () => {
       if (!dirty || confirm("Chiudere senza salvare?")) $("#config").hidden = true;
     } }));
+  const about = el("div", { className: "row about" },
+    field("Nome del profilo", input(profile.name, (v) => { profile.name = v; dirty = true; }, { maxLength: 30 })),
+    field("Programma collegato", select({ "": "Nessun programma", ...(state.unknown?.id ? { [state.unknown.id]: state.unknown.name + " (davanti adesso)" } : {}), ...state.app_names, ...(appOf(profile) ? { [appOf(profile)]: appName(appOf(profile)) } : {}) },
+      appOf(profile), (v) => { profile.app = v; dirty = true; })));
   const grid = el("div", {},
     el("div", { className: "mini" }, ...Array.from({ length: 15 }, (_, i) => slotButton(String(i), String(i + 1)))),
     editProfile === "obs" && !editPage ? el("label", { textContent: "Gli spazi liberi mostrano da soli le scene di OBS." }) : "",
@@ -421,7 +478,7 @@ function renderConfig() {
   const level = state.windows?.[editProfile];
   const windows = level ? el("label", { textContent: `${WINDOWS[level]}. Su un PC Windows ${WINDOWS_TEXT[level]}${dirty ? " Si aggiorna quando salvi." : ""}` }) : "";
   const icon = iconPicker({ icon: profileIcon(editProfile, profile) }, ({ icon: v }) => { profile.icon = v; dirty = true; renderConfig(); }, "Icona del profilo ");
-  $("#config").replaceChildren(header, windows, icon, pageForm(profile, page), el("div", { className: "cols" }, grid, keyForm(page)), backupForm(), OFFLINE ? "" : updateForm(), OFFLINE ? "" : systemForm(), powerForm(), terminalForm(), OFFLINE ? "" : settingsForm());
+  $("#config").replaceChildren(header, about, windows, icon, pageForm(profile, page), el("div", { className: "cols" }, grid, keyForm(page)), backupForm(), OFFLINE ? "" : updateForm(), OFFLINE ? "" : systemForm(), powerForm(), terminalForm(), OFFLINE ? "" : settingsForm());
   if (OFFLINE) $("#config").prepend(syncForm());
 }
 function pageForm(profile, page) {
@@ -479,6 +536,9 @@ function keyForm(profile) {
     if (key.value) options[key.value] ||= key.value;
     value = el("div", {}, select(options, key.value, (v) => change("value", v)),
       input(key.value, (v) => change("value", v), { placeholder: "oppure scene:Nome / mute:Nome audio" }));
+  } else if (key.type === "wirecast") {
+    value = select({ "": "— scegli —", go: "Manda in onda", auto: "Diretta automatica sì/no", mute: "Muto casse sì/no", "rec 1": "Avvia registrazione", "rec 0": "Ferma registrazione",
+      "live 1": "Avvia diretta", "live 0": "Ferma diretta", ...Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`shot ${i + 1}`, `Inquadratura ${i + 1}`])) }, key.value, (v) => change("value", v));
   } else {
     value = input(key.value, (v) => change("value", v), { placeholder: key.type === "text" ? "testo da scrivere" : "es. cmd+shift+t" });
   }
@@ -490,7 +550,7 @@ function keyForm(profile) {
       if (!v) return;
       const [category, i] = v.split("|");
       const item = state.library[category][i];
-      set({ label: item.name, icon: item.icon, type: item.type || "shortcut", value: item[platform], steps: undefined });
+      set({ label: item.name, icon: item.icon, type: item[platform + "_type"] || item.type || "shortcut", value: item[platform], steps: undefined });
     })),
     field("Etichetta", input(key.label, (v) => change("label", v), { maxLength: 30 })),
     iconPicker(key, set),
@@ -594,27 +654,22 @@ function powerForm() {
     button("⏻ Spegni Raspberry", "poweroff", "Spegnere il Raspberry? Per riaccenderlo dovrai andare al dispositivo.", "Spengo: aspetta che la spia verde smetta di lampeggiare")));
 }
 function settingsForm() {
-  const s = { ...state.settings };
+  const s = { ...state.settings, computers: JSON.parse(JSON.stringify(state.settings.computers)) };
+  const [list, reload] = computersForm(s);
   return el("div", {},
     el("h3", { textContent: "Impostazioni" }),
-    el("div", { className: "row" },
-      select({ mac: "PC: Mac", win: "PC: Windows" }, s.platform, (v) => (s.platform = v)),
-      select({ it: "Tastiera italiana", us: "Tastiera USA" }, s.layout, (v) => (s.layout = v))),
+    field("Se il programma del profilo è aperto ma non è davanti", select({ ask: "Chiedi prima di passare", switch: "Passa al programma e manda il tasto" }, s.away, (v) => (s.away = v))),
     field("Aspetto della barra", select({ touch: "Touch bar, con volume e luminosità", dock: "Dock con le sole pagine" }, s.bar_style, (v) => (s.bar_style = v))),
     field("Scorciatoia scritta sulle tessere", select({ on: "Visibile", off: "Nascosta" }, s.hints ? "on" : "off", (v) => (s.hints = v === "on"))),
     field("Avviso di nuove versioni (chiede a GitHub una volta al giorno)", select({ on: "Attivo", off: "Spento" }, s.updates ? "on" : "off", (v) => (s.updates = v === "on"))),
     field("Terminale nella configurazione", select({ on: "Attivo", off: "Spento" }, s.terminal ? "on" : "off", (v) => (s.terminal = v === "on"))),
     field("Posizione della barra", select({ bottom: "In basso", top: "In alto" }, s.bar, (v) => (s.bar = v))),
     field("Collegamento con il Mac", select({ auto: "Rete, con Bluetooth di riserva", net: "Solo rete", ble: "Solo Bluetooth" }, s.link, (v) => (s.link = v))),
-    field("Indirizzo del Mac con BeCockpit", input(s.device_host, (v) => (s.device_host = v))),
     devicesForm(),
-    el("h3", { textContent: "Secondo computer, senza app" }),
-    field("Come si collega", select({ "": "Nessuno", s3: "Chiavetta S3 (Wi-Fi)", c3: "Tastiera Bluetooth C3" }, s.pc_link, (v) => (s.pc_link = v))),
-    field("Nome sul pulsante (massimo 8 lettere)", input(s.pc_name, (v) => (s.pc_name = v), { maxLength: 8 })),
-    el("div", { className: "row" },
-      select({ win: "Sistema: Windows", mac: "Sistema: Mac" }, s.pc_platform, (v) => (s.pc_platform = v)),
-      select({ it: "Tastiera italiana", us: "Tastiera USA" }, s.pc_layout, (v) => (s.pc_layout = v))),
-    field("Indirizzo della chiavetta S3", input(s.pc_host, (v) => (s.pc_host = v))),
+    el("h3", { textContent: "Computer da comandare" }),
+    el("p", { textContent: "Su ogni Mac installa l'app BeCockpit e dalle lo stesso token. A un PC attacca una chiavetta S3, oppure abbina il C3 (uno solo)." }),
+    list,
+    field("I profili sono scritti per", select({ mac: "Mac", win: "Windows" }, s.platform, (v) => (s.platform = v))),
     c3Row(),
     el("h3", { textContent: "OBS" }),
     field("Indirizzo del PC con OBS (vuoto = OBS non usato)", input(s.obs_host, (v) => (s.obs_host = v))),
@@ -622,7 +677,7 @@ function settingsForm() {
     field("Miniature delle scene OBS (circa 200 kbit/s)", select({ on: "Attive", off: "Spente" }, s.obs_thumbs ? "on" : "off", (v) => (s.obs_thumbs = v === "on"))),
     field("Password OBS (vuoto = invariata)", input("", (v) => (s.obs_password = v), { type: "password" })),
     el("div", { className: "row" },
-      el("button", { textContent: "Salva impostazioni", onclick: () => api("/api/settings", "PUT", s).then(() => toast("Impostazioni salvate"), (e) => toast(e.message)) }),
+      el("button", { textContent: "Salva impostazioni", onclick: () => api("/api/settings", "PUT", s).then(() => { toast("Impostazioni salvate"); return reload(); }).catch((e) => toast(e.message)) }),
       el("button", { textContent: "Prova collegamento", onclick: () => api("/api/test", "POST", {}).then((r) => toast(r.error || "Collegato"), (e) => toast(e.message)) })));
 }
 

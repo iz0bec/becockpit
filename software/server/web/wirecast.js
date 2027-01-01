@@ -12,7 +12,7 @@ function wirecastShots() {
   const draw = (s) => {
     const list = s.layers || [];
     if (!list[wirecastLayer]) {  // all'inizio il livello con piu' inquadrature
-      wirecastLayer = list.reduce((best, l, i) => (l.shots.length > (list[best]?.shots.length ?? 0) ? i : best), 0);
+      wirecastLayer = fullest(list);
     }
     const now = JSON.stringify([wirecastLayer, list.map((l) => [l.name, l.shots])]);
     if (now !== drawn) {  // si ridisegna solo se cambiano nomi o livello: un aggiornamento non annulla un tocco
@@ -44,6 +44,20 @@ function wirecastShots() {
     el("div", { className: "top" }, light("▶ MANDA IN ONDA", "go", null, "go"), light("Diretta automatica", "auto", (s) => s.auto, "yellow"), speed,
       light("Muto casse", "mute", (s) => s.mute, "yellow")),
     el("div", { className: "top" }, light("● Registra", "rec 1"), light("■ Ferma registr.", "rec 0"), light("Avvia diretta…", "live 1"), light("Ferma diretta…", "live 0")));
+}
+// Livello con piu' inquadrature, a parita' il primo: come il server.
+const fullest = (list) => list.reduce((best, l, i) => (l.shots.length > (list[best]?.shots.length ?? 0) ? i : best), 0);
+// Tasti normali con comandi per Wirecast: nome vero dell'inquadratura, rosso = in onda, verde = anteprima.
+function wirecastKeys() {
+  const now = state.live?.wirecast, s = now?.on && now.s || {}, layer = (s.layers || [])[fullest(s.layers || [])];
+  document.querySelectorAll("#deck .key[data-wirecast]").forEach((b) => {
+    const [action, n] = b.dataset.wirecast.split(" "), shot = action === "shot" && layer?.shots[n - 1], label = b.querySelector(".label");
+    b.classList.toggle("on", !!shot && shot[0] === layer.live || action === "auto" && !!s.auto);
+    b.classList.toggle("preview", !!shot && shot[0] === layer.pre && layer.pre !== layer.live);
+    b.classList.toggle("muted", action === "mute" && !!s.mute);
+    const text = shot && shot[1] && /^Shot \d+$/.test(b.dataset.label) ? shot[1] : b.dataset.label;
+    if (label.textContent !== text) label.textContent = text;
+  });
 }
 PANELS["wirecast-shots"] = wirecastShots;
 HELP.wirecast = () => el("div", { className: "help" }, el("h3", { textContent: "Wirecast non è aperto" }),

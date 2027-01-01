@@ -183,8 +183,10 @@ def status():
     show("Indirizzo", address)
     if expiry(address):
         show("Certificato", expiry(address))
-    target = (state["computers"] or {}).get("target", "mac")
-    show("Comanda", "Mac" if target == "mac" else settings["pc_name"])
+    many = state["computers"] or {}
+    for item in many.get("list", []):
+        used = item["id"] == many["current"]
+        show("Comanda" if used else "Altro", item["name"] + ("" if many["seen"].get(item["id"]) else ", non risponde"))
     show("Computer", f"collegato via {state['via']}" if state["device"] else "NON collegato")
     show("Profilo", f"{doc['profiles'][doc['active']]['name']} ({len(doc['profiles'])} in tutto)")
     show("OBS", "collegato" if state["obs"]["online"] else "non collegato")

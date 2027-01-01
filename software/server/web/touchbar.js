@@ -14,6 +14,7 @@ function showRow(name) { row = row === name ? "" : name; renderTouch(); }
 function renderTouch() {
   const on = touch();
   document.body.classList.toggle("touch", on);
+  twoRows();
   $("#strip").hidden = $("#ctrl").hidden = $("#esc").hidden = !on;
   $("#totouch").hidden = on;
   if (!$("#totouch").firstChild) { $("#totouch").append(iconNode("svg:touchbar")); $("#totouch").onclick = () => sendWs({ bar_style: "touch" }); }
@@ -76,6 +77,10 @@ function systemKeys() {
     m("mute", "muto", "Muto"), m("voldown", "volmeno", "Meno volume"), m("volup", "volpiu", "Più volume"),
     barKey("Passa alla dock", () => { row = ""; sendWs({ bar_style: "dock" }); }, iconNode("svg:griglia"), el("small", { textContent: "Dock" }))];
 }
+// Due righe con il mouse (finestra dell'app, browser su un computer). Mai sul display, che si tocca.
+const narrow = matchMedia("(pointer:fine) and (min-height:440px) and (max-width:1560px)");
+const twoRows = () => document.body.classList.toggle("tworow", touch() && narrow.matches && (!!window.COCKPIT || !["localhost", "127.0.0.1"].includes(location.hostname)));
+narrow.addEventListener("change", () => { if (state) { twoRows(); edges(); } });
 // Sfumatura dove c'e' altro da vedere: la barra scorre col dito.
 function edges() {
   const mid = $("#mid"), rest = mid.scrollWidth - mid.clientWidth - mid.scrollLeft;

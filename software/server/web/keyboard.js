@@ -48,15 +48,19 @@ if (location.hostname === "localhost") {
   document.addEventListener("focusin", (e) => { if (typable(e.target)) showKeyboard(e.target); });
   document.addEventListener("focusout", (e) => {
     if (typable(e.relatedTarget)) return;
-    $("#keyboard").hidden = true;
-    document.body.classList.remove("typing");
+    // Un attimo dopo: se la pagina si spostasse subito, il tocco sul pulsante "Salva" andrebbe a vuoto.
+    setTimeout(() => {
+      if (typable(document.activeElement)) return;
+      $("#keyboard").hidden = true;
+      document.body.classList.remove("typing");
+    }, 300);
   });
 }
 
 // "Scrivi": manda un testo al computer in uso, nel programma davanti.
 function openWrite() {
-  const box = $("#write"), names = { mac: state.settings.platform === "mac" ? "Mac" : "PC 1", pc: state.settings.pc_name };
-  const target = state.computers?.target || "mac", front = target === "mac" && state.apps.front ? `, in ${appName(state.apps.front)}` : "";
+  const box = $("#write"), { id: target, name } = state.computer;
+  const front = state.computers?.target !== "pc" && state.apps.front ? `, in ${appName(state.apps.front)}` : "";
   const text = el("input", { type: "text", maxLength: 300, placeholder: "Testo da scrivere", autocomplete: "off" });
   const buttons = [];
   const send = (enter) => async () => {
@@ -70,7 +74,7 @@ function openWrite() {
     text.focus();
   };
   buttons.push(el("button", { className: "yes", textContent: "Scrivi", onclick: send(false) }), el("button", { textContent: "Scrivi e Invio ↵", onclick: send(true) }));
-  box.replaceChildren(el("label", {}, `Scrive su ${names[target]}${front}, dove si trova il cursore`, text),
+  box.replaceChildren(el("label", {}, `Scrive su ${name}${front}, dove si trova il cursore`, text),
     el("div", { className: "row" }, ...buttons, el("button", { textContent: "✕ Chiudi", onclick: () => { box.hidden = true; box.replaceChildren(); } })));
   $("#picker").hidden = true;
   box.hidden = false;

@@ -153,6 +153,9 @@ struct Config: Codable {
     var bluetooth: Bool?  // assente = attivo
     var dock: Bool?  // assente = icona nel Dock
     var raspberry: String?  // ultimo indirizzo visto
+    var cockpit: String?  // indirizzo del Cockpit mostrato nella finestra, se ce n'e' piu' d'uno
+    var puntina: Bool?  // finestra Cockpit sempre in primo piano
+    var finestra: Bool?  // finestra Cockpit aperta: torna al prossimo avvio
     var novita: Bool?  // assente = avvisa quando esce una versione nuova
     var solo_locale = false  // true: accetta solo collegamenti da questo Mac
 
@@ -185,6 +188,7 @@ final class Session {
 final class Receiver {
     var config: Config
     let dryRun: Bool
+    var beforeKeys: () -> Void = {}  // la finestra Cockpit lascia la tastiera prima che partano i tasti
     var onChange: () -> Void = {}
     var onAddress: () -> Void = {}  // indirizzo nuovo del Raspberry, da salvare
     private(set) var problem = ""
@@ -239,10 +243,20 @@ final class Receiver {
         return config.raspberry ?? "becockpit.local"
     }
 
-    /// Collegamento firmato per entrare nel configuratore senza PIN (vale 2 minuti, una volta sola).
-    func configuratorURL() -> URL? {
+    /// Cockpit collegati adesso via rete.
+    var cockpits: [String] {
+        Set(sessions.values.filter(\.trusted).compactMap { session -> String? in
+            guard case .hostPort(host: .ipv4(let address), port: _)? = session.connection?.endpoint else { return nil }
+            return "\(address)".components(separatedBy: "%")[0]
+        }).sorted()
+    }
+
+    func cockpitURL() -> URL? { configuratorURL(config.cockpit) }
+
+    /// Collegamento firmato per entrare senza PIN (vale 2 minuti, una volta sola).
+    func configuratorURL(_ chosen: String? = nil) -> URL? {
         guard !config.token.isEmpty else { return nil }
-        let host = raspberry
+        let host = chosen ?? raspberry
         let now = Int(Date().timeIntervalSince1970), once = UUID().uuidString
         let sign = HMAC<SHA256>.authenticationCode(for: Data("login \(now) \(once)".utf8), using: SymmetricKey(data: Data(config.token.utf8)))
         return URL(string: "http://\(host):8080/entra?t=\(now)&n=\(once)&m=\(sign.map { String(format: "%02x", $0) }.joined())")
@@ -364,6 +378,7 @@ final class Receiver {
         }
         if dryRun { print(description); fflush(stdout); return "OK" }
         guard AXIsProcessTrusted() else { return "ERR manca il permesso Accessibilita sul Mac" }
+        beforeKeys()
         action()
         return "OK"
     }
@@ -400,6 +415,7 @@ enum News {
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     lazy var configurator = Configurator(receiver)
+    lazy var cockpit = Cockpit(receiver)
     let receiver: Receiver, url: URL
     var item: NSStatusItem!
     var window: NSWindow?
@@ -425,7 +441,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // All'accesso parte in silenzio, se non c'e' niente da sistemare.
             let event = NSAppleEventManager.shared().currentAppleEvent
             let atLogin = event?.eventID == kAEOpenApplication && event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
-            if !atLogin || receiver.config.token.isEmpty || !AXIsProcessTrusted() { showWindow() }
+            cockpit.pinned = receiver.config.puntina == true
+            cockpit.onPin = { [weak self] in
+                guard let self else { return }
+                self.receiver.config.puntina = $0 ? true : nil
+                try? self.receiver.config.save(self.url)
+            }
+            cockpit.onOpen = { [weak self] in self?.remember(open: $0) }
+            receiver.beforeKeys = { [weak self] in guard let cockpit = self?.cockpit else { return }; let held = cockpit.release(), ours = cockpit.giveBack(); if held || ours { usleep(100_000) } }
+            if receiver.config.token.isEmpty || !AXIsProcessTrusted() { showWindow() }
+            else if !atLogin || receiver.config.finestra == true { cockpit.show() }
             receiver.onAddress = { [weak self] in if let self { try? self.receiver.config.save(self.url) } }
             Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.updateStatus(); self?.configurator.copyFromRaspberry() }
             NSApp.mainMenu = editMenu()
@@ -436,8 +461,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // Riaprendo l'app dal Finder si rivede la finestra, anche se l'icona nella barra e' nascosta.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        showWindow()
+        if receiver.config.token.isEmpty || !AXIsProcessTrusted() { showWindow() } else { cockpit.show() }
         return false
+    }
+
+    func applicationWillTerminate(_ notification: Notification) { cockpit.onOpen = { _ in } }  // uscendo resta "aperta"
+
+    private func remember(open: Bool) {
+        guard receiver.config.finestra != open else { return }
+        receiver.config.finestra = open
+        try? receiver.config.save(url)
+    }
+
+    @objc func pinCockpit() { cockpit.togglePin() }
+
+    @objc func openCockpit() { cockpit.show() }
+
+    @objc func chooseCockpit(_ sender: NSMenuItem) {
+        receiver.config.cockpit = sender.representedObject as? String
+        try? receiver.config.save(url)
+        if cockpit.panel != nil { cockpit.load() }
+        cockpit.show()
     }
 
     func checkNews() {
@@ -486,6 +530,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func showWindow() {
         if window == nil {
             let buttons = NSStackView(views: [
+                NSButton(title: "Apri il Cockpit", target: self, action: #selector(openCockpit)),
                 NSButton(title: "Profili…", target: self, action: #selector(openProfiles)),
                 NSButton(title: "Impostazioni (nel browser)…", target: self, action: #selector(openConfigurator)),
                 NSButton(title: "Consenti di premere i tasti…", target: self, action: #selector(openAccessibility)),
@@ -516,7 +561,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Tasto destro sull'icona nel Dock: le stesse voci della barra dei menu.
     func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
         let menu = NSMenu()
-        for (title, action) in [("Profili…", #selector(openProfiles)), ("Impostazioni (nel browser)…", #selector(openConfigurator))] {
+        for (title, action) in [("Apri il Cockpit", #selector(openCockpit)), ("Profili…", #selector(openProfiles)),
+                                ("Impostazioni (nel browser)…", #selector(openConfigurator)), ("Stato dell'app", #selector(showWindow))] {
             menu.addItem(withTitle: title, action: action, keyEquivalent: "").target = self
         }
         return menu
@@ -555,14 +601,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         _ = add(statusText)
         if let latest { _ = add("Scarica la versione \(latest)…", #selector(openUpdate)) }
+        _ = add("Apri il Cockpit", #selector(openCockpit))
+        add("Cockpit sempre in primo piano", #selector(pinCockpit)).state = cockpit.pinned ? .on : .off
+        let hosts = Set(receiver.cockpits + [receiver.config.cockpit].compactMap { $0 }).sorted()
+        if hosts.count > 1 {  // con piu' di un Cockpit si sceglie quale vedere
+            let choice = add("Cockpit da mostrare"), list = NSMenu()
+            for host in hosts {
+                let entry = NSMenuItem(title: host, action: #selector(chooseCockpit), keyEquivalent: "")
+                entry.target = self
+                entry.representedObject = host
+                entry.state = host == (receiver.config.cockpit ?? receiver.raspberry) ? .on : .off
+                list.addItem(entry)
+            }
+            choice.submenu = list
+        }
         _ = add("Profili…", #selector(openProfiles))
         _ = add("Impostazioni (nel browser)…", #selector(openConfigurator))
-        _ = add("Apri BeCockpit", #selector(showWindow))
+        _ = add("Stato dell'app", #selector(showWindow))
         _ = add("Indirizzo: \(ProcessInfo.processInfo.hostName), porta \(receiver.config.porta)")
         _ = add("Bluetooth: \(receiver.bluetooth?.status ?? "disattivato")")
         if !AXIsProcessTrusted() { _ = add("Consenti di premere i tasti…", #selector(openAccessibility)) }
         menu.addItem(.separator())
         _ = add("Imposta token…", #selector(askToken))
+        if !receiver.config.token.isEmpty { _ = add("Copia il token per un altro Mac", #selector(copyToken)) }
         add("Mostra nel Dock", #selector(toggleDock)).state = receiver.config.dock == false ? .off : .on
         add("Apri all'accesso", #selector(toggleLogin)).state = SMAppService.mainApp.status == .enabled ? .on : .off
         add("Avvisa delle nuove versioni", #selector(toggleNews)).state = receiver.config.novita == false ? .off : .on
@@ -582,6 +643,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Aggiunge l'app all'elenco delle Impostazioni, poi apre la pagina giusta.
         AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+    }
+
+    /// Per comandare un altro Mac serve la' lo stesso token. Le app che ricordano gli appunti non lo conservano.
+    @objc func copyToken() {
+        let board = NSPasteboard.general
+        board.clearContents()
+        board.setString(receiver.config.token, forType: .string)
+        board.setString("", forType: NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType"))
+        show("Token copiato. Sull'altro Mac apri BeCockpit, premi Imposta token… e incollalo. È come una password: non mandarlo ad altri.")
     }
 
     @objc func askToken() {

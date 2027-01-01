@@ -15,9 +15,9 @@ BeCockpit è un software. Lo schermo può essere un iPad che hai già, oppure un
 | Che cosa costruisci | niente | il case, da stampare e montare |
 | Tasti fisici e manopola | no | **sì** (previsti, non ancora provati dal vero) |
 | Si accende da sola | Docker deve essere avviato e il tablet sbloccato | **sì**, parte a tutto schermo |
-| Con il Mac spento | non funziona | resta accesa, e può comandare un secondo computer |
+| Con il Mac spento | non funziona | resta accesa, e può comandare altri computer |
 | Collegamento | rete di casa | rete di casa, Bluetooth di riserva (sperimentale) |
-| Secondo computer senza app | chiavetta ESP32-S3 | ESP32-S3 oppure ESP32-C3 |
+| Altri computer, senza app | chiavetta ESP32-S3 | ESP32-S3 oppure ESP32-C3 |
 | Autorizzare un altro dispositivo | con il PIN | sul display, oppure con il PIN |
 | Batteria | quella del tablet | con la scheda X1201 (non ancora provata) |
 
@@ -29,7 +29,7 @@ BeCockpit è un software. Lo schermo può essere un iPad che hai già, oppure un
 - **Server**: conserva i profili e prepara le schermate. Gira sul Mac (Docker) o sul Raspberry. Serve sempre.
 - **Schermo**: iPad, tablet, telefono, browser o il display del dispositivo.
 - **App per Mac**: riceve i comandi e preme i tasti. Serve in tutti e due i casi.
-- **ESP32**: un piccolo ricevitore che si presenta come una tastiera. Serve solo per un secondo computer su cui non vuoi installare nulla.
+- **ESP32**: un piccolo ricevitore che si presenta come una tastiera. Serve solo per i computer su cui non vuoi installare nulla.
 
 ### Browser, app per Mac o ESP32?
 | | Browser (web) | App per Mac | ESP32-S3 (chiavetta USB) | ESP32-C3 (Bluetooth) |
@@ -47,7 +47,7 @@ BeCockpit è un software. Lo schermo può essere un iPad che hai già, oppure un
 | Impostazioni | sì | no, si aprono nel browser | no | no |
 | Stato | in uso | in uso | provato su un Mac; Windows mai provato | provato su un Mac; Windows mai provato |
 
-**In breve:** per comandare un Mac bastano il server e l'app. Il browser è lo schermo, e serve anche per configurare. L'ESP32 serve solo per un secondo computer.
+**In breve:** per comandare un Mac bastano il server e l'app. Il browser è lo schermo, e serve anche per configurare. L'ESP32 serve solo per i PC, o per computer senza l'app.
 
 OBS è un caso a parte: il server gli parla direttamente in rete, senza passare dall'app né dall'ESP32.
 
@@ -155,7 +155,7 @@ L'app si trova in `software/app/build/BeCockpit.app`.
 ### Collegarla
 1. Concedi il permesso **Accessibilità** quando viene chiesto: senza, l'app non può premere i tasti.
 2. Premi **Imposta token…** e incolla il token del server.
-3. Solo con il Raspberry: la finestra dell'app mostra un indirizzo. Sul display tieni premuto ☰ per un secondo, apri le impostazioni e scrivilo in **Indirizzo del Mac con BeCockpit**.
+3. Solo con il Raspberry: la finestra dell'app mostra un indirizzo. Sul display tieni premuto ☰ per un secondo, apri le impostazioni e scrivilo in **Computer da comandare**, alla voce **Indirizzo del Mac**.
 4. Premi **Salva impostazioni** e poi **Prova collegamento**.
 5. Sul Mac scegli la tastiera giusta: per quella italiana, la sorgente "Italiano - PRO".
 
@@ -166,7 +166,9 @@ L'app si trova in `software/app/build/BeCockpit.app`.
 | Bluetooth | collegamento di riserva (sperimentale) |
 | Automazione | solo per Wirecast |
 
-L'app resta in ascolto anche a finestra chiusa. Si riapre dall'icona nel Dock.
+**Hai più di un Mac?** Installa l'app su ognuno, con lo stesso token: il menu dell'app ha **Copia il token per un altro Mac**. Poi [aggiungili all'elenco](MANUALE-USO.md#12-più-computer).
+
+L'app resta in ascolto anche a finestra chiusa. Con un clic sull'icona nel Dock si apre il Cockpit.
 
 ## 5. Blender, Logic Pro, OBS e Wirecast
 - **Blender** (4.2 o successivo): scarica `becockpit-blender.zip` dalla stessa pagina dell'app e trascinalo nella finestra di Blender. Tutto il resto è nella [guida per Blender](BLENDER.md).
@@ -174,11 +176,11 @@ L'app resta in ascolto anche a finestra chiusa. Si riapre dall'icona nel Dock.
 - **OBS**: Strumenti > Impostazioni server WebSocket, attivalo. Poi scrivi indirizzo, porta e password nelle impostazioni della pulsantiera.
 - **Wirecast**: alla prima apertura della pagina Regia, macOS chiede il permesso di controllarlo.
 
-## 6. Un PC o un secondo computer, con ESP32 (facoltativo)
-Sul Mac basta l'app. Per un computer senza app serve una scheda ESP32, che si presenta come una tastiera:
+## 6. Un PC o altri computer, con ESP32 (facoltativo)
+Su ogni Mac basta l'app. Per un computer senza app serve una scheda ESP32, che si presenta come una tastiera:
 
-- **ESP32-S3 mini** (consigliata): si attacca alla USB del computer e riceve i comandi via Wi-Fi. Va bene anche senza Raspberry.
-- **ESP32-C3 mini**: si attacca al Raspberry e fa da tastiera Bluetooth.
+- **ESP32-S3 mini** (consigliata): si attacca alla USB del computer e riceve i comandi via Wi-Fi. Va bene anche senza Raspberry. Ne serve una per computer.
+- **ESP32-C3 mini**: si attacca al Raspberry e fa da tastiera Bluetooth. Comanda un computer solo.
 
 Su un PC **non funziona tutto**. Che cosa va, che cosa no e come si prepara la scheda: [BeCockpit su un PC, con ESP32](USO-SU-PC.md). Con Windows non è mai stato provato.
 
