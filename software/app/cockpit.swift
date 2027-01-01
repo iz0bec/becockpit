@@ -28,7 +28,9 @@ final class Cockpit: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
     var onPin: (Bool) -> Void = { _ in }
     var pinned = false { didSet { applyPin() } }  // sempre davanti a tutto; di partenza e' una finestra normale
     var link: (() -> URL?)?  // per i test
-    private let pin = PinButton()
+    var choices: () -> NSMenu = { NSMenu() }  // elenco dei Cockpit
+    private let pin = PinButton(), chooser = PinButton()
+    private var host = "", lost: Date?
     private var home: String?  // indirizzo del Cockpit: fuori di li' la finestra non va
     private var last: NSRunningApplication?, retry: Timer?
 
@@ -93,9 +95,16 @@ final class Cockpit: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
         pin.isBordered = false
         pin.target = self
         pin.action = #selector(togglePin)
-        pin.frame = NSRect(x: 0, y: 0, width: 34, height: 28)
+        chooser.isBordered = false
+        chooser.target = self
+        chooser.action = #selector(choose)
+        chooser.font = .systemFont(ofSize: 12)
+        chooser.contentTintColor = .secondaryLabelColor
+        chooser.toolTip = "Scegli quale Cockpit mostrare"
         let corner = NSTitlebarAccessoryViewController()
-        corner.view = pin
+        corner.view = NSView(frame: NSRect(x: 0, y: 0, width: 34, height: 28))
+        corner.view.addSubview(chooser)
+        corner.view.addSubview(pin)
         corner.layoutAttribute = .right
         panel.addTitlebarAccessoryViewController(corner)
         if let frame { panel.setFrame(frame, display: false) } else {
@@ -107,6 +116,33 @@ final class Cockpit: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
         applyPin()
         fit()
         load()
+        showName()
+    }
+
+    @objc private func choose() { choices().popUp(positioning: nil, at: NSPoint(x: 0, y: chooser.isFlipped ? chooser.bounds.maxY + 4 : -4), in: chooser) }
+
+    /// Nella barra del titolo basta la prima parola, "Raspberry ▾", se non ce n'e' un altro uguale.
+    private func showName() {
+        let parts = receiver.name(receiver.shown).components(separatedBy: " · ")
+        let same = (receiver.config.nomi ?? [:]).values.filter { $0.hasPrefix(parts[0] + " · ") }.count > 1
+        let title = (same ? parts.last! : parts[0]) + " ▾"
+        guard let corner = chooser.superview, chooser.title != title || corner.frame.width < 40 else { return }
+        chooser.title = title
+        chooser.sizeToFit()
+        let width = min(chooser.frame.width, 190)
+        chooser.frame = NSRect(x: 0, y: 0, width: width, height: 28)
+        pin.frame = NSRect(x: width, y: 0, width: 34, height: 28)
+        corner.setFrameSize(NSSize(width: width + 34, height: 28))
+    }
+
+    /// Ogni secondo. Se non si e' scelto un Cockpit e quello mostrato si spegne, dopo 10 s si passa a quello acceso.
+    func check() {
+        guard panel != nil, link == nil else { return }
+        showName()
+        let here = receiver.cockpits
+        guard receiver.config.cockpit == nil, !here.isEmpty, !here.contains(host) else { return lost = nil }
+        lost = lost ?? Date()
+        if lost!.timeIntervalSinceNow < -10 { lost = nil; load() }
     }
 
     /// Sotto 800x480 (o 480x800) la pagina si rimpicciolisce in proporzione. Sopra non si ingrandisce:
@@ -135,6 +171,7 @@ final class Cockpit: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
 
     func load() {
         retry?.invalidate()
+        host = receiver.shown
         let open = { [weak self] (url: URL?) in
             guard let self else { return }
             self.home = url?.host
@@ -144,7 +181,7 @@ final class Cockpit: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
     }
 
     private func wait(_ text: String) {
-        view?.loadHTMLString("<meta charset=utf-8><body style='background:#0f1117;color:#8b93a7;font:18px system-ui;display:grid;place-items:center;height:90vh;text-align:center'>\(text)", baseURL: nil)
+        view?.loadHTMLString("<meta charset=utf-8><body style='background:#0f1117;color:#8b93a7;font:18px system-ui;display:grid;place-items:center;height:90vh;text-align:center'><div>\(text)</div>", baseURL: nil)
         retry?.invalidate()
         retry = Timer.scheduledTimer(withTimeInterval: 4, repeats: false) { [weak self] _ in self?.load() }
     }
@@ -195,7 +232,7 @@ final class Cockpit: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
         return nil
     }
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-        if (error as NSError).code != NSURLErrorCancelled { wait("Il Cockpit non risponde. Riprovo…") }
+        if (error as NSError).code != NSURLErrorCancelled { wait("Questo Cockpit non risponde. Riprovo…<br><br><small>Per usarne un altro, tocca il nome in alto a destra.</small>") }
     }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { load() }
 

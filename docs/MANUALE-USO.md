@@ -181,7 +181,10 @@ Con due monitor puoi tenere il Cockpit su uno e lavorare sull'altro. Il modo mig
 - **Pulsante giallo**: la riduce nel Dock. **Pulsante rosso**: la chiude, e l'app resta in ascolto. Per riaverla, clicca l'icona di BeCockpit nel Dock.
 - **Puntina** in alto a destra: la tiene sempre davanti a tutto. Un altro clic la libera.
 - Prende la tastiera solo mentre scrivi in un suo campo.
-- Con più di una pulsantiera, nel menu scegli quale mostrare.
+- **Con più di un Cockpit** (per esempio il Raspberry e uno con Docker), accanto alla puntina c'è il nome di quello mostrato: cliccalo e scegli l'altro. La stessa scelta è nel Dock, con il tasto destro sull'icona di BeCockpit, in **Cockpit da mostrare**.
+  - **Automatico: quello acceso** è la scelta di partenza: se quello mostrato si spegne, dopo circa 10 secondi la finestra passa all'altro. Non torna indietro da sola quando il primo si riaccende.
+  - Se invece ne scegli uno per nome, la finestra resta su quello e lo aspetta anche da spento.
+  - Ogni Cockpit deve conoscere l'indirizzo del Mac e avere lo stesso token. Profili e impostazioni sono separati.
 
 Anche il **browser** va bene, ma quando ci clicchi passa davanti lui. Perciò, se premi un tasto per un programma che è aperto ma non è davanti, la pulsantiera chiede:
 

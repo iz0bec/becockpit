@@ -1255,8 +1255,10 @@ async def bluetooth(request):
 
 
 async def https_name(request):
-    """L'app per Mac chiede se c'e' un indirizzo HTTPS: la sua finestra usa quello, se il Mac lo riconosce."""
-    return web.json_response({"name": os.environ.get("BECOCKPIT_HTTPS", "")})
+    """L'app per Mac chiede se c'e' un indirizzo HTTPS (la sua finestra usa quello, se il Mac lo riconosce) e dove gira il
+    programma, per distinguere un Cockpit dall'altro nell'elenco."""
+    kind = "raspberry" if can_power() else "docker" if os.environ.get("BECOCKPIT_CONTAINER") else ""
+    return web.json_response({"name": os.environ.get("BECOCKPIT_HTTPS", ""), "kind": kind})
 
 
 async def answer_app(request):

@@ -153,7 +153,8 @@ struct Config: Codable {
     var bluetooth: Bool?  // assente = attivo
     var dock: Bool?  // assente = icona nel Dock
     var raspberry: String?  // ultimo indirizzo visto
-    var cockpit: String?  // indirizzo del Cockpit mostrato nella finestra, se ce n'e' piu' d'uno
+    var cockpit: String?  // indirizzo del Cockpit scelto per la finestra; assente = quello acceso
+    var nomi: [String: String]?  // Cockpit gia' visti: indirizzo e nome, per sceglierli anche da spenti
     var puntina: Bool?  // finestra Cockpit sempre in primo piano
     var finestra: Bool?  // finestra Cockpit aperta: torna al prossimo avvio
     var novita: Bool?  // assente = avvisa quando esce una versione nuova
@@ -182,6 +183,7 @@ final class Session {
     var buffer = Data()
     var lastSeq: UInt32 = 0
     var trusted = false
+    var seen = Date()  // ultimo comando: se al Cockpit si stacca la corrente, il collegamento sembra ancora aperto
     init(_ connection: NWConnection?) { self.connection = connection }
 }
 
@@ -233,27 +235,52 @@ final class Receiver {
 
     /// Indirizzo del Raspberry: quello del collegamento in corso, altrimenti l'ultimo visto.
     var raspberry: String {
-        for session in sessions.values where session.trusted {
-            if case .hostPort(host: .ipv4(let address), port: _)? = session.connection?.endpoint {
-                let host = "\(address)".components(separatedBy: "%")[0]
-                if config.raspberry != host { config.raspberry = host; if !dryRun { onAddress() } }
-                return host
-            }
-        }
-        return config.raspberry ?? "becockpit.local"
+        let here = cockpits
+        if let known = config.raspberry, here.isEmpty || here.contains(known) { return known }
+        guard let host = here.first else { return "becockpit.local" }
+        config.raspberry = host
+        if !dryRun { onAddress() }
+        return host
     }
 
     /// Cockpit collegati adesso via rete.
     var cockpits: [String] {
-        Set(sessions.values.filter(\.trusted).compactMap { session -> String? in
+        Set(sessions.values.filter { $0.trusted && $0.seen.timeIntervalSinceNow > -40 }.compactMap { session -> String? in
             guard case .hostPort(host: .ipv4(let address), port: _)? = session.connection?.endpoint else { return nil }
             return "\(address)".components(separatedBy: "%")[0]
         }).sorted()
     }
 
+    /// Cockpit della finestra: quello scelto, altrimenti quello acceso.
+    var shown: String { config.cockpit ?? raspberry }
+
+    /// Nome da mostrare: "Raspberry · becockpit.casa.lan", oppure l'indirizzo.
+    func name(_ host: String) -> String { config.nomi?[host] ?? host }
+
+    /// Chiede una volta a ogni Cockpit collegato come si chiama.
+    func learnNames() {
+        for host in cockpits where asked.insert(host).inserted {
+            guard let ask = URL(string: "http://\(host):8080/https") else { continue }
+            URLSession(configuration: .ephemeral).dataTask(with: URLRequest(url: ask, timeoutInterval: 3)) { data, _, _ in
+                let found = data.flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } ?? [:]
+                let kind = ["raspberry": "Raspberry", "docker": "Docker"][found["kind"] ?? ""]
+                let site = (found["name"] ?? "").range(of: "^[A-Za-z0-9.-]{3,100}$", options: .regularExpression) != nil ? found["name"]! : host
+                let name = [kind, site].compactMap { $0 }.joined(separator: " · ")
+                DispatchQueue.main.async {
+                    guard self.config.nomi?[host] != name else { return }
+                    self.config.nomi = (self.config.nomi ?? [:]).filter { $0.value != name || $0.key == self.config.cockpit }  // ha cambiato indirizzo
+                    self.config.nomi?[host] = name
+                    if !self.dryRun { self.onAddress() }
+                }
+            }.resume()
+        }
+        asked.formIntersection(cockpits)  // chi torna dopo uno spegnimento puo' essere stato aggiornato
+    }
+    private var asked: Set<String> = []
+
     /// Indirizzo per la finestra Cockpit. HTTPS se il Cockpit ce l'ha e questo Mac lo riconosce: cifrato, e con il terminale.
     func cockpitURL(then done: @escaping (URL?) -> Void) {
-        let host = config.cockpit ?? raspberry, plain = { done(self.configuratorURL(host)) }
+        let host = shown, plain = { done(self.configuratorURL(host)) }
         let session = URLSession(configuration: .ephemeral)
         guard let ask = URL(string: "http://\(host):8080/https") else { return plain() }
         session.dataTask(with: URLRequest(url: ask, timeoutInterval: 3)) { data, _, _ in
@@ -342,6 +369,7 @@ final class Receiver {
         else { return "ERR firma" }
         guard seq > session.lastSeq else { return "ERR sequenza" }
         session.lastSeq = seq
+        session.seen = Date()
         if !session.trusted { session.trusted = true; onChange() }
         return run(command)
     }
@@ -482,12 +510,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.receiver.config.puntina = $0 ? true : nil
                 try? self.receiver.config.save(self.url)
             }
+            cockpit.choices = { [weak self] in self?.cockpitMenu() ?? NSMenu() }
             cockpit.onOpen = { [weak self] in self?.remember(open: $0) }
             receiver.beforeKeys = { [weak self] in guard let cockpit = self?.cockpit else { return }; let held = cockpit.release(), ours = cockpit.giveBack(); if held || ours { usleep(100_000) } }
             if receiver.config.token.isEmpty || !AXIsProcessTrusted() { showWindow() }
             else if !atLogin || receiver.config.finestra == true { cockpit.show() }
             receiver.onAddress = { [weak self] in if let self { try? self.receiver.config.save(self.url) } }
-            Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.updateStatus(); self?.configurator.copyFromRaspberry() }
+            Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.updateStatus(); self?.configurator.copyFromRaspberry(); self?.receiver.learnNames(); self?.cockpit.check() }
             NSApp.mainMenu = editMenu()
             DispatchQueue.main.asyncAfter(deadline: .now() + 30) { [weak self] in self?.checkNews() }
             Timer.scheduledTimer(withTimeInterval: 24 * 3600, repeats: true) { [weak self] _ in self?.checkNews() }
@@ -517,6 +546,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         try? receiver.config.save(url)
         if cockpit.panel != nil { cockpit.load() }
         cockpit.show()
+    }
+
+    /// Elenco dei Cockpit: lo stesso nella finestra, nel Dock e nella barra dei menu.
+    func cockpitMenu() -> NSMenu {
+        let list = NSMenu(), chosen = receiver.config.cockpit, here = receiver.cockpits
+        func add(_ title: String, _ host: String?) {
+            let entry = NSMenuItem(title: title, action: #selector(chooseCockpit), keyEquivalent: "")
+            entry.target = self
+            entry.representedObject = host
+            entry.state = host == chosen ? .on : .off
+            list.addItem(entry)
+        }
+        add("Automatico: quello acceso", nil)
+        list.addItem(.separator())
+        for host in Set(here + Array((receiver.config.nomi ?? [:]).keys) + [receiver.shown]).sorted(by: { receiver.name($0) < receiver.name($1) }) {
+            add(receiver.name(host) + (here.contains(host) ? "" : " (non collegato)"), host)
+        }
+        return list
     }
 
     func checkNews() {
@@ -600,6 +647,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                 ("Impostazioni (nel browser)…", #selector(openConfigurator)), ("Stato dell'app", #selector(showWindow))] {
             menu.addItem(withTitle: title, action: action, keyEquivalent: "").target = self
         }
+        menu.insertItem(withTitle: "Cockpit da mostrare", action: nil, keyEquivalent: "", at: 1).submenu = cockpitMenu()
         return menu
     }
 
@@ -638,18 +686,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let latest { _ = add("Scarica la versione \(latest)…", #selector(openUpdate)) }
         _ = add("Apri il Cockpit", #selector(openCockpit))
         add("Cockpit sempre in primo piano", #selector(pinCockpit)).state = cockpit.pinned ? .on : .off
-        let hosts = Set(receiver.cockpits + [receiver.config.cockpit].compactMap { $0 }).sorted()
-        if hosts.count > 1 {  // con piu' di un Cockpit si sceglie quale vedere
-            let choice = add("Cockpit da mostrare"), list = NSMenu()
-            for host in hosts {
-                let entry = NSMenuItem(title: host, action: #selector(chooseCockpit), keyEquivalent: "")
-                entry.target = self
-                entry.representedObject = host
-                entry.state = host == (receiver.config.cockpit ?? receiver.raspberry) ? .on : .off
-                list.addItem(entry)
-            }
-            choice.submenu = list
-        }
+        add("Cockpit da mostrare").submenu = cockpitMenu()
         _ = add("Profili…", #selector(openProfiles))
         _ = add("Impostazioni (nel browser)…", #selector(openConfigurator))
         _ = add("Stato dell'app", #selector(showWindow))
