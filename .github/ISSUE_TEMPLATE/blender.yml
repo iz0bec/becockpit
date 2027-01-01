@@ -1,0 +1,48 @@
+name: Richiesta per Blender
+description: Un comando, un gesto o una pagina che ti farebbe lavorare meglio in Blender
+title: "Blender: "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Grazie! Racconta un lavoro vero: aiuta a capire che cosa serve. Basta rispondere alle prime due domande.
+        La richiesta è pubblica: non scrivere PIN, token o dati personali.
+  - type: textarea
+    id: lavoro
+    attributes:
+      label: Che cosa stai facendo in Blender?
+      placeholder: "Esempio: retopology di un personaggio. Passo di continuo da Vertici a Spigoli e uso Merge."
+    validations:
+      required: true
+  - type: textarea
+    id: richiesta
+    attributes:
+      label: Che cosa vorresti sulla pulsantiera?
+      placeholder: "Esempio: Merge sempre visibile nella pagina Modella."
+    validations:
+      required: true
+  - type: dropdown
+    id: forma
+    attributes:
+      label: Come lo vorresti?
+      options:
+        - Un tasto
+        - Uno slider
+        - Una rotella
+        - Un gesto sul pad
+        - Una pagina nuova
+        - Non so, consigliami
+  - type: dropdown
+    id: frequenza
+    attributes:
+      label: Quanto spesso ti serve?
+      options:
+        - Di continuo
+        - Più volte al giorno
+        - Ogni tanto
+  - type: input
+    id: versione
+    attributes:
+      label: Versione di Blender e computer
+      placeholder: "Esempio: Blender 5.3.1, Mac con chip Apple"

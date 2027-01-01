@@ -135,10 +135,12 @@ Il browser resta autorizzato per 90 giorni.
 ## 10. Programmi con comandi speciali
 | Programma | Che cosa trovi | Stato |
 |---|---|---|
-| Blender | pad con i gesti: un dito sposta, ruota o scala; due dita girano la vista | pagina Modella confermata nell'uso |
+| [Blender](BLENDER.md) | pad con i gesti: un dito sposta, ruota o scala; due dita girano la vista | pagina Modella confermata nell'uso |
 | Logic Pro | mixer, rotelle e trasporto con i valori veri | rotelle confermate nell'uso |
 | OBS | scene, mixer, registrazione, diretta con conferma | comandi da provare dal vero |
 | Wirecast | inquadrature, messa in onda, registrazione | comandi da provare dal vero |
+
+Per Blender c'è una guida a parte, con l'add-on, i gesti e come chiedere nuove funzioni: [BeCockpit per Blender](BLENDER.md).
 
 Le scorciatoie degli altri profili pronti sono **in gran parte da provare**: se una non corrisponde, cambiala nel configuratore.
 

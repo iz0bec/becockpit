@@ -13,7 +13,7 @@ import schema_elettrico  # noqa: F401  ridisegna gli schemi dai piedini del prog
 
 DOCS = m.ROOT / "docs"
 version = re.search(r"ShortVersionString</key><string>([\d.]+)", (m.ROOT / "software/app/build.sh").read_text("utf-8"))[1]
-PARTS = [("installazione", "Installazione", "MANUALE-INSTALLAZIONE.md"), ("uso", "Uso", "MANUALE-USO.md"), ("pc", "Su un PC, con ESP32", "USO-SU-PC.md"), ("materiali", "Materiali del dispositivo", None),
+PARTS = [("installazione", "Installazione", "MANUALE-INSTALLAZIONE.md"), ("uso", "Uso", "MANUALE-USO.md"), ("blender", "Blender", "BLENDER.md"), ("pc", "Su un PC, con ESP32", "USO-SU-PC.md"), ("materiali", "Materiali del dispositivo", None),
          ("montaggio", "Montaggio del dispositivo", "MONTAGGIO.md"), ("elettrico", "Schema elettrico del dispositivo", "SCHEMA-ELETTRICO.md")]
 GITHUB = "https://github.com/iz0bec/becockpit/blob/main/docs/"
 ids = {name: f"#{key}" for key, _, name in PARTS if name} | {"MATERIALI.pdf": "#materiali"}
@@ -97,7 +97,7 @@ body = body[:spot] + f'<p class="wide">{drawing[1]}</p>' + body[spot:]
 def page(numbers):
     index = "".join(f'<a class="l{level}" href="#{anchor}" data-page="{numbers.get(anchor, "")}"><span>{html.escape(title)}</span><i></i></a>' for level, anchor, title in toc)
     return f"""<!DOCTYPE html><html lang="it"><meta charset="utf-8"><title>BeCockpit: manuale completo</title><style>{STYLE}</style>
-<div class="cover"><h1>BeCockpit</h1><div class="slogan">Ridai la Touch Bar al tuo Mac</div><img src="{image}/ipad-schermo.png" alt="">
+<div class="cover"><h1>BeCockpit</h1><div class="slogan">Ridai la Touch Bar al tuo Mac e non solo...</div><img src="{image}/ipad-schermo.png" alt="">
 <p style="margin-top:8mm"><b>Manuale completo</b><br>Sul tuo iPad o su un dispositivo costruito da te: il risultato non cambia.</p><p>Versione {version}</p><p>Bartolomeo SANTORO IZ0BEC</p>
 <p style="font-size:9.5pt">Progetto in sviluppo, senza garanzia. Case stampato e collaudato dall'autore. Le parti non ancora provate dal vero sono segnalate.</p></div>
 <div class="toc"><h1>Indice</h1>{index}</div>{body}</html>"""

@@ -1,6 +1,6 @@
 # BeCockpit
 
-## Ridai la Touch Bar al tuo Mac  e non solo...
+## Ridai la Touch Bar al tuo Mac e non solo...
 
 ![La touch bar di BeCockpit: tasti rapidi, volume, F1-F12 e comandi del Mac](docs/img/touchbar.png)
 
@@ -71,6 +71,13 @@ modello 3D, con il collegamento al Mac simulato.*
 |---|---|
 | ![Schermata per Photoshop](docs/img/schermata-photoshop.png) | ![Schermata per Blender](docs/img/schermata-blender.png) |
 | ![Schermata per Logic Pro](docs/img/schermata-logic.png) | ![Scelta del profilo](docs/img/schermata-scelta-profilo.png) |
+
+## Per chi usa Blender
+Un pad con i gesti per spostare, ruotare e scalare, i pennelli da scultura a un tocco e la timeline sotto le dita. Un add-on collega Blender alla pulsantiera, che mostra lo stato vero. Solo per Mac, per ora.
+
+![Scolpire con BeCockpit: pennelli, dimensione e forza](docs/img/blender-scolpisci.png)
+
+**[Leggi la guida per Blender](docs/BLENDER.md)**. Ti manca un comando? L'autore spera nelle richieste della comunità: [scrivila qui](https://github.com/iz0bec/becockpit/issues/new?template=blender.yml).
 
 ## Sul Raspberry, un vero dispositivo
 Si accende con la sua schermata d'avvio e va dritto alla pulsantiera, senza mostrare il desktop. Si riavvia e si spegne dal display.

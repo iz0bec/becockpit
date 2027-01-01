@@ -169,7 +169,7 @@ L'app si trova in `software/app/build/BeCockpit.app`.
 L'app resta in ascolto anche a finestra chiusa. Si riapre dall'icona nel Dock.
 
 ## 5. Blender, Logic Pro, OBS e Wirecast
-- **Blender** (4.2 o successivo): scarica `becockpit-blender.zip` dalla stessa pagina dell'app e trascinalo nella finestra di Blender.
+- **Blender** (4.2 o successivo): scarica `becockpit-blender.zip` dalla stessa pagina dell'app e trascinalo nella finestra di Blender. Tutto il resto è nella [guida per Blender](BLENDER.md).
 - **Logic Pro**: di solito riconosce BeCockpit da solo. Altrimenti: Superfici di controllo > Configurazione > Nuovo > Installa > Mackie Control, con le porte "BeCockpit".
 - **OBS**: Strumenti > Impostazioni server WebSocket, attivalo. Poi scrivi indirizzo, porta e password nelle impostazioni della pulsantiera.
 - **Wirecast**: alla prima apertura della pagina Regia, macOS chiede il permesso di controllarlo.
