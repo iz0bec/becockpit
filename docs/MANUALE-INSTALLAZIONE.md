@@ -216,9 +216,15 @@ Prova un solo tasto prima di saldare gli altri. Le funzioni si scelgono nel conf
 ## 8. Aggiornare
 **Dalla versione 1.5 basta un tocco** sulla pulsantiera, con il Raspberry e con Docker: [come funziona](MANUALE-USO.md). Per passare **alla** 1.5 da una versione precedente, o se la pulsantiera scrive che una versione va installata a mano, usa i comandi qui sotto.
 
-**Raspberry:** dalla cartella `becockpit`, `git pull` e poi `cd software && ./install.sh`. Profili, PIN e token restano.
+**Raspberry:** dalla cartella `becockpit`:
 
-**Pulsante per aggiornare il sistema del Raspberry:** chi installa da zero ce l'ha già. Chi aggiorna con un tocco lo prepara una volta sola: dalla cartella `software`, `./sistema/installa.sh` (per toglierlo, `--togli`).
+    git fetch
+    git reset --hard origin/main
+    cd software && ./install.sh
+
+Profili, PIN e token restano. `git reset` cancella invece le modifiche che hai fatto tu ai file del programma: se ne hai, salvale prima. Un semplice `git pull` può fermarsi con un errore, se prima hai aggiornato con il pulsante.
+
+**Novità che il pulsante non installa.** Il pulsante aggiorna la pulsantiera, non il resto del Raspberry. Per avere il comando `becockpit` e il pulsante **Aggiornamento del sistema**, arrivati con la 1.6, esegui **una volta** i comandi qui sopra. Per togliere l'aggiornamento del sistema: `./sistema/installa.sh --togli`, dalla cartella `software`.
 
 **Docker:** dalla cartella `becockpit`, `git pull` e poi `cd software && docker compose up -d --build`. Profili, PIN e token restano.
 
