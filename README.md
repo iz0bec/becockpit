@@ -1,6 +1,6 @@
 # BeCockpit
 
-## Ridai la Touch Bar al tuo Mac
+## Ridai la Touch Bar al tuo Mac  e non solo...
 
 ![La touch bar di BeCockpit: tasti rapidi, volume, F1-F12 e comandi del Mac](docs/img/touchbar.png)
 
