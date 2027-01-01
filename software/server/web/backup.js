@@ -20,7 +20,7 @@ function backupForm() {
   };
   return el("div", {},
     el("h3", { textContent: "Copie di sicurezza dei profili" }),
-    el("label", { textContent: OFFLINE ? "Copie sul Mac: si creano da sole quando i profili cambiano, qui o sul Raspberry (ultime 30)." : "Una copia si crea da sola prima di ogni modifica (ultime 30)." }),
+    el("label", { textContent: OFFLINE ? "Copie sul Mac: si creano da sole quando i profili cambiano, qui o sulla pulsantiera (ultime 30)." : "Una copia si crea da sola prima di ogni modifica (ultime 30)." }),
     el("div", { className: "row" }, list,
       el("button", { textContent: "Ripristina", onclick: () => {
         if (!list.value) return toast("Nessuna copia da ripristinare");

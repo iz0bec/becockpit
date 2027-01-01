@@ -1,0 +1,20 @@
+# Copyright (C) 2026 Bartolomeo SANTORO IZ0BEC
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Uso: docker compose up -d     Istruzioni: docs/MANUALE-INSTALLAZIONE.md, "Senza Raspberry"
+services:
+  becockpit:
+    build: .
+    container_name: becockpit
+    restart: unless-stopped
+    ports:
+      - "${BECOCKPIT_PORT:-8080}:8080"
+    environment:
+      BECOCKPIT_MAC: host.docker.internal          # l'app per Mac, sullo stesso computer
+      BECOCKPIT_NAMES: "${BECOCKPIT_NAMES:-}"      # per aprirla con il nome del Mac, es. mio-mac.local
+      TZ: "${TZ:-Europe/Rome}"
+    volumes:
+      - dati:/data
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+volumes:
+  dati:

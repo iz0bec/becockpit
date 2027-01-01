@@ -763,6 +763,22 @@ class Server(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(json.loads(deck.store.config_path.read_text())["bar_style"], "touch")
         await ws.close()
 
+    async def test_container(self):
+        """In un container: nome del Mac accettato solo se indicato, indirizzo dell'app gia' pronto, mai sopra una scelta fatta."""
+        import os
+        from unittest import mock
+        import store
+        with mock.patch.dict(os.environ, {"BECOCKPIT_NAMES": "mio-mac.local, altro.local", "BECOCKPIT_MAC": "host.docker.internal"}):
+            self.assertTrue(deck_app.allowed_host("Mio-Mac.local:8080"))
+            self.assertFalse(deck_app.allowed_host("cattivo.example:8080"))
+            with tempfile.TemporaryDirectory() as folder:
+                first = store.Store(folder)
+                self.assertEqual(first.config["device_host"], "host.docker.internal")
+                first.config["device_host"] = "10.0.0.9"
+                first.save_config()
+                self.assertEqual(store.Store(folder).config["device_host"], "10.0.0.9")
+        self.assertFalse(deck_app.allowed_host("mio-mac.local:8080"))
+
     async def test_icons(self):
         """Icone personali: solo PNG vere, tolte solo se inutilizzate, dentro il file esportato."""
         import base64

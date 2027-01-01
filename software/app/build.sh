@@ -30,11 +30,11 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleIconFile</key><string>BeCockpit</string>
 <key>NSHumanReadableCopyright</key><string>Copyright (C) 2026 Bartolomeo SANTORO IZ0BEC. Licenza GPL 3.0 o successiva, senza garanzia.</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.1</string>
+<key>CFBundleShortVersionString</key><string>1.2</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>LSUIElement</key><true/>
 <key>NSBluetoothAlwaysUsageDescription</key><string>Per ricevere i comandi della pulsantiera quando la rete non c'è.</string>
-<key>NSLocalNetworkUsageDescription</key><string>Per leggere e inviare i profili al Raspberry.</string>
+<key>NSLocalNetworkUsageDescription</key><string>Per leggere e inviare i profili alla pulsantiera.</string>
 <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 <key>NSAppleEventsUsageDescription</key><string>Per mostrare e scegliere le inquadrature di Wirecast dalla pulsantiera.</string>
 </dict></plist>

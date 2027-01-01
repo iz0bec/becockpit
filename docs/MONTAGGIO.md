@@ -1,6 +1,6 @@
 # Montaggio del case
 
-Snapshot dei passi della scheda Build it. **Stampato una volta, non collaudato: vedi i punti aperti qui sotto.**
+**Case stampato una volta, non collaudato: vedi i punti aperti qui sotto.**
 
 ## Punti aperti di sicurezza
 - La posizione della USB-C sulla X1201 e i 4 mm sotto la scheda sono ipotesi: misurare prima di stampare.
@@ -89,6 +89,7 @@ Trova l'XH2.54 del pulsante esterno dalla serigrafia o dallo schema Geekworm.
 Mai una presa 5 V in/out: la spina è identica e il pulsante metterebbe i 5 V in corto.  
 Prima di collegarlo, con la scheda alimentata (celle inserite correttamente), misura i due pin: non devi leggere l'alimentazione a 5 V.  
 Confronta il valore atteso con la documentazione della scheda.  
+Dove va ogni filo: [schema elettrico](SCHEMA-ELETTRICO.md).  
 Poi spegni, scollega, togli le celle e inserisci la spina.
 
 ### 12. Sistema la prolunga microSD
@@ -127,7 +128,7 @@ Controlla che il case non traballi.
 Premi finché scattano.
 
 ### 19. Prima accensione sorvegliata
-Collega l'alimentatore alla presa del case.  
+Controlla che le celle siano già inserite, poi collega l'alimentatore alla presa del case.  
 Premi il pulsante e prova schermo, tasti e tocco.  
 Se senti odore o le celle scaldano, scollega.  
 Controlla la temperatura del Pi: il dissipatore è passivo.

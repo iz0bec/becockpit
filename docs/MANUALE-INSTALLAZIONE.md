@@ -1,22 +1,41 @@
 # BeCockpit: manuale di installazione
 
-Per l'uso di ogni giorno c'è il [manuale d'uso](MANUALE-USO.md).
+Per l'uso di ogni giorno c'è il [manuale d'uso](MANUALE-USO.md). Tutto insieme, da stampare: [manuale completo in PDF](MANUALE-COMPLETO.pdf).
 
 > **Progetto in sviluppo, senza garanzia.** Le parti non ancora provate dal vero sono segnalate.
 
-## 1. Che cosa fa ogni parte
-BeCockpit è formato da un Raspberry con lo schermo e da un programma che riceve i comandi sul computer.
+## 1. Scegli come usarla
+BeCockpit è un software. Lo schermo può essere un iPad che hai già, oppure un dispositivo costruito da te: **il risultato non cambia**.
 
-- **Raspberry**: mostra i tasti e conserva i profili. Serve sempre.
-- **App per Mac**: riceve i comandi e preme i tasti. È la scelta consigliata.
-- **Browser**: una finestra per usare o configurare la pulsantiera da un altro dispositivo. Non riceve comandi.
-- **ESP32**: un piccolo ricevitore che si presenta come una tastiera. Serve solo per un computer su cui non vuoi installare nulla.
+| | **Solo software** | **Dispositivo dedicato** |
+|---|---|---|
+| Lo schermo | il tuo iPad, tablet o telefono | display touch da 7 pollici |
+| Dove gira il server | sul Mac, in un container Docker | su un Raspberry Pi 5 |
+| Che cosa compri | niente, se hai già un tablet | Raspberry, display e materiali per il case |
+| Che cosa costruisci | niente | il case, da stampare e montare |
+| Tasti fisici e manopola | no | **sì** (previsti, non ancora provati dal vero) |
+| Si accende da sola | Docker deve essere avviato e il tablet sbloccato | **sì**, parte a tutto schermo |
+| Con il Mac spento | non funziona | resta accesa, e può comandare un secondo computer |
+| Collegamento | rete di casa | rete di casa, Bluetooth di riserva (sperimentale) |
+| Secondo computer senza app | chiavetta ESP32-S3 | ESP32-S3 oppure ESP32-C3 |
+| Autorizzare un altro dispositivo | con il PIN | sul display, oppure con il PIN |
+| Batteria | quella del tablet | con la scheda X1201 (non ancora provata) |
+
+**Uguali in tutti e due i casi:** touch bar, profili, macro, icone, programma attivo, volume, Blender, Logic Pro, OBS, Wirecast, copie di sicurezza e app per Mac. Il programma è lo stesso, e i profili passano da uno all'altro con un file.
+
+**Consiglio:** comincia dal software. Se ti piace, costruisci il dispositivo più avanti.
+
+### Le parti
+- **Server**: conserva i profili e prepara le schermate. Gira sul Mac (Docker) o sul Raspberry. Serve sempre.
+- **Schermo**: iPad, tablet, telefono, browser o il display del dispositivo.
+- **App per Mac**: riceve i comandi e preme i tasti. Serve in tutti e due i casi.
+- **ESP32**: un piccolo ricevitore che si presenta come una tastiera. Serve solo per un secondo computer su cui non vuoi installare nulla.
 
 ### Browser, app per Mac o ESP32?
 | | Browser (web) | App per Mac | ESP32-S3 (chiavetta USB) | ESP32-C3 (Bluetooth) |
 |---|---|---|---|---|
 | A cosa serve | usare e configurare la pulsantiera | comandare il Mac | comandare un computer senza app | comandare un computer senza app |
-| Dove si mette | telefono, tablet o computer | sul Mac | USB del computer da comandare | USB del Raspberry |
+| Dove si mette | telefono, tablet o computer | sul Mac | USB del computer da comandare | USB del Raspberry (solo dispositivo) |
 | Come si collega | rete di casa | rete di casa | Wi-Fi a 2,4 GHz | Bluetooth LE |
 | Da installare sul computer comandato | – | l'app | nulla | nulla, solo l'abbinamento |
 | Scorciatoie, testo e macro | li invia al computer in uso | sì | sì | sì |
@@ -24,21 +43,58 @@ BeCockpit è formato da un Raspberry con lo schermo e da un programma che riceve
 | Apre i programmi | no | **sì** | no | no |
 | Volume | no | **cursore con il livello vero** | tasti più e meno | tasti più e meno |
 | Logic, Blender, Wirecast con i valori veri | no | **sì** | no | no |
-| Modifica dei profili | sì, a Raspberry acceso | **sì, anche a Raspberry spento** | no | no |
+| Modifica dei profili | sì, a server acceso | **sì, anche a server spento** | no | no |
 | Impostazioni | sì | no, si aprono nel browser | no | no |
 | Stato | in uso | in uso | provato su un Mac; Windows mai provato | provato su un Mac; Windows mai provato |
 
-**In breve:** con un Mac bastano Raspberry e app. Il browser è comodo per configurare. L'ESP32 serve solo per un secondo computer.
+**In breve:** per comandare un Mac bastano il server e l'app. Il browser è lo schermo, e serve anche per configurare. L'ESP32 serve solo per un secondo computer.
 
-OBS è un caso a parte: il Raspberry gli parla direttamente in rete, senza passare dall'app né dall'ESP32.
+OBS è un caso a parte: il server gli parla direttamente in rete, senza passare dall'app né dall'ESP32.
 
 ## 2. Che cosa serve
+**In tutti e due i casi:** un Mac con macOS 13 o successivo.
+
+**Solo software**
+- un iPad, un tablet o un telefono sulla stessa rete del Mac
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) o [Colima](https://github.com/abiosoft/colima)
+
+**Dispositivo dedicato**
 - Raspberry Pi 5 con Raspberry Pi OS (versione con desktop) e uno schermo touch
 - un alimentatore adatto: il Pi 5 chiede 5 V 5 A. Un cavo inadatto può causare cali di tensione e rovinare i file della microSD
-- un Mac con macOS 13 o successivo, sulla stessa rete
 - facoltativi: sei tasti, una manopola, un ESP32
 
-## 3. Raspberry
+## 3. Il server
+Segui **una sola** delle due strade.
+
+### Strada A: sul Mac, senza Raspberry
+> Provata con Colima, con l'app per Mac in modalità di prova. Con Docker Desktop **non ancora provata**.
+
+1. Avvia Docker, poi apri il Terminale e scarica il progetto:
+
+       git clone https://github.com/iz0bec/becockpit.git
+       cd becockpit/software
+
+2. Avvia il server. La prima volta serve qualche minuto:
+
+       docker compose up -d
+
+3. Leggi il PIN e il token:
+
+       docker compose exec becockpit grep -E 'pin|device_token' /data/config.json
+
+4. Installa l'app per Mac (parte 4) e dalle il token. L'indirizzo dell'app è già impostato.
+5. Trova l'indirizzo del Mac in Impostazioni di Sistema > Wi-Fi > Dettagli. Sull'iPad apri `http://INDIRIZZO:8080` ed entra con il PIN.
+
+Per usarla a tutto schermo, in Safari: Condividi > **Aggiungi alla schermata Home**. Per non far spegnere lo schermo: Impostazioni dell'iPad > Schermo e luminosità > Blocco automatico.
+
+Da sapere:
+- Il Mac deve essere acceso e Docker avviato. Nelle impostazioni di Docker Desktop si può farlo partire all'accesso.
+- L'indirizzo del Mac può cambiare. Per usare il nome, avvia il server così: `BECOCKPIT_NAMES=nome-del-mac.local docker compose up -d`.
+- Se OBS è sullo stesso Mac, il suo indirizzo nelle impostazioni è `host.docker.internal`.
+- Tasti fisici, Bluetooth ed ESP32-C3 non funzionano in Docker.
+- I profili restano in un volume di Docker anche se aggiorni. `docker compose down -v` li **cancella**: prima scarica un file dal configuratore.
+
+### Strada B: su un Raspberry
 1. Installa Raspberry Pi OS con desktop e collegalo alla rete. Dagli il nome `becockpit`: lo troverai come `becockpit.local`.
 2. Scarica il progetto sul Raspberry ed entra nella cartella `software`:
 
@@ -92,15 +148,15 @@ L'app si trova in `software/app/build/BeCockpit.app`.
 
 ### Collegarla
 1. Concedi il permesso **Accessibilità** quando viene chiesto: senza, l'app non può premere i tasti.
-2. Premi **Imposta token…** e incolla il token del Raspberry.
-3. La finestra dell'app mostra un indirizzo. Sul display tieni premuto ☰ per un secondo, apri le impostazioni e scrivilo in **Indirizzo del Mac con BeCockpit**.
+2. Premi **Imposta token…** e incolla il token del server.
+3. Solo con il Raspberry: la finestra dell'app mostra un indirizzo. Sul display tieni premuto ☰ per un secondo, apri le impostazioni e scrivilo in **Indirizzo del Mac con BeCockpit**.
 4. Premi **Salva impostazioni** e poi **Prova collegamento**.
 5. Sul Mac scegli la tastiera giusta: per quella italiana, la sorgente "Italiano - PRO".
 
 | Permesso chiesto da macOS | Perché |
 |---|---|
 | Accessibilità | premere i tasti. Obbligatorio |
-| Rete locale | parlare con il Raspberry |
+| Rete locale | parlare con il server |
 | Bluetooth | collegamento di riserva (sperimentale) |
 | Automazione | solo per Wirecast |
 
@@ -132,7 +188,7 @@ L'app resta in ascolto anche a finestra chiusa. Si riapre dall'icona nel Dock.
 
 Infine, nelle impostazioni, scegli quello che usi in **Secondo computer, senza app**. Accanto a ☰ compare il pulsante per passare da un computer all'altro.
 
-## 7. Tasti fisici e manopola (facoltativi)
+## 7. Tasti fisici e manopola (solo dispositivo, facoltativi)
 > Il programma li prevede, ma **non sono ancora stati provati** con tasti veri.
 
 Servono sei switch tipo MX e una manopola EC11 o un modulo KY-040. Non servono circuito stampato, resistenze o diodi.
@@ -141,7 +197,7 @@ Servono sei switch tipo MX e una manopola EC11 o un modulo KY-040. Non servono c
 
 ![Schema dei collegamenti di tasti e manopola](img/schema-collegamenti.svg)
 
-Lo schema è anche nel [PDF dei materiali](MATERIALI.pdf), con le foto dei pezzi, da stampare e tenere accanto.
+Lo schema è anche nel [PDF dei materiali](MATERIALI.pdf), con le foto dei pezzi. Per batterie, alimentazione e display c'è lo [schema elettrico completo](SCHEMA-ELETTRICO.md).
 
 | Comando | GPIO | Piedino |
 |---|---|---|
@@ -166,6 +222,8 @@ Prova un solo tasto prima di saldare gli altri. Le funzioni si scelgono nel conf
 ## 8. Aggiornare
 **Raspberry:** dalla cartella `becockpit`, `git pull` e poi `cd software && ./install.sh`. Profili, PIN e token restano.
 
+**Docker:** dalla cartella `becockpit`, `git pull` e poi `cd software && docker compose up -d --build`. Profili, PIN e token restano.
+
 **App per Mac:** scarica la versione nuova e sostituisci quella vecchia. Con l'app scaricata, macOS può chiedere di nuovo il permesso Accessibilità: se i tasti non partono, in Privacy e sicurezza > Accessibilità togli BeCockpit dall'elenco e aggiungilo di nuovo.
 
 ## 9. Sicurezza
@@ -178,9 +236,10 @@ Prova un solo tasto prima di saldare gli altri. Le funzioni si scelgono nel conf
 | Problema | Che cosa controllare |
 |---|---|
 | "Mac non raggiungibile" | l'app è aperta? L'indirizzo è quello mostrato dall'app? Stessa rete? |
-| "…rifiuta i comandi: controlla il token" | incolla di nuovo nell'app il token del Raspberry |
+| "…rifiuta i comandi: controlla il token" | incolla di nuovo nell'app il token del server |
 | Collegato, ma i tasti non fanno nulla | permesso Accessibilità; nessun menu aperto sul Mac |
 | Escono simboli sbagliati | tastiera scelta nelle impostazioni e sul Mac |
-| Lo schermo resta vuoto | sul Raspberry: `systemctl status becockpit` |
+| L'iPad non apre la pagina | stessa rete? Docker avviato? L'indirizzo del Mac è cambiato? Il firewall del Mac blocca Docker? |
+| Lo schermo resta vuoto | Raspberry: `systemctl status becockpit`. Docker: `docker compose logs` |
 | Il Raspberry si blocca o i file si rovinano | `vcgencmd get_throttled`: un valore diverso da `0x0` indica di solito un problema di alimentazione o temperatura |
 | OBS non risponde | server WebSocket attivo, indirizzo, porta e password |

@@ -234,6 +234,8 @@ class Store:
         self.backup_dir.mkdir(exist_ok=True)
         self.sessions_path = folder / "sessions.json"
         self.config = dict(DEFAULT_CONFIG)
+        if os.environ.get("BECOCKPIT_MAC"):  # primo avvio in un container: dove risponde l'app per Mac
+            self.config["device_host"] = os.environ["BECOCKPIT_MAC"]
         if self.config_path.exists():
             self.config.update(json.loads(self.config_path.read_text("utf-8")))
         self.config.setdefault("pin", f"{secrets.randbelow(10**6):06d}")

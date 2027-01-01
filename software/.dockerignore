@@ -1,0 +1,4 @@
+# Nell'immagine solo il server: mai data/ (PIN, token) o secrets.h
+*
+!server
+**/__pycache__

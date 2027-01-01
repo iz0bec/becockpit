@@ -82,18 +82,19 @@ def cards(items):
 rows = "".join(
     f'<li><b>{e(c["pezzo"])}</b>: "{e(c["titolo"])}", {e(c["autore"])}, <a href="{e(c["licenza_url"])}">{e(c["licenza"])}</a>, '
     f'<a href="{e(c["pagina"])}">originale</a></li>' for c in credits.values())
+STYLE = """@page{size:A4;margin:13mm 12mm}*{box-sizing:border-box}body{font:10.5pt/1.35 Helvetica,Arial,sans-serif;color:#1f2937;margin:0}
+h1{font-size:23pt;margin:0 0 1mm}h2{font-size:14pt;margin:5mm 0 2mm;break-after:avoid}p{margin:0 0 2mm}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm}
+.card{border:1px solid #cbd5e1;border-radius:3mm;padding:2mm 2.5mm;position:relative;break-inside:avoid}
+.pic{height:25mm;display:flex;align-items:center;justify-content:center}.pic img{max-width:100%;max-height:25mm}.pic svg{height:25mm}
+.qty{position:absolute;top:2mm;left:2mm;background:#1f2937;color:#fff;border-radius:2mm;padding:.5mm 2mm;font-weight:700;font-size:9.5pt}
+h3{font-size:10pt;margin:1.5mm 0 .5mm}.card p{font-size:8.3pt;margin:0;color:#374151}.card .price{color:#6b7280;margin-top:.8mm}
+.tag{border:1px solid #9ca3af;border-radius:1.5mm;padding:0 1mm;font-size:7pt;white-space:nowrap}
+.warn{border-left:1.5mm solid #dc2626;background:#fef2f2;padding:2mm 3mm;margin:3mm 0;font-size:9.5pt}
+.new{break-before:page}.scheme{width:100%;display:block;margin:2mm 0}ol{margin:1mm 0;padding-left:6mm}li{margin-bottom:.8mm}
+.credits{font-size:7.5pt;color:#4b5563;padding-left:5mm}a{color:#1d4ed8}"""
 page = f"""<!DOCTYPE html><html lang="it"><meta charset="utf-8"><title>BeCockpit: materiali e collegamenti</title><style>
-@page{{size:A4;margin:13mm 12mm}}*{{box-sizing:border-box}}body{{font:10.5pt/1.35 Helvetica,Arial,sans-serif;color:#1f2937;margin:0}}
-h1{{font-size:23pt;margin:0 0 1mm}}h2{{font-size:14pt;margin:5mm 0 2mm;break-after:avoid}}p{{margin:0 0 2mm}}
-.grid{{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm}}
-.card{{border:1px solid #cbd5e1;border-radius:3mm;padding:2mm 2.5mm;position:relative;break-inside:avoid}}
-.pic{{height:25mm;display:flex;align-items:center;justify-content:center}}.pic img{{max-width:100%;max-height:25mm}}.pic svg{{height:25mm}}
-.qty{{position:absolute;top:2mm;left:2mm;background:#1f2937;color:#fff;border-radius:2mm;padding:.5mm 2mm;font-weight:700;font-size:9.5pt}}
-h3{{font-size:10pt;margin:1.5mm 0 .5mm}}.card p{{font-size:8.3pt;margin:0;color:#374151}}.card .price{{color:#6b7280;margin-top:.8mm}}
-.tag{{border:1px solid #9ca3af;border-radius:1.5mm;padding:0 1mm;font-size:7pt;white-space:nowrap}}
-.warn{{border-left:1.5mm solid #dc2626;background:#fef2f2;padding:2mm 3mm;margin:3mm 0;font-size:9.5pt}}
-.new{{break-before:page}}.scheme{{width:100%;display:block;margin:2mm 0}}ol{{margin:1mm 0;padding-left:6mm}}li{{margin-bottom:.8mm}}
-.credits{{font-size:7.5pt;color:#4b5563;padding-left:5mm}}a{{color:#1d4ed8}}</style>
+{STYLE}</style>
 <h1>BeCockpit: materiali e collegamenti</h1>
 <p>Lista per costruire la pulsantiera e schema dei fili. Prezzi indicativi. Le foto servono a riconoscere il pezzo: marca e aspetto possono cambiare.</p>
 <h2>Elettronica</h2>{cards(ELECTRONICS)}
@@ -111,8 +112,16 @@ Alimentare solo dalla USB-C della X1201, mai da quella del Raspberry. Il case <b
 <div class="warn">Il programma prevede questi collegamenti, ma con tasti e manopola veri <b>non sono ancora stati provati</b>.</div>
 <h2>Crediti delle foto</h2><ul class="credits">{rows}</ul>
 <p class="credits" style="padding:0">Foto ridotte e, dove serve, ritagliate. Disegni e schema: Bartolomeo SANTORO IZ0BEC.</p></html>"""
-with tempfile.TemporaryDirectory() as tmp:
-    source = pathlib.Path(tmp) / "materiali.html"
-    source.write_text(page, "utf-8")
-    subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-first-run", f"--user-data-dir={tmp}/chrome", "--no-pdf-header-footer",
-                    f"--print-to-pdf={ROOT / 'docs/MATERIALI.pdf'}", source.as_uri()], check=True, stderr=subprocess.DEVNULL, timeout=50)
+
+
+def print_pdf(page, target):
+    """Stampa la pagina HTML in PDF con Chrome."""
+    with tempfile.TemporaryDirectory() as tmp:
+        source = pathlib.Path(tmp) / "pagina.html"
+        source.write_text(page, "utf-8")
+        subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-first-run", f"--user-data-dir={tmp}/chrome", "--no-pdf-header-footer",
+                        f"--print-to-pdf={target}", source.as_uri()], check=True, stderr=subprocess.DEVNULL, timeout=50)
+
+
+if __name__ == "__main__":
+    print_pdf(page, ROOT / "docs/MATERIALI.pdf")

@@ -1,13 +1,50 @@
 # BeCockpit
 
-**La pulsantiera per il Mac che sa che cosa stai facendo.**
+## Ridai la Touch Bar al tuo Mac
+
+![La touch bar di BeCockpit: tasti rapidi, volume, F1-F12 e comandi del Mac](docs/img/touchbar.png)
+
+Apple l'ha tolta dai MacBook. BeCockpit te la riporta accanto alla tastiera, **sull'iPad che hai già** o su un dispositivo costruito da te:
+
+- **esc e F1–F12** sempre a portata di dito
+- **volume e luminosità** con il cursore: tocca e trascina
+- **i tuoi tasti rapidi**, diversi per ogni programma, che scorrono con il dito
+- **musica, Mission Control e muto** con un tocco
+
+E sopra la barra c'è quello che la Touch Bar non aveva: una pulsantiera intera, che sa quale programma stai usando.
+
+![BeCockpit su un iPad, con la touch bar in basso](docs/img/ipad-schermo.png)
+
+*Schermate vere dell'interfaccia, riprese con un Mac simulato e le misure di un iPad.*
+
+## Software o dispositivo: il risultato non cambia
+BeCockpit è un **software**. Scegli tu dove farlo vivere:
+
+| | **Solo software** | **Dispositivo dedicato** |
+|---|---|---|
+| Lo schermo | il tuo iPad, tablet o telefono | display touch da 7 pollici |
+| Dove gira il server | sul Mac, in un container Docker | su un Raspberry Pi 5 |
+| Che cosa compri | niente, se hai già un tablet | Raspberry, display e materiali per il case |
+| Che cosa costruisci | niente | il case, da stampare e montare |
+| Tasti fisici e manopola | no | **sì** (previsti, non ancora provati dal vero) |
+| Si accende da sola | Docker deve essere avviato e il tablet sbloccato | **sì**, parte a tutto schermo |
+| Con il Mac spento | non funziona | resta accesa, e può comandare un secondo computer |
+| Collegamento | rete di casa | rete di casa, Bluetooth di riserva (sperimentale) |
+| Secondo computer senza app | chiavetta ESP32-S3 | ESP32-S3 oppure ESP32-C3 |
+| Autorizzare un altro dispositivo | con il PIN | sul display, oppure con il PIN |
+| Batteria | quella del tablet | con la scheda X1201 (non ancora provata) |
+
+**Uguali in tutti e due i casi:** touch bar, profili, macro, icone, programma attivo, volume, Blender, Logic Pro, OBS, Wirecast, copie di sicurezza e app per Mac. Il programma è lo stesso, e i profili passano da uno all'altro con un file.
+
+**Da dove cominciare?** Dal software: lo provi subito, senza comprare nulla. Se ti piace, costruisci il dispositivo e ci porti i tuoi profili.
+
+## La pulsantiera per il Mac che sa che cosa stai facendo
 
 ![BeCockpit, rendering del case con lo schermo e i tasti](docs/img/vista-principale.png)
 
 *Rendering del modello CAD, non una fotografia: il case è stato stampato una volta dall'autore ma non è collaudato. Altre immagini e simulazioni nella [galleria](docs/GALLERIA.md).*
 
-Un Raspberry Pi 5 con uno schermo touch, accanto alla tastiera. Mostra i comandi del programma che usi: tasti, ma anche
-slider, rotelle e gesti. Lo costruisci tu, resta in casa tua e il codice è aperto.
+Mostra i comandi del programma che usi: tasti, ma anche slider, rotelle e gesti. Resta in casa tua e il codice è aperto.
 
 > **Progetto in sviluppo.** Il software funziona sul Mac dell'autore, ma molte funzioni non sono ancora state provate dal vero.
 > Il case è stato stampato una volta dall'autore, ma **non è collaudato**: alcune misure e le temperature non sono verificate.
@@ -15,7 +52,6 @@ slider, rotelle e gesti. Lo costruisci tu, resta in casa tua e il codice è aper
 ## Che cosa fa
 - **Conosce il programma che hai davanti.** Ti propone "Passa a Logic", ma decidi tu: non cambia mai profilo da solo.
 - **Non solo tasti.** Gesti sul pad per Blender, mixer e rotelle per Logic Pro, scene e audio per OBS.
-- **Una touch bar come quella dei MacBook**, con volume, luminosità, F1–F12 e i tuoi tasti rapidi.
 - **Macro e icone tue.** Più azioni con un tocco, e le tue immagini PNG sui tasti. Ogni tessera ricorda la sua scorciatoia.
 - **Evita i tasti nel posto sbagliato.** Se il programma del profilo non è in primo piano, chiede prima di inviare.
 - **Profili già pronti** per grafica, video, musica, 3D, browser, riunioni e dirette. Ne crea uno di base per i programmi che non conosce.
@@ -37,7 +73,8 @@ modello 3D, con il collegamento al Mac simulato.*
 ## A che punto è
 | Parte | Stato |
 |---|---|
-| Pulsantiera, app per Mac e collegamento via rete | in uso |
+| Pulsantiera, app per Mac e collegamento via rete | in uso, anche da iPad |
+| Server in Docker sul Mac | provato con Colima; con Docker Desktop da provare |
 | Blender (pagina Modella) e rotelle di Logic Pro | confermati nell'uso |
 | Configuratore nell'app per Mac | provato con un server di prova |
 | OBS e Wirecast | collegati; comandi da provare dal vero |
@@ -46,30 +83,35 @@ modello 3D, con il collegamento al Mac simulato.*
 | Tasti fisici e manopola | da collegare |
 | Case stampabile | stampato una volta, non collaudato |
 
-## Com'è fatta
+## Il dispositivo dedicato
 Schermo touch, sei tasti, una manopola e il pulsante di accensione, con il Raspberry all'interno. *Rendering: il case
 non è collaudato.*
 
 ![Esploso del case, rendering](docs/img/esploso.png)
 
-## Che cosa serve
-- Raspberry Pi 5 con Raspberry Pi OS e uno schermo touch
-- un Mac sulla stessa rete
-
 ## Installazione
-1. Copia la cartella `software/` sul Raspberry ed esegui `cd software && ./install.sh`. Alla fine mostra un PIN e un token.
-2. Sul Mac [scarica l'app](https://github.com/iz0bec/becockpit/releases/latest) e mettila in Applicazioni. Non è autenticata da Apple: la prima volta si apre da Impostazioni di Sistema > Privacy e sicurezza > **Apri comunque** ([perché](docs/MANUALE-INSTALLAZIONE.md#4-app-per-mac)). In alternativa compilala con `software/app/build.sh`.
-3. Concedi all'app il permesso Accessibilità e inserisci il token.
-4. Nelle impostazioni della pulsantiera scrivi l'indirizzo mostrato dall'app.
+Serve sempre un Mac con macOS 13 o successivo.
 
-**Manuali:** [installazione](docs/MANUALE-INSTALLAZIONE.md), con il confronto tra browser, app per Mac ed ESP32, e [uso](docs/MANUALE-USO.md). **[Materiali con foto e schema dei collegamenti (PDF)](docs/MATERIALI.pdf)**. Note tecniche in [software/README.md](software/README.md). PIN e token sono come password: non pubblicarli.
+**Solo software (iPad, tablet o telefono)**
+1. Installa Docker sul Mac, scarica il progetto ed esegui `cd software && docker compose up -d`.
+2. [Scarica l'app per Mac](https://github.com/iz0bec/becockpit/releases/latest), dalle il permesso Accessibilità e il token.
+3. Sull'iPad apri `http://INDIRIZZO-DEL-MAC:8080` ed entra con il PIN.
+
+**Dispositivo dedicato (Raspberry Pi 5 con schermo touch)**
+1. Copia `software/` sul Raspberry ed esegui `cd software && ./install.sh`.
+2. Installa l'app per Mac come sopra.
+3. Nelle impostazioni della pulsantiera scrivi l'indirizzo mostrato dall'app.
+
+L'app non è autenticata da Apple: la prima volta si apre da Impostazioni di Sistema > Privacy e sicurezza > **Apri comunque** ([perché](docs/MANUALE-INSTALLAZIONE.md#4-app-per-mac)). In alternativa si compila con `software/app/build.sh`. PIN e token sono come password: non pubblicarli.
+
+**Manuali:** [installazione](docs/MANUALE-INSTALLAZIONE.md), con il confronto tra browser, app per Mac ed ESP32, e [uso](docs/MANUALE-USO.md). **[Manuale completo in PDF](docs/MANUALE-COMPLETO.pdf)**, con materiali, montaggio e [schema elettrico](docs/SCHEMA-ELETTRICO.md). **[Materiali con foto e schema dei collegamenti (PDF)](docs/MATERIALI.pdf)**. Note tecniche in [software/README.md](software/README.md).
 
 In più, un piccolo ricevitore ESP32 può comandare un secondo computer senza installarci nulla. Con Windows non è ancora stato provato.
 
 ## Le cartelle
 | Cartella | Contenuto |
 |---|---|
-| `software/` | server del Raspberry, app per Mac, componente per Blender, firmware |
+| `software/` | server (Docker o Raspberry), app per Mac, componente per Blender, firmware |
 | `cad/`, `export/` | bozza del case |
 | `docs/` | architettura, materiali, stampa e montaggio |
 
@@ -86,5 +128,5 @@ versione modificata deve offrirne i sorgenti con la stessa licenza e conservare 
 
 I dettagli sono in [LICENZE.md](LICENZE.md). Il progetto è fornito **senza garanzia**.
 
-I nomi dei programmi citati appartengono ai rispettivi proprietari e indicano solo la compatibilità. BeCockpit non è
+Mac, MacBook e Touch Bar sono nomi di Apple, che non ha alcun rapporto con questo progetto. I nomi dei programmi citati appartengono ai rispettivi proprietari e indicano solo la compatibilità. BeCockpit non è
 collegato a loro né approvato da loro.

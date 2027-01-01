@@ -8,6 +8,7 @@ import hashlib
 import hmac
 import ipaddress
 import json
+import os
 import re
 import secrets
 import socket
@@ -53,7 +54,9 @@ def allowed_host(host):
     """Accetta solo IP, localhost, nome del Pi: blocca il DNS rebinding."""
     name = host.rsplit(":", 1)[0].strip("[]").lower()
     own = socket.gethostname().lower()
-    if name in ("localhost", own, own + ".local"):
+    # In un container il nome del computer e' un altro: si indica con BECOCKPIT_NAMES (es. "mio-mac.local").
+    extra = os.environ.get("BECOCKPIT_NAMES", "").lower().replace(",", " ").split()
+    if name in ("localhost", own, own + ".local", *extra):
         return True
     try:
         ipaddress.ip_address(name)

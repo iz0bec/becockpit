@@ -1,11 +1,13 @@
 # BeCockpit: manuale d'uso
 
-Per installarla c'è il [manuale di installazione](MANUALE-INSTALLAZIONE.md), con il confronto tra browser, app per Mac ed ESP32.
+Per installarla c'è il [manuale di installazione](MANUALE-INSTALLAZIONE.md), con il confronto tra browser, app per Mac ed ESP32. Tutto insieme, da stampare: [manuale completo in PDF](MANUALE-COMPLETO.pdf).
+
+**Vale allo stesso modo su iPad, tablet, telefono e sul dispositivo con il Raspberry.** Dove qualcosa cambia, è scritto. "Display" indica lo schermo del dispositivo.
 
 Le immagini sono schermate vere dell'interfaccia, riprese con un Mac simulato.
 
 ## 1. Le basi
-![La pulsantiera con la touch bar](img/manuale-touchbar.png)
+![La pulsantiera con la touch bar](img/touchbar-schermo.png)
 
 - Le **tessere** sono i comandi del programma. Sotto il nome c'è la scorciatoia da tastiera, come promemoria.
 - **☰ con un tocco**: elenco dei profili.
@@ -15,7 +17,11 @@ Le immagini sono schermate vere dell'interfaccia, riprese con un Mac simulato.
 - **"＋ Profilo per …"**: crea un profilo di base per un programma che non ne ha uno.
 
 ## 2. Touch bar
-Nera, con le sole icone, come quella dei MacBook. Da sinistra:
+Nera, con le sole icone, come quella dei MacBook.
+
+![La touch bar: tasti rapidi, volume, F1-F12 e comandi del Mac](img/touchbar.png)
+
+Da sinistra:
 
 | Parte | Che cosa fa |
 |---|---|
@@ -28,11 +34,7 @@ Nera, con le sole icone, come quella dei MacBook. Da sinistra:
 | Sole e altoparlante | i cursori di luminosità e volume |
 | Altoparlante barrato | muto |
 
-![I tasti F1-F12](img/manuale-fn.png)
-
 **Cursori.** Tocca l'altoparlante e trascina, anche senza staccare il dito. ✕ chiude. Il volume mostra il livello vero del Mac. La luminosità va a scatti, e funziona solo sugli schermi che il Mac sa regolare.
-
-![Il cursore del volume](img/manuale-volume.png)
 
 **Touch bar o dock.** Per passare alla dock, con le sole pagine: **‹** e poi **Dock**. Per tornare indietro, il pulsante a destra della dock. Nelle impostazioni si sceglie anche se tenere la barra in basso o in alto.
 
@@ -88,14 +90,14 @@ Da sapere:
 - Il set contiene fino a 200 icone. Per toglierne una, prima cambia i tasti che la usano.
 - Se esporti un profilo, le sue icone viaggiano nel file. Condividi solo icone che hai il diritto di usare.
 
-## 6. Preparare i profili a Raspberry spento
+## 6. Preparare i profili a pulsantiera spenta
 Nell'app per Mac apri **Profili…**. Le schermate sono le stesse.
 
 1. Modifica e salva: le modifiche restano sul Mac.
-2. Con il Raspberry acceso premi **Invia al Raspberry**.
+2. Con la pulsantiera accesa premi **Invia alla pulsantiera**.
 3. Se i profili sono cambiati da entrambe le parti, scegli quali tenere.
 
-La prima volta serve il Raspberry acceso.
+La prima volta serve la pulsantiera accesa.
 
 ## 7. Copie di sicurezza
 - Prima di ogni modifica si crea una copia dei profili. Restano le ultime 30.
@@ -104,15 +106,17 @@ La prima volta serve il Raspberry acceso.
 - Le copie automatiche non contengono le immagini delle icone. Per conservare anche quelle, scarica un file.
 
 ## 8. Usarla da telefono, tablet o computer
-Apri nel browser `http://becockpit.local:8080`.
+![BeCockpit su un iPad](img/ipad-schermo.png)
 
-- **Chiedi al display**: sui due schermi compare lo stesso numero, poi premi **Consenti** sul display.
+Con il Raspberry apri nel browser `http://becockpit.local:8080`. Con il server sul Mac apri `http://INDIRIZZO-DEL-MAC:8080`. Poi entra in uno di questi modi:
+
+- **Chiedi al display** (solo Raspberry): sui due schermi compare lo stesso numero, poi premi **Consenti** sul display.
 - **Dal Mac**: nell'app scegli **Impostazioni (nel browser)…**, senza PIN.
-- **Con il PIN**: si legge solo sul display, tenendo premuto ☰, in "Altri dispositivi".
+- **Con il PIN**: con il Raspberry si legge sul display, tenendo premuto ☰, in "Altri dispositivi". Con Docker si legge dal Terminale, come nel manuale di installazione.
 
 Il browser resta autorizzato per 90 giorni.
 
-## 9. Scrivere dal display
+## 9. Scrivere dallo schermo
 ☰ > **Scrivi un testo**: il testo arriva al computer in uso, dove si trova il cursore. Al massimo 300 caratteri.
 
 ## 10. Programmi con comandi speciali

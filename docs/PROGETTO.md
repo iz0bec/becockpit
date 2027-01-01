@@ -34,7 +34,7 @@
 | Rotary A / B / pressione | 5 / 13 / 26 | 29 / 33 / 37 |
 | Comune | GND | 39 |
 
-Modulo KY-040: il + va a 3,3 V. Verificare sul wiki Geekworm che la X1201 non usi questi GPIO.
+Modulo KY-040: il + va a 3,3 V. La X1201 usa GPIO 2, 3, 6 e 16 (wiki Geekworm, letto il 01/01/2027): nessun conflitto. Schema completo: `docs/SCHEMA-ELETTRICO.md`.
 Pulsante di accensione: momentaneo, al connettore pulsante esterno della X1201.
 
 ## Case

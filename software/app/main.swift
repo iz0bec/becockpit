@@ -526,7 +526,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func askToken() {
         let alert = NSAlert()
         alert.messageText = "Token di BeCockpit"
-        alert.informativeText = "È quello stampato da install.sh sul Raspberry."
+        alert.informativeText = "È quello della pulsantiera: lo mostra install.sh sul Raspberry, oppure il comando per Docker nel manuale."
         let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 300, height: 24))
         alert.accessoryView = field
         alert.addButton(withTitle: "Salva")

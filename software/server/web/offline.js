@@ -58,8 +58,8 @@ async function startOffline() {
   await readRaspberry();
   if (!state) {
     $("#config").hidden = false;
-    return $("#config").replaceChildren(el("h3", { textContent: "La prima volta serve il Raspberry" }),
-      el("p", { textContent: "Accendilo e collegalo all'app: i suoi profili verranno copiati qui, poi potrai lavorare anche senza." }),
+    return $("#config").replaceChildren(el("h3", { textContent: "La prima volta serve la pulsantiera" }),
+      el("p", { textContent: "Accendila e collegala all'app: i suoi profili verranno copiati qui, poi potrai lavorare anche senza." }),
       el("button", { textContent: "Riprova", onclick: startOffline }));
   }
   if (sync.remote && (!sync.local || syncState() === "take")) await keepLocal(sync.remote);
@@ -99,7 +99,7 @@ async function offlineApi(path, method, body) {
       if (usedIcons(sync.local.profiles).includes(body.remove)) throw new Error("L'icona è usata da un tasto: cambia prima quello");
       if (state.icons?.[body.remove]) {
         const { status } = await mac("http", { method: "POST", path, text: JSON.stringify(body) });
-        if (status !== 200) throw new Error("Per toglierla serve il Raspberry acceso, e che lì nessun tasto la usi");
+        if (status !== 200) throw new Error("Per toglierla serve la pulsantiera accesa, e che lì nessun tasto la usi");
         delete state.icons[body.remove];
       }
       delete sync.icons[body.remove];
@@ -135,10 +135,10 @@ function addProfiles(doc, file) {
 }
 
 const SYNC_TEXT = {
-  off: "Raspberry non raggiungibile. Puoi lavorare lo stesso: le modifiche restano sul Mac.",
-  "off-changed": "Modifiche salvate sul Mac, da inviare quando il Raspberry risponde.",
-  same: "Il Raspberry ha gli stessi profili.", send: "Modifiche salvate sul Mac, da inviare al Raspberry.",
-  take: "Sul Raspberry ci sono profili più recenti.", conflict: "I profili sono cambiati sia sul Mac sia sul Raspberry: scegli quali tenere.",
+  off: "Pulsantiera non raggiungibile. Puoi lavorare lo stesso: le modifiche restano sul Mac.",
+  "off-changed": "Modifiche salvate sul Mac, da inviare quando la pulsantiera risponde.",
+  same: "La pulsantiera ha gli stessi profili.", send: "Modifiche salvate sul Mac, da inviare alla pulsantiera.",
+  take: "Sulla pulsantiera ci sono profili più recenti.", conflict: "I profili sono cambiati sia sul Mac sia sulla pulsantiera: scegli quali tenere.",
 };
 function syncForm() {
   const now = syncState(), button = (textContent, onclick, className = "") => el("button", { textContent, className, onclick: async (e) => {
@@ -148,28 +148,28 @@ function syncForm() {
   } });
   return el("div", { id: "sync", className: now }, el("span", { textContent: SYNC_TEXT[now] }),
     button("Aggiorna", refreshSync),
-    ["send", "conflict", "off-changed"].includes(now) ? button(now === "conflict" ? "Tieni quelli del Mac" : "Invia al Raspberry", sendToRaspberry, "yes") : "",
-    ["take", "conflict"].includes(now) ? button("Tieni quelli del Raspberry", takeFromRaspberry) : "");
+    ["send", "conflict", "off-changed"].includes(now) ? button(now === "conflict" ? "Tieni quelli del Mac" : "Invia alla pulsantiera", sendToRaspberry, "yes") : "",
+    ["take", "conflict"].includes(now) ? button("Tieni quelli della pulsantiera", takeFromRaspberry) : "");
 }
 const renderSync = () => $("#sync")?.replaceWith(syncForm());
 async function sendToRaspberry() {
   if (dirty) return toast("Prima salva le modifiche");
   await refreshSync();
   const now = syncState();
-  if (now === "same") return toast("Il Raspberry ha già questi profili");
-  if (!sync.remote) return toast("Il Raspberry non risponde: riprova quando è acceso");
-  if (now !== "send" && !confirm("Sul Raspberry ci sono modifiche che qui non hai. Sostituirle con i profili del Mac? Sul Raspberry ne resta una copia.")) return;
+  if (now === "same") return toast("La pulsantiera ha già questi profili");
+  if (!sync.remote) return toast("La pulsantiera non risponde: riprova quando è accesa");
+  if (now !== "send" && !confirm("Sulla pulsantiera ci sono modifiche che qui non hai. Sostituirle con i profili del Mac? Lì ne resta una copia.")) return;
   const { active } = sync.remote, doc = { ...sync.local, active: sync.local.profiles[active] ? active : Object.keys(sync.local.profiles)[0] };
   await mac("backup", { text: JSON.stringify(sync.remote) });
   await sendIcons(usedIcons(doc.profiles));
   const { status, text } = await mac("http", { method: "PUT", path: "/api/profiles", text: JSON.stringify(doc) });
-  if (status !== 200) { let why = ""; try { why = JSON.parse(text).error; } catch {} throw new Error("Non inviato: " + (why || "il Raspberry non risponde")); }
+  if (status !== 200) { let why = ""; try { why = JSON.parse(text).error; } catch {} throw new Error("Non inviato: " + (why || "la pulsantiera non risponde")); }
   sync.remote = doc;
   await keepLocal(doc); await setBase(doc);
-  toast("Inviato al Raspberry");
+  toast("Inviato alla pulsantiera");
 }
 async function takeFromRaspberry() {
   if (dirty && !confirm("Le modifiche non salvate si perdono. Continuare?")) return;
   await keepLocal(sync.remote); await setBase(sync.remote);
-  showOffline(); toast("Profili presi dal Raspberry");
+  showOffline(); toast("Profili presi dalla pulsantiera");
 }
