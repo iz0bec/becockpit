@@ -33,9 +33,11 @@ HELP = """BeCockpit, comandi dal terminale
   becockpit wifi elenco            reti che si vedono                              [R]
   becockpit wifi collega NOME      cambia rete, chiede la password                 [R]
 
-  becockpit bluetooth              la riserva verso il Mac                         [R]
+  becockpit computer               i computer da comandare (computer NOME: passa a quello)
+  becockpit bluetooth              la riserva verso i Mac                         [R]
   becockpit bluetooth cerca        controlla se il Mac si vede                     [R]
-  becockpit bluetooth abbina       abbinamento permanente con il Mac               [R]
+  becockpit bluetooth abbina       abbina il Mac in uso (o: abbina NOME)           [R]
+  becockpit bluetooth conferma | annulla | dimentica                               [R]
   becockpit collegamento auto      rete, e Bluetooth di riserva (o: rete, bluetooth)  [R]
 
   becockpit c3                     la tastiera Bluetooth per i PC                  [R]
@@ -391,17 +393,74 @@ def wifi(action="", *name):
         raise Stop("Si usa:  becockpit wifi [elenco | collega NOME]")
 
 
-def bluetooth(action=""):
+def choose(name):
+    """Computer dell'elenco con questo nome; senza nome, quello in uso."""
+    state = call("/api/state")
+    found = [c for c in state["settings"]["computers"] if (c["name"].lower() == " ".join(name).lower() if name else c["id"] == state["computer"]["id"])]
+    if not found:
+        raise Stop("Nessun computer con questo nome. L'elenco:  becockpit computer")
+    return found[0]
+
+
+def computer(*name):
+    if name:
+        call("/api/computer", {"target": choose(name)["id"]})
+    state = call("/api/state")
+    seen = (state["computers"] or {}).get("seen", {})
+    for item in state["settings"]["computers"]:
+        used = item["id"] == state["computer"]["id"]
+        here = state["device"] if used else seen.get(item["id"])
+        show(item["name"], ("in uso, " if used else "") + ("collegato" if here else "non risponde"))
+
+
+def follow(done=("ask", "done", "failed")):
+    """Racconta l'abbinamento in corso, fino al numero da confermare o alla fine."""
+    shown, end = "", time.monotonic() + 65  # il terminale della pagina aspetta 75 secondi
+    while time.monotonic() < end:
+        now = call("/api/bluetooth", {"action": "status"})["state"]
+        if now.get("text", "") != shown:
+            shown = now.get("text", "")
+            print(f"  {shown}", flush=True)
+        if now.get("step", "failed") in done:
+            return now
+        time.sleep(1)
+    raise Stop("Ci sta ancora provando. Guarda:  becockpit bluetooth")
+
+
+def bluetooth(action="", *name):
     raspberry()
     if not action:
-        state = call("/api/state")
-        show("Mac", "abbinato" if bonded() else "NON abbinato: becockpit bluetooth abbina")
-        show("In uso", state["via"] if state["device"] else "Mac non collegato")
+        state, found = call("/api/state"), call("/api/bluetooth", {"action": "status"})
+        for item in state["settings"]["computers"]:
+            if item["id"] in found["bonds"]:
+                show(item["name"], "abbinato" if found["bonds"][item["id"]] else "NON abbinato: becockpit bluetooth abbina")
+        show("In uso", state["via"] if state["device"] else "computer non collegato")
         show("Collegamento", LINKS[state["settings"]["link"]])
+        if found["state"].get("text"):
+            show("Abbinamento", found["state"]["text"] + (f" Numero: {found['state']['code']}" if found["state"].get("code") else ""))
     elif action in ("cerca", "abbina"):
-        subprocess.run([sys.executable, str(Path(__file__).with_name("abbina.py")), *(["--cerca"] if action == "cerca" else [])])
+        call("/api/bluetooth", {"action": "find" if action == "cerca" else "pair", "id": choose(name)["id"]})
+        now = follow()
+        if now.get("step") == "ask":
+            print(f"\n  Numero sul Raspberry:  {now['code']}\n")
+            if ASKED or not sys.stdin.isatty():  # terminale della pagina: la risposta e' un altro comando
+                return print("  Se sul Mac è uguale scrivi entro un minuto:  bluetooth conferma\n  Altrimenti:  bluetooth annulla")
+            same = input("  Sul Mac c'è lo stesso numero? [s/N] ").strip().lower() in ("s", "si", "sì")
+            call("/api/bluetooth", {"action": "answer", "yes": same})
+            follow(("done", "failed"))
+    elif action == "conferma" and not name:
+        call("/api/bluetooth", {"action": "answer", "yes": True})
+        follow(("done", "failed"))
+    elif action == "annulla" and not name:
+        call("/api/bluetooth", {"action": "cancel"})
+        print("  Annullato.")
+    elif action == "dimentica":
+        item = choose(name)
+        sure(f"Dimentico l'abbinamento Bluetooth con {item['name']}?")
+        call("/api/bluetooth", {"action": "forget", "id": item["id"]})
+        print("  Fatto. Toglilo anche dal Mac: Impostazioni di Sistema > Bluetooth.")
     else:
-        raise Stop("Si usa:  becockpit bluetooth [cerca | abbina]")
+        raise Stop("Si usa:  becockpit bluetooth [cerca | abbina | conferma | annulla | dimentica]")
 
 
 LINKS = {"auto": "rete, Bluetooth di riserva", "net": "solo rete", "ble": "solo Bluetooth"}
@@ -546,7 +605,7 @@ def off():
     subprocess.run(["sudo", "/usr/bin/systemctl", "--no-block", "poweroff"])
 
 
-COMMANDS = {"stato": status, "pin": pin, "token": token, "wifi": wifi, "bluetooth": bluetooth, "collegamento": link, "c3": c3, "schermo": screen,
+COMMANDS = {"stato": status, "pin": pin, "token": token, "wifi": wifi, "computer": computer, "bluetooth": bluetooth, "collegamento": link, "c3": c3, "schermo": screen,
             "disco": disk, "ssd": disk, "microsd": disk,
             "copie": copies, "aggiorna": update, "sistema": system, "log": log, "riavvia": restart, "spegni": off, "bash": bash}
 

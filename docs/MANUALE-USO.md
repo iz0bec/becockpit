@@ -327,7 +327,17 @@ Un tasto premuto per un computer non arriva mai a un altro, e una macro in corso
 - Ai computer senza app arrivano solo tasti, testo e volume: niente programma attivo, apertura di programmi o valori veri. Quando comandi un PC Windows, i tasti che non funzionano appaiono spenti e ☰ dice quali profili vanno bene. Leggi anche [che cosa funziona e che cosa no](USO-SU-PC.md).
 - I profili sono gli stessi per tutti i computer.
 - Il collegamento con OBS è uno solo: resta quello scritto nelle impostazioni, anche se cambi computer.
-- **Bluetooth:** con i Mac è una riserva quando manca la rete, e ogni Mac va abbinato una volta al Raspberry. La pulsantiera lo usa solo con il Mac in uso. I PC usano il Bluetooth solo con il C3.
+- **Bluetooth:** con i Mac è una riserva quando manca la rete, e ogni Mac va abbinato una volta al Raspberry, come spiegato qui sotto. La pulsantiera lo usa solo con il Mac in uso. I PC usano il Bluetooth solo con il C3.
+
+### Abbinare un Mac via Bluetooth
+Serve il Raspberry: con Docker il pulsante non c'è. La prima volta Mac e Raspberry devono essere sulla stessa rete, con l'app BeCockpit aperta e il Bluetooth del Mac acceso. Si può fare dal display, dalla finestra dell'app o da qualsiasi browser.
+
+1. In **Impostazioni > Computer da comandare**, sotto il nome del Mac, tocca **Abbina Bluetooth**.
+2. Sul Mac si aprono da sole le impostazioni Bluetooth. Lasciale aperte: solo così il Mac si fa trovare. Se non si aprono, aprile tu.
+3. Dopo qualche secondo compare un numero di 6 cifre, sulla pulsantiera e sul Mac.
+4. Se è lo **stesso numero**, tocca **È uguale** e conferma anche sul Mac. Se è diverso, tocca **È diverso**: non si abbina niente.
+
+Alla fine accanto al Mac si legge "Bluetooth abbinato". **Dimentica** toglie l'abbinamento dal Raspberry; toglilo anche dal Mac, in Impostazioni di Sistema > Bluetooth.
 
 ## 13. Riavviare o spegnere il Raspberry
 Tieni premuto **☰** per un secondo e scorri fino a **Riavvia o spegni**. Ogni pulsante chiede conferma.
@@ -393,9 +403,11 @@ Poi scrivi `becockpit`: compare l'elenco. Con Docker si scrive sul computer dove
       becockpit wifi elenco            reti che si vedono                              [R]
       becockpit wifi collega NOME      cambia rete, chiede la password                 [R]
 
-      becockpit bluetooth              la riserva verso il Mac                         [R]
+      becockpit computer               i computer da comandare (computer NOME: passa a quello)
+      becockpit bluetooth              la riserva verso i Mac                         [R]
       becockpit bluetooth cerca        controlla se il Mac si vede                     [R]
-      becockpit bluetooth abbina       abbinamento permanente con il Mac               [R]
+      becockpit bluetooth abbina       abbina il Mac in uso (o: abbina NOME)           [R]
+      becockpit bluetooth conferma | annulla | dimentica                               [R]
       becockpit collegamento auto      rete, e Bluetooth di riserva (o: rete, bluetooth)  [R]
 
       becockpit c3                     la tastiera Bluetooth per i PC                  [R]
@@ -431,6 +443,6 @@ Poi scrivi `becockpit`: compare l'elenco. Con Docker si scrive sul computer dove
 - I comandi che spengono, riavviano o cambiano qualcosa di importante chiedono conferma.
 - `becockpit wifi collega` interrompe il collegamento ssh: la pulsantiera passa all'altra rete.
 
-**Anche dalla pagina web.** In fondo alla configurazione apri **Terminale**: i comandi più usati sono pulsanti, gli altri si scrivono. Funziona dal display e con un indirizzo `https`. Token, PIN, cambio di Wi-Fi e abbinamento con il Mac restano solo in ssh. Si spegne in Impostazioni > Terminale nella configurazione.
+**Anche dalla pagina web.** In fondo alla configurazione apri **Terminale**: i comandi più usati sono pulsanti, gli altri si scrivono. Funziona dal display e con un indirizzo `https`. Con un indirizzo `https` c'è anche nella finestra Cockpit dell'app per Mac. Per abbinare un Mac scrivi `bluetooth abbina`, confronta il numero e scrivi `bluetooth conferma`. Token, PIN e cambio di Wi-Fi restano solo in ssh. Si spegne in Impostazioni > Terminale nella configurazione.
 
 **Si fanno una volta sola**, dalla cartella `software`: installare (`./install.sh`), schermata d'avvio (`./splash/installa.sh`), HTTPS (`./https/installa.sh`). Sono spiegati nel [manuale d'installazione](MANUALE-INSTALLAZIONE.md).

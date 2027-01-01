@@ -422,12 +422,22 @@ class Server(unittest.IsolatedAsyncioTestCase):
         answer = await (await press("0")).json()
         self.assertEqual((sent[3:], "non è partito" in answer["error"]), (["O " + ps], True))
         mac["obey"] = True
-        self.assertTrue(deck.from_mac("127.0.0.1"))  # indirizzo del collegamento con il Mac
-        deck.from_mac = lambda client: False
+        self.assertTrue(await deck.from_mac("127.0.0.1"))  # indirizzo del collegamento con il Mac
+        self.assertFalse(await deck.from_mac("192.0.2.7"))  # la S3 finta non dice i suoi indirizzi
+        deck.device.net.addresses = {"192.0.2.7"}  # Mac con Wi-Fi e cavo insieme
+        self.assertTrue(await deck.from_mac("192.0.2.7"))
+        self.assertFalse(await deck.from_mac(""))
+
+        async def other(client):
+            return False
+
+        async def same(client):
+            return True
+        deck.from_mac = other
         # Copia: da un altro dispositivo vale nel programma davanti; premuta nel browser del Mac va al programma del profilo.
         await press("k1")
         self.assertEqual((len(sent), mac["front"]), (5, fox))
-        deck.from_mac = lambda client: True
+        deck.from_mac = same
         await press("k1")
         self.assertEqual((sent[5], sent[6][0], mac["front"]), ("O " + ps, "K", ps))
         mac.update(front="com.apple.finder")
@@ -778,10 +788,10 @@ class Server(unittest.IsolatedAsyncioTestCase):
             self.assertIn("solo sul Raspberry", (await ask("log"))[1]["text"])
             self.assertEqual(started, [("stato",), ("log",)])
             for line in ("token", "pin", "pin nuovo", "ls", "stato; ls", "stato && reboot", "stato\nls /", "$(id)", "`id`", "stato | sh", "../cli.py", "wifi collega casa",
-                         "bluetooth abbina", "copie ripristina ../../x", "copie ripristina 20270101-120000;ls", "copie salva", "log segui", "-h", "c3 K 04", ["stato"], None, 5):
+                         "bluetooth abbina mac;ls", "copie ripristina ../../x", "copie ripristina 20270101-120000;ls", "copie salva", "log segui", "-h", "c3 K 04", ["stato"], None, 5):
                 status, answer = await ask(line, yes=True)
                 self.assertEqual(status, 400, line)
-            for line in ("spegni", "riavvia", "riavvia raspberry", "schermo spegni", "c3 dimentica", "aggiorna installa", "copie ripristina 20270101-120000"):
+            for line in ("spegni", "riavvia", "riavvia raspberry", "schermo spegni", "c3 dimentica", "bluetooth dimentica", "aggiorna installa", "copie ripristina 20270101-120000"):
                 for extra in ({}, {"yes": "true"}, {"yes": 1}):
                     self.assertIn("ask", (await ask(line, **extra))[1], line)  # senza conferma non parte niente
             self.assertIn("token", (await ask("aiuto"))[1]["text"])

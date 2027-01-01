@@ -164,6 +164,10 @@ class Deck:
         self.via = "rete"
         self.unknown = {}  # programma davanti senza profilo: {"id", "name"}
         self.updates = Updates(data_dir, self.broadcast)
+        self.pairing = None  # abbinamento Bluetooth con un Mac: solo dove c'e' la radio
+        if self.device.radio:
+            import abbina
+            self.pairing = abbina.Pairing(self.broadcast)
         self.live = {"logic": {"on": False}, "blender": {"on": False}, "wirecast": {"on": False}}
         self.view_pid, self.page, self.sheet = None, 0, 0
         self.library = json.loads((Path(__file__).parent / "library.json").read_text("utf-8"))
@@ -663,6 +667,7 @@ class Deck:
                 "settings": {k: cfg[k] for k in ("platform", "layout", "link", "bar", "bar_style", "away", "hints", "updates", "terminal", "device_host", "obs_host", "obs_port", "obs_thumbs",
                                                  "pc_link", "pc_name", "pc_host", "pc_platform", "pc_layout")} | {"computers": [{k: v for k, v in c.items() if k != "bt_address"} for c in computers.listed(cfg)]},
                 "entry": {k: self.entry[k] for k in ("code", "ip")} if self.asking_entry() else None,
+                "bluetooth": self.pairing.state if self.pairing else None,
                 "models": {k: name for k, (name, _) in MODELS.items()}, "ready": {f"pronto-{pid}": t["name"] for pid, t in TEMPLATES.items() if not t.get("default", True)},
                 "windows": {pid: self.support(pid) for pid in self.store.doc["profiles"]} if cfg["platform"] == "mac" else {},
                 "can_power": can_power(), "system": sistema.read() if can_power() else None, "bash": can_bash(self.store), "update": self.updates.state(can_update()), "computer": {"id": self.current(), "name": computers.find(cfg, self.current())["name"]}, "computers": {"target": cfg["target"], "current": self.current(), "seen": self.seen,
@@ -681,9 +686,9 @@ class Deck:
         like = [base.get(s, {}) for s in (BAR_SLOTS if slot in BAR_SLOTS else [slot])]  # sulla barra il posto cambia
         return not slot.isdigit() and any(all(b.get(f) == key.get(f) for f in ("type", "value", "steps")) for b in like)
 
-    def from_mac(self, client):
+    async def from_mac(self, client):
         """Il tocco arriva dal Mac che si comanda? Allora davanti c'e' il browser solo perche' ci si e' cliccato."""
-        return bool(client) and client == self.device.peer
+        return await self.device.owns(client)
 
     async def trigger(self, slot, at=None, client=""):
         """at = [profilo, pagina, schermata] visti da chi preme: se intanto sono cambiati il tocco non vale."""
@@ -712,7 +717,7 @@ class Deck:
             return
         app, switch, computer = self.linked().get(doc["active"]), self.store.config["away"] == "switch", self.current()
         # Copia, Incolla...: valgono nel programma davanti, tranne quando davanti c'e' il browser da cui si preme.
-        if kind in ("shortcut", "text", "macro") and app and (not self.generic(slot, key) or switch and self.from_mac(client)):
+        if kind in ("shortcut", "text", "macro") and app and (not self.generic(slot, key) or switch and await self.from_mac(client)):
             await self.refresh_apps()
             if self.in_background():  # la scorciatoia finirebbe nel programma sbagliato
                 generic = self.generic(slot, key)
@@ -1198,6 +1203,62 @@ async def c3_action(request):
         return web.json_response({"error": str(exc)})
 
 
+async def bluetooth(request):
+    """Abbinamento Bluetooth con un Mac: {"action", "id"}. Il numero da confrontare arriva nello stato, ai display."""
+    deck, body = request.app["deck"], await request.json()
+    action, pairing, cfg = body.get("action"), deck.pairing, deck.store.config
+    if not pairing:
+        raise ValueError("Il Bluetooth con i Mac c'è solo sul Raspberry")
+    import abbina
+    import bt
+    macs = {c["id"]: c for c in computers.listed(cfg) if c["kind"] == "app"}
+    if action == "answer":
+        pairing.answer(body.get("yes") is True)
+    elif action == "cancel":
+        pairing.cancel()
+    elif action == "close":
+        pairing.close()
+        await deck.broadcast()
+    elif action != "status":
+        item = macs.get(body.get("id"))
+        if not item or action not in ("pair", "find", "forget"):
+            raise ValueError("Scegli un Mac con l'app BeCockpit")
+        if pairing.busy:
+            raise ValueError("C'è già un abbinamento in corso")
+        address, opened = item.get("bt_address", ""), False
+        if action == "forget":
+            if address:
+                await asyncio.to_thread(abbina.forget, address)
+                if deck.device.radio.address == address:
+                    deck.device.ble.close()
+                    await deck.device.radio.stop()
+        else:
+            try:  # l'indirizzo lo dice il Mac, via rete; poi apre le sue impostazioni Bluetooth, o non si farebbe vedere
+                link = deck.device.device(item["id"])
+                found = re.fullmatch(r"OK BT ((?:[0-9A-F]{2}:){5}[0-9A-F]{2})", await link.send("V", query=True))
+                if found:
+                    address = found[1]
+                    if computers.remember_bluetooth(cfg, item["id"], address):
+                        deck.store.save_config()
+                if action == "find" or not await asyncio.to_thread(bt.bonded, address):
+                    opened = await link.send("S", query=True) == "OK"
+            except ConnectionError:
+                pass
+            if not address:
+                raise ValueError(f"{item['name']} non risponde: la prima volta serve la rete, con l'app BeCockpit aperta e il Bluetooth acceso")
+            if action == "pair" and await asyncio.to_thread(bt.bonded, address):
+                raise ValueError(f"{item['name']} è già abbinato. Se non si collega, dimentica l'abbinamento e rifallo")
+            pairing.start(item["id"], item["name"], address, "Cerco il Mac. " + (
+                "Ho aperto le sue impostazioni Bluetooth: lasciale aperte." if opened else "Sul Mac apri Impostazioni di Sistema > Bluetooth e lascialo aperto."), action == "find")
+    bonds = {cid: bool(c.get("bt_address")) and await asyncio.to_thread(bt.bonded, c["bt_address"]) for cid, c in macs.items()} if action == "status" else {}
+    return web.json_response({"bonds": bonds, "state": pairing.state})
+
+
+async def https_name(request):
+    """L'app per Mac chiede se c'e' un indirizzo HTTPS: la sua finestra usa quello, se il Mac lo riconosce."""
+    return web.json_response({"name": os.environ.get("BECOCKPIT_HTTPS", "")})
+
+
 async def answer_app(request):
     deck = request.app["deck"]
     body = await request.json()
@@ -1390,6 +1451,8 @@ async def background(app):
     yield
     for task in tasks:
         task.cancel()
+    if deck.pairing:
+        deck.pairing.cancel()
     deck.device.close()
 
 
@@ -1399,7 +1462,7 @@ def make_app(data_dir):
     app.add_routes([web.post("/api/login", login), web.get("/entra", link_login), web.get("/api/pin", show_pin),
                     web.post("/api/entry", ask_entry), web.post("/api/entry/answer", answer_entry), web.get("/api/state", get_state),
                     web.post("/api/press", press), web.put("/api/profiles", put_profiles),
-                    web.put("/api/settings", put_settings), web.post("/api/test", test_device), web.post("/api/c3", c3_action),
+                    web.put("/api/settings", put_settings), web.post("/api/test", test_device), web.post("/api/c3", c3_action), web.post("/api/bluetooth", bluetooth), web.get("/https", https_name),
                     web.post("/api/computer", use_computer), web.post("/api/text", write_text),
                     web.post("/api/app", answer_app), web.get("/api/backups", get_backups),
                     web.get("/api/icon/{icon:[0-9a-f]{16}}.png", get_icon), web.get("/api/icons", get_icons), web.post("/api/icons", change_icons),

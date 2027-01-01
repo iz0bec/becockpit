@@ -196,6 +196,8 @@ class MacApp(unittest.IsolatedAsyncioTestCase):
 
     async def test_volume(self):
         device = self.device()
+        self.assertRegex(await device.send("N", query=True), r"^OK NET( \d+\.\d+\.\d+\.\d+)*$")
+        self.assertEqual(await device.send("S", query=True), "OK")  # impostazioni Bluetooth: in prova non le apre
         self.assertEqual(await device.send("U 45", query=True), "OK VOL 45 0")  # in prova non cambia nulla
         self.assertRegex(await device.send("U", query=True), r"^(OK VOL \d{1,3} [01]|ERR .*)$")
         self.assertTrue((await device.send("U 101", query=True)).startswith("ERR"))

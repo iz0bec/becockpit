@@ -29,6 +29,7 @@ final class Cockpit: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
     var pinned = false { didSet { applyPin() } }  // sempre davanti a tutto; di partenza e' una finestra normale
     var link: (() -> URL?)?  // per i test
     private let pin = PinButton()
+    private var home: String?  // indirizzo del Cockpit: fuori di li' la finestra non va
     private var last: NSRunningApplication?, retry: Timer?
 
     init(_ receiver: Receiver) {
@@ -134,7 +135,12 @@ final class Cockpit: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
 
     func load() {
         retry?.invalidate()
-        if let url = (link ?? receiver.cockpitURL)() { view?.load(URLRequest(url: url)) } else { wait("Prima imposta il token, dal menu di BeCockpit.") }
+        let open = { [weak self] (url: URL?) in
+            guard let self else { return }
+            self.home = url?.host
+            if let url { self.view?.load(URLRequest(url: url)) } else { self.wait("Prima imposta il token, dal menu di BeCockpit.") }
+        }
+        if let link { open(link()) } else { receiver.cockpitURL(then: open) }
     }
 
     private func wait(_ text: String) {
@@ -180,7 +186,6 @@ final class Cockpit: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let target = action.request.url else { return decisionHandler(.cancel) }
         if action.shouldPerformDownload { return decisionHandler(.download) }
-        let home = (link ?? receiver.cockpitURL)()?.host
         if target.scheme == "about" || (target.scheme?.hasPrefix("http") == true && target.host == home) { return decisionHandler(.allow) }
         decisionHandler(.cancel)
         if action.navigationType == .linkActivated, target.scheme == "https" { NSWorkspace.shared.open(target) }

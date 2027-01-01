@@ -163,7 +163,7 @@ L'app si trova in `software/app/build/BeCockpit.app`.
 |---|---|
 | Accessibilità | premere i tasti. Obbligatorio |
 | Rete locale | parlare con il server |
-| Bluetooth | collegamento di riserva (sperimentale) |
+| Bluetooth | collegamento di riserva (sperimentale). Si abbina con un pulsante: [manuale d'uso, capitolo 12](MANUALE-USO.md) |
 | Automazione | solo per Wirecast |
 
 **Hai più di un Mac?** Installa l'app su ognuno, con lo stesso token: il menu dell'app ha **Copia il token per un altro Mac**. Poi [aggiungili all'elenco](MANUALE-USO.md#12-più-computer).

@@ -251,15 +251,31 @@ final class Receiver {
         }).sorted()
     }
 
-    func cockpitURL() -> URL? { configuratorURL(config.cockpit) }
+    /// Indirizzo per la finestra Cockpit. HTTPS se il Cockpit ce l'ha e questo Mac lo riconosce: cifrato, e con il terminale.
+    func cockpitURL(then done: @escaping (URL?) -> Void) {
+        let host = config.cockpit ?? raspberry, plain = { done(self.configuratorURL(host)) }
+        let session = URLSession(configuration: .ephemeral)
+        guard let ask = URL(string: "http://\(host):8080/https") else { return plain() }
+        session.dataTask(with: URLRequest(url: ask, timeoutInterval: 3)) { data, _, _ in
+            let name = data.flatMap { try? JSONDecoder().decode([String: String].self, from: $0) }?["name"] ?? ""
+            guard name.range(of: "^[A-Za-z0-9.-]{3,100}$", options: .regularExpression) != nil, let secure = URL(string: "https://\(name)/") else {
+                return DispatchQueue.main.async(execute: plain)
+            }
+            session.dataTask(with: URLRequest(url: secure, timeoutInterval: 3)) { _, reply, _ in
+                let good = (reply as? HTTPURLResponse)?.statusCode == 200
+                DispatchQueue.main.async { good ? done(self.entry("https://\(name)")) : plain() }
+            }.resume()
+        }.resume()
+    }
 
     /// Collegamento firmato per entrare senza PIN (vale 2 minuti, una volta sola).
-    func configuratorURL(_ chosen: String? = nil) -> URL? {
+    func configuratorURL(_ chosen: String? = nil) -> URL? { entry("http://\(chosen ?? raspberry):8080") }
+
+    private func entry(_ base: String) -> URL? {
         guard !config.token.isEmpty else { return nil }
-        let host = chosen ?? raspberry
         let now = Int(Date().timeIntervalSince1970), once = UUID().uuidString
         let sign = HMAC<SHA256>.authenticationCode(for: Data("login \(now) \(once)".utf8), using: SymmetricKey(data: Data(config.token.utf8)))
-        return URL(string: "http://\(host):8080/entra?t=\(now)&n=\(once)&m=\(sign.map { String(format: "%02x", $0) }.joined())")
+        return URL(string: "\(base)/entra?t=\(now)&n=\(once)&m=\(sign.map { String(format: "%02x", $0) }.joined())")
     }
 
     /// Chiude i collegamenti aperti con il token precedente.
@@ -338,6 +354,20 @@ final class Receiver {
         })
     }
 
+    /// Indirizzi di rete di questo Mac: con Wi-Fi e cavo insieme il browser puo' usarne uno diverso dall'app.
+    private func addresses() -> [String] {
+        var first: UnsafeMutablePointer<ifaddrs>?, found: [String] = []
+        guard getifaddrs(&first) == 0 else { return [] }
+        defer { freeifaddrs(first) }
+        for item in sequence(first: first, next: { $0?.pointee.ifa_next }) {
+            guard let item, let address = item.pointee.ifa_addr, address.pointee.sa_family == UInt8(AF_INET),
+                  item.pointee.ifa_flags & UInt32(IFF_LOOPBACK) == 0 else { continue }
+            var text = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+            if getnameinfo(address, socklen_t(address.pointee.sa_len), &text, socklen_t(text.count), nil, 0, NI_NUMERICHOST) == 0 { found.append(String(cString: text)) }
+        }
+        return Array(Set(found)).sorted()
+    }
+
     private func run(_ command: String) -> String {
         if command == "PING" { return "OK" }
         if command == "A" || command.hasPrefix("A ") { return Programs.status(command.dropFirst(2)) }
@@ -346,6 +376,11 @@ final class Receiver {
         if command.hasPrefix("U "), let percent = Int(command.dropFirst(2)), (0...100).contains(percent) {
             if dryRun { print("volume \(percent)"); fflush(stdout); return "OK VOL \(percent) 0" }
             return Volume.set(percent)
+        }
+        if command == "N" { return "OK NET " + addresses().joined(separator: " ") }
+        if command == "S" {  // per l'abbinamento: il Mac si fa vedere solo con queste impostazioni aperte
+            if dryRun { print("impostazioni Bluetooth"); fflush(stdout); return "OK" }
+            return NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.BluetoothSettings")!) ? "OK" : "ERR impostazioni non aperte"
         }
         if command == "V" { return "OK BT " + (bluetooth?.address ?? "-") }
         if command.hasPrefix("O ") { return Programs.open(String(command.dropFirst(2)), dryRun: dryRun) }

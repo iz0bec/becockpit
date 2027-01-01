@@ -28,19 +28,32 @@ class Device:
         self.nonce = ""
         self.seq = 0
         self.online = False
+        self.addresses = None  # indirizzi del computer, se li dice: con due reti il browser puo' usarne un altro
         self.lock = asyncio.Lock()
 
     def close(self):
         if self.writer:
             self.writer.close()
         self.reader = self.writer = None
-        self.online = False
+        self.online, self.addresses = False, None
 
     @property
     def peer(self):
         """Indirizzo IP del computer collegato; "" se non c'e' o se si passa dal Bluetooth."""
         found = self.writer.get_extra_info("peername") if self.writer else None
         return found[0] if isinstance(found, tuple) else ""
+
+    async def owns(self, ip):
+        """L'indirizzo e' del computer collegato? Con Wi-Fi e cavo insieme ne ha piu' di uno."""
+        if not ip or ip == self.peer:
+            return bool(ip)
+        if self.addresses is None and self.online:
+            try:
+                reply = (await self.send("N", query=True)).split()  # la S3 e le app vecchie rispondono ERR
+            except ConnectionError:
+                return False
+            self.addresses = set(reply[2:]) if reply[:2] == ["OK", "NET"] else set()
+        return ip in (self.addresses or ())
 
     async def _tcp(self):
         cfg = self.get_config()
@@ -172,6 +185,9 @@ class Link(Device):
     @property
     def peer(self):
         return self.last.peer
+
+    async def owns(self, ip):
+        return await self.last.owns(ip)
 
     @property
     def via(self):

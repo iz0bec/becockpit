@@ -8,9 +8,10 @@ import re
 import sys
 from pathlib import Path
 
-# Comando: domanda da confermare prima, oppure "". Token, PIN, Wi-Fi nuovo e abbinamento con il Mac restano solo in ssh.
+# Comando: domanda da confermare prima, oppure "". Token, PIN e Wi-Fi nuovo restano solo in ssh.
 ALLOWED = {
-    "stato": "", "wifi": "", "wifi elenco": "", "bluetooth": "", "bluetooth cerca": "",
+    "stato": "", "wifi": "", "wifi elenco": "", "computer": "", "bluetooth": "", "bluetooth cerca": "", "bluetooth abbina": "", "bluetooth conferma": "", "bluetooth annulla": "",
+    "bluetooth dimentica": "Dimenticare l'abbinamento Bluetooth con il Mac?",
     "collegamento": "", "collegamento auto": "", "collegamento rete": "", "collegamento bluetooth": "Usare solo il Bluetooth verso il Mac?",
     "c3": "", "c3 accendi": "", "c3 spegni": "", "c3 abbina": "", "c3 dimentica": "Dimenticare tutti i computer abbinati al C3?",
     "schermo": "", "schermo accendi": "", "schermo spegni": "Fermare la pagina sul display? Per riaverla serve un altro dispositivo, o un riavvio.",
@@ -19,7 +20,7 @@ ALLOWED = {
     "riavvia": "Riavviare il programma? Torna in pochi secondi.", "riavvia raspberry": "Riavviare il Raspberry?",
     "spegni": "Spegnere il Raspberry? Per riaccenderlo dovrai andare al dispositivo.",
 }
-ONLY_SSH = ("token", "pin", "wifi collega", "bluetooth abbina", "disco prova", "ssd prova", "copie salva", "log segui", "bash")
+ONLY_SSH = ("token", "pin", "wifi collega", "disco prova", "ssd prova", "copie salva", "log segui", "bash")
 CLEAN = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|[^\n\t\x20-\x7e\u00a0-\uffff]")
 LIMIT, PATIENCE = 40_000, 75
 busy = asyncio.Lock()
@@ -37,6 +38,9 @@ def find(line):
         return words, ALLOWED[text]
     if re.fullmatch(r"copie ripristina \d{8}-\d{6}b*", text):
         return words, "Rimettere i profili di questa copia?"
+    named = re.fullmatch(r"(computer|bluetooth (?:cerca|abbina|dimentica)) ([\w .'-]{1,12})", text)
+    if named:  # il nome di un computer: cli.py lo cerca nell'elenco
+        return words, ALLOWED[named[1]]
     if text.startswith(ONLY_SSH):
         raise ValueError("Questo si fa solo in ssh")
     raise ValueError("Comando non disponibile qui. Scrivi  aiuto")
@@ -44,7 +48,7 @@ def find(line):
 
 async def run(words, port, data):
     if not words:
-        return "Comandi: " + ", ".join(ALLOWED) + ", copie ripristina NOME\nSolo in ssh: " + ", ".join(ONLY_SSH)
+        return "Comandi: " + ", ".join(ALLOWED) + ", copie ripristina NOME\nCon più computer: computer NOME, bluetooth abbina NOME\nSolo in ssh: " + ", ".join(ONLY_SSH)
     if busy.locked():
         raise ValueError("Un altro comando è in corso: aspetta che finisca")
     async with busy:

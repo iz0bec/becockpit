@@ -188,6 +188,7 @@ function renderBar() {
     $("#dock").replaceChildren(...buttons);
   }
   renderComputer();
+  renderPairing();
   renderTouch();
   // Meet e StreamYard stanno nel browser: con quello davanti non serve proporre il suo profilo.
   const target = status === "ok" && front && linked[active] !== front && !state.in_browser
@@ -236,6 +237,38 @@ function openComputers() {
   fillComputers();
   $("#computers").hidden = !$("#computers").hidden;
 }
+// Abbinamento Bluetooth con un Mac: lo fa il Raspberry, qui si confronta il numero. Si vede su tutti gli schermi.
+const bluetooth = (body) => api("/api/bluetooth", "POST", body).catch((e) => toast(e.message));
+let pairingShown = "", bonds = {};
+function renderPairing() {
+  const p = state.bluetooth || {}, box = $("#pairing"), text = JSON.stringify(p);
+  box.hidden = !p.step;
+  if (text === pairingShown) return;
+  pairingShown = text;
+  if (!p.step) return;
+  const over = p.step === "done" || p.step === "failed";
+  if (over) loadBonds();
+  box.replaceChildren(el("div", { className: "box" }, el("h3", { textContent: `Bluetooth con ${p.name}` }),
+    el("p", { textContent: p.text }), p.code ? el("p", { className: "code", textContent: p.code }) : "",
+    el("div", { className: "row" },
+      over ? el("button", { textContent: "Chiudi", onclick: () => bluetooth({ action: "close" }) }) : el("button", { textContent: p.code ? "È diverso" : "Annulla", onclick: () => bluetooth(p.code ? { action: "answer", yes: false } : { action: "cancel" }) }),
+      p.step === "ask" ? el("button", { className: "yes", textContent: "È uguale", onclick: () => bluetooth({ action: "answer", yes: true }) }) : "")));
+}
+async function loadBonds() {
+  if (!state.bluetooth) return;
+  bonds = (await bluetooth({ action: "status" }))?.bonds || {};
+  document.querySelectorAll("[data-bond]").forEach(showBond);
+}
+function showBond(e) {
+  const id = e.dataset.bond, on = bonds[id], name = state.settings.computers.find((c) => c.id === id)?.name;
+  e.replaceChildren(el("span", { textContent: id in bonds ? (on ? "Bluetooth abbinato" : "Bluetooth da abbinare") : "" }),
+    id in bonds ? el("button", { textContent: on ? "Dimentica" : "Abbina Bluetooth", onclick: async () => {
+      if (!on) return bluetooth({ action: "pair", id });
+      if (!confirm(`Dimenticare l'abbinamento Bluetooth con ${name}?`)) return;
+      if (await bluetooth({ action: "forget", id })) toast("Fatto. Toglilo anche dal Mac: Impostazioni di Sistema > Bluetooth");
+      loadBonds();
+    } }) : "");
+}
 // Elenco dei computer nelle impostazioni: vale dopo "Salva impostazioni", tranne "Comanda questo", che e' subito.
 function computersForm(s) {
   const box = el("div", {}), copy = (list) => JSON.parse(JSON.stringify(list));
@@ -243,6 +276,12 @@ function computersForm(s) {
     const span = el("span", { textContent: here(id) + (id === state.computers.current ? ", in uso" : "") });
     span.dataset.computer = id;
     return span;
+  };
+  const bond = (id) => {
+    const row = el("div", { className: "row" });
+    row.dataset.bond = id;
+    showBond(row);
+    return row;
   };
   const draw = () => box.replaceChildren(...s.computers.map((pc, i) => el("div", { className: "pcrow" },
     el("div", { className: "row" },
@@ -255,11 +294,13 @@ function computersForm(s) {
     el("div", { className: "row" },
       pc.id && state.computers ? el("button", { textContent: "Comanda questo", onclick: () => useComputer(pc.id) }) : "",
       s.computers.length > 1 ? el("button", { textContent: "🗑 Togli", onclick: () => { s.computers.splice(i, 1); draw(); } }) : "",
-      pc.id && state.computers ? status(pc.id) : ""))),
+      pc.id && state.computers ? status(pc.id) : ""),
+    pc.id && state.bluetooth && pc.kind === "app" ? bond(pc.id) : "")),
     s.computers.length < 8 ? el("button", { textContent: "➕ Aggiungi un computer", onclick: () => { s.computers.push({ name: "", kind: "app", host: "", platform: "win", layout: "it" }); draw(); } }) : "");
   draw();
+  setTimeout(loadBonds, 0);
   // Dopo il salvataggio i computer nuovi hanno il loro identificativo: si riparte da quelli.
-  return [box, async () => { s.computers = copy((await api("/api/state")).settings.computers); draw(); }];
+  return [box, async () => { s.computers = copy((await api("/api/state")).settings.computers); draw(); loadBonds(); }];
 }
 // Programma senza profilo: si chiede solo dopo il tocco su "＋ Profilo per ...".
 let asking = "";
