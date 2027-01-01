@@ -60,8 +60,8 @@ def template_pages(pid, platform):
 
     return {"page": template["page"], "page_icon": template["page_icon"], "pages": [
         {"name": page["name"], "icon": page["icon"],
-         "keys": {**{str(i): key(item) for i, item in enumerate(page["keys"])},
-                  **{slot: key(item) for slot, item in page.get("hard", {}).items()}}} for page in template["pages"]]}
+         "keys": {**{str(i): key(item) for i, item in enumerate(page["keys"]) if platform in item},
+                  **{slot: key(item) for slot, item in page.get("hard", {}).items() if platform in item}}} for page in template["pages"]]}
 
 
 def default_profiles(platform, only=None):
@@ -95,6 +95,7 @@ def default_profiles(platform, only=None):
     return {"active": "base", "profiles": profiles}
 
 
+MAX_PROFILES = 100
 MACRO_STEPS, MACRO_WAIT = 30, 60_000  # passi al massimo; somma delle pause in millesimi
 
 
@@ -137,8 +138,8 @@ def validate(doc, layout):
     if layout not in LAYOUTS:
         raise ValueError("layout sconosciuto")
     profiles = doc.get("profiles") if isinstance(doc, dict) else None
-    if not isinstance(profiles, dict) or not 1 <= len(profiles) <= 40:
-        raise ValueError("serve almeno un profilo (massimo 40)")
+    if not isinstance(profiles, dict) or not 1 <= len(profiles) <= MAX_PROFILES:
+        raise ValueError(f"serve almeno un profilo (massimo {MAX_PROFILES})")
     if doc.get("active") not in profiles:
         raise ValueError("profilo attivo inesistente")
     dock = doc.get("dock", [])
@@ -184,6 +185,27 @@ def common_profile(name, app):
     keys = {str(i): {"label": label, "icon": "svg:" + icon, "color": "#334155", "type": "shortcut", "value": "cmd+" + key}
             for i, (label, icon, key) in enumerate(COMMON)}
     return {"name": name, "app": app, "keys": {**keys, **{s: k for s, k in hard.items() if s in HARD_SLOTS}}}
+
+
+# Modelli per un programma nuovo: per tipo, ciascuno preso da un profilo pronto ("" = solo i comandi comuni).
+MODELS = {"comuni": ("Solo comandi comuni", ""), "documento": ("Documenti", "word"), "foglio": ("Foglio di calcolo", "excel"),
+          "presentazione": ("Presentazioni", "powerpoint"), "cad2d": ("CAD 2D a comandi", "cadcraft"), "cad3d": ("CAD 3D", "solidcraft"),
+          "foto": ("Fotoritocco", "photoshop"), "vettoriale": ("Disegno vettoriale", "illustrator"), "video": ("Montaggio video", "davinci"),
+          "browser": ("Browser", "chrome"), "lettore": ("Musica e video", "vlc")}
+
+
+def model_profile(name, app, model="comuni"):
+    """Profilo per un programma nuovo: le pagine del modello, piu' una pagina con i comandi comuni a tutti."""
+    if model not in MODELS:
+        raise ValueError("modello sconosciuto")
+    common = common_profile(name, app)
+    # Una versione precedente dello stesso programma (Keynote, Pages, Numbers) ha gia' il suo profilo pronto.
+    source = next((pid for pid, t in TEMPLATES.items() if app and app in t.get("also", [])), MODELS[model][1])
+    if not source:
+        return common
+    ready = default_profiles("mac", [source])["profiles"][source]
+    pages = [*ready.get("pages", []), {"name": "Comuni", "icon": "svg:copia", "keys": {s: k for s, k in common["keys"].items() if s.isdigit()}}]
+    return {**common, "page": ready.get("page", "Principale"), "page_icon": ready.get("page_icon", "svg:griglia"), "keys": ready["keys"], "pages": pages}
 
 
 FORMAT, KEEP = "becockpit-profili", 30
@@ -277,7 +299,7 @@ class Store:
         # Se l'utente ha gia' un suo profilo per quel programma, il suo resta l'unico.
         mine = {p.get("app") for p in self.doc["profiles"].values()} - {None}
         found = {pid: p for pid, p in found.items() if TEMPLATES[pid].get("app") not in mine}
-        found = dict(list(found.items())[:40 - len(self.doc["profiles"])])
+        found = dict(list(found.items())[:MAX_PROFILES - len(self.doc["profiles"])])
         if found:
             shutil.copy2(self.profiles_path, folder / "profiles.prima-dei-nuovi.json")
             self.doc["profiles"].update(found)

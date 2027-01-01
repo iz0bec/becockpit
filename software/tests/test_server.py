@@ -763,6 +763,63 @@ class Server(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(json.loads(deck.store.config_path.read_text())["bar_style"], "touch")
         await ws.close()
 
+    async def test_models(self):
+        """Profilo per un programma nuovo: modello scelto piu' i comandi comuni; tutti validi con le due tastiere."""
+        import store
+        for layout in ("it", "us"):
+            validate(default_profiles("mac"), layout)
+            validate({"active": "cad3d", "profiles": {m: store.model_profile("X", "com.x", m) for m in store.MODELS}}, layout)
+        models = await (await self.client.get("/api/models")).json()
+        self.assertEqual(list(models), list(store.MODELS))
+        for name, model in models.items():
+            labels = [k["label"] for p in [model, *model.get("pages", [])] for k in p["keys"].values()]
+            self.assertLessEqual({"Nuovo", "Apri", "Salva", "Copia", "Incolla", "Annulla", "Stampa", "Esci"}, set(labels), name)
+
+        async def send(command, query=False):
+            return "OK APP - " if command.startswith("A") else "OK FRONT com.test.cad Prova"
+        await asyncio.sleep(0.1)  # finisce la domanda gia' partita verso la S3 finta
+        self.deck.device.send = send
+        await asyncio.sleep(0.2)
+        self.deck.no_apps = None
+        await self.deck.refresh_apps()
+        self.assertEqual(self.deck.unknown["id"], "com.test.cad")
+        self.assertEqual((await self.client.post("/api/newprofile", json={"id": "com.test.cad", "model": "boh"})).status, 400)
+        self.assertEqual((await self.client.post("/api/newprofile", json={"id": "com.test.cad", "model": "cad3d"})).status, 200)
+        made = self.deck.store.doc["profiles"]["app-com-test-cad"]
+        self.assertEqual((made["name"], made["app"], made["pages"][-1]["name"]), ("Prova", "com.test.cad", "Comuni"))
+        old = store.model_profile("Keynote", "com.apple.iWork.Keynote")  # versione precedente: profilo pronto
+        self.assertEqual(old["page"], "Crea")
+        level = self.deck.state()["windows"]
+        self.assertEqual([level[p] for p in ("powerpoint", "word", "excel", "keynote", "pages", "numbers")], ["part"] * 3 + ["no"] * 3)
+
+    async def test_windows_support(self):
+        """Quali profili valgono su un PC Windows, e tasti spenti (mai inviati) quando si comanda il PC."""
+        deck, cfg = self.deck, self.deck.store.config
+        level = deck.state()["windows"]
+        self.assertEqual({p: level[p] for p in ("base", "photoshop", "blender", "obs", "spotify", "firefox", "vlc", "finalcut", "iterm", "music")},
+                         {"base": "yes", "photoshop": "yes", "blender": "yes", "obs": "yes", "spotify": "part", "firefox": "no", "vlc": "no",
+                          "finalcut": "no", "iterm": "no", "music": "no"})
+        doc = json.loads(json.dumps(deck.store.doc))
+        doc["profiles"]["mio"] = {"name": "Mio", "keys": {"0": {"label": "", "type": "shortcut", "value": "cmd+j"}}}
+        doc["profiles"]["firefox"]["keys"]["5"] = {"label": "", "type": "macro", "value": "", "steps": [
+            {"type": "text", "value": "a"}, {"type": "app", "value": "com.test.uno"}]}
+        self.assertEqual((await self.client.put("/api/profiles", json={**doc, "active": "firefox"})).status, 200)
+        self.assertEqual(deck.support("mio"), "maybe")
+        sent = await self.fake_mac()
+        self.assertFalse(any(k.get("off") for k in deck.state()["view"]["keys"].values()))  # sul Mac tutto acceso
+        cfg.update(target="pc", pc_link="c3", pc_platform="win")
+        view = deck.state()["view"]
+        self.assertTrue(all(k.get("off") for k in view["keys"].values()))
+        for slot in ("0", "5"):  # anche la macro: nemmeno il primo passo
+            await deck.trigger(slot)
+            self.assertIn("solo su", deck.error.replace("solo sul Mac", "solo su"))
+        self.assertEqual(sent, [])
+        await deck.trigger("k1")  # Copia vale ovunque
+        self.assertEqual((sent, deck.error), (["K E0,06"], ""))
+        cfg["pc_platform"] = "mac"  # secondo Mac senza app: le scorciatoie valgono, aprire programmi no
+        keys = deck.state()["view"]["keys"]
+        self.assertEqual([s for s, k in keys.items() if k.get("off")], ["5"])
+
     async def test_container(self):
         """In un container: nome del Mac accettato solo se indicato, indirizzo dell'app gia' pronto, mai sopra una scelta fatta."""
         import os

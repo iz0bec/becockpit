@@ -129,7 +129,48 @@ Il browser resta autorizzato per 90 giorni.
 
 Le scorciatoie degli altri profili pronti sono **in gran parte da provare**: se una non corrisponde, cambiala nel configuratore.
 
-## 11. Due computer
+## 11. Profili pronti e profili nuovi
+### Già pronti
+| Tipo | Programmi |
+|---|---|
+| Per tutti | Base |
+| Ufficio | Word, Excel, PowerPoint, Pages, Numbers, Keynote |
+| CAD e 3D | Blender, Bambu Studio, SolidCraft, Mitcad, CADCraft |
+| Grafica e foto | Photoshop, Illustrator, InDesign, VectorCraft, PhotoCraft, Foto |
+| Video | Final Cut Pro, DaVinci Resolve |
+| Musica e riproduzione | Logic Pro, Musica, Spotify, VLC, IINA, Kodi |
+| Dirette e riunioni | OBS, Wirecast, StreamYard, Zoom, Google Meet |
+| Browser | Firefox, Safari, Chrome, Opera |
+| Sistema | Finder, iTerm |
+
+Premiere Pro, After Effects e Lightroom sono nella libreria del configuratore, da aggiungere tasto per tasto.
+
+Le scorciatoie di Word, Excel, PowerPoint, Pages, Numbers e Keynote vengono dalle guide di Microsoft e Apple. Come quasi tutte le altre, **non sono ancora state provate nei programmi**.
+
+### Per un programma che non c'è
+Aprilo sul Mac: nella barra compare **＋ Profilo per …**. Toccalo e scegli che tipo di programma è:
+
+| Modello | Parte da |
+|---|---|
+| Solo comandi comuni | – |
+| Documenti | Word |
+| Foglio di calcolo | Excel |
+| Presentazioni | PowerPoint |
+| CAD 2D a comandi | CADCraft (comandi scritti, come in AutoCAD) |
+| CAD 3D | SolidCraft |
+| Fotoritocco | Photoshop |
+| Disegno vettoriale | Illustrator |
+| Montaggio video | DaVinci Resolve |
+| Browser | Chrome |
+| Musica e video | VLC |
+
+Gli stessi modelli sono nel configuratore, alla voce **➕ Profilo**.
+
+**Un profilo nuovo non è mai vuoto.** Contiene sempre le scorciatoie comuni a quasi tutti i programmi: nuovo, apri, salva, salva con nome, chiudi finestra, annulla, ripeti, taglia, copia, incolla, seleziona tutto, cerca, stampa, impostazioni, esci. Con un modello le trovi nella pagina **Comuni**. Anche i tasti fisici sono già pronti: copia, incolla, annulla, salva, cerca, play e il volume sulla manopola.
+
+Un modello è un punto di partenza: ogni programma ha le sue scorciatoie. Provale e correggi quelle sbagliate.
+
+## 12. Due computer
 Con un ESP32 puoi comandare un secondo computer senza installare nulla. Il pulsante accanto a ☰ sceglie chi riceve i tasti. Se il computer in uso non risponde da 10 secondi e l'altro sì, si passa all'altro.
 
-Al secondo computer arrivano solo tasti e testo: niente programma attivo, apertura di programmi o valori veri.
+Al secondo computer arrivano solo tasti e testo: niente programma attivo, apertura di programmi o valori veri. Quando comandi un PC Windows, i tasti che non funzionano appaiono spenti e ☰ dice quali profili vanno bene. Leggi anche [che cosa funziona e che cosa no](USO-SU-PC.md).

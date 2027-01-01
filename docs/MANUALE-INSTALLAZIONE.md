@@ -168,25 +168,13 @@ L'app resta in ascolto anche a finestra chiusa. Si riapre dall'icona nel Dock.
 - **OBS**: Strumenti > Impostazioni server WebSocket, attivalo. Poi scrivi indirizzo, porta e password nelle impostazioni della pulsantiera.
 - **Wirecast**: alla prima apertura della pagina Regia, macOS chiede il permesso di controllarlo.
 
-## 6. ESP32 per un secondo computer (facoltativo)
-| | ESP32-S3 | ESP32-C3 |
-|---|---|---|
-| Si comporta come | tastiera USB | tastiera Bluetooth |
-| Scheda | S3 con USB, o chiavetta LilyGO T-Dongle-S3 (mai provata) | C3 mini |
-| Comando per caricarlo | `software/firmware/compila.sh s3 PORTA` | `software/firmware/compila.sh c3 PORTA` |
+## 6. Un PC o un secondo computer, con ESP32 (facoltativo)
+Sul Mac basta l'app. Per un computer senza app serve una scheda ESP32, che si presenta come una tastiera:
 
-`PORTA` è il nome della scheda sul Mac, per esempio `/dev/cu.usbmodem101`. Serve Arduino con il pacchetto "esp32" di Espressif.
+- **ESP32-S3 mini** (consigliata): si attacca alla USB del computer e riceve i comandi via Wi-Fi. Va bene anche senza Raspberry.
+- **ESP32-C3 mini**: si attacca al Raspberry e fa da tastiera Bluetooth.
 
-**S3**
-1. In `software/firmware/becockpit_s3/` copia `secrets.example.h` in `secrets.h`. Scrivi lì nome e password del Wi-Fi e il token. Non pubblicare mai questo file.
-2. Collega la scheda tenendo premuto BOOT, caricala, poi premi RESET.
-3. Attaccala al computer da comandare.
-
-**C3**
-1. Carica il programma, poi attacca la scheda a una USB del Raspberry.
-2. Abbinala al computer dal configuratore, nella parte "Tastiera Bluetooth C3".
-
-Infine, nelle impostazioni, scegli quello che usi in **Secondo computer, senza app**. Accanto a ☰ compare il pulsante per passare da un computer all'altro.
+Su un PC **non funziona tutto**. Che cosa va, che cosa no e come si prepara la scheda: [BeCockpit su un PC, con ESP32](USO-SU-PC.md). Con Windows non è mai stato provato.
 
 ## 7. Tasti fisici e manopola (solo dispositivo, facoltativi)
 > Il programma li prevede, ma **non sono ancora stati provati** con tasti veri.
@@ -230,7 +218,7 @@ Prova un solo tasto prima di saldare gli altri. Le funzioni si scelgono nel conf
 - Usala solo sulla rete di casa o dello studio, e non aprire la porta 8080 verso Internet: il traffico non è cifrato.
 - I comandi al computer sono firmati: senza token nessuno può inviare tasti.
 - Non condividere `secrets.h` e la cartella `software/data/`.
-- Il case è una bozza e **non è collaudato**.
+- Il case è stato stampato e collaudato dall'autore. La parte con la X1201 e le batterie **non è ancora stata montata**: falla controllare a una persona qualificata.
 
 ## 10. Se qualcosa non va
 | Problema | Che cosa controllare |

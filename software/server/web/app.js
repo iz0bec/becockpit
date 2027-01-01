@@ -91,6 +91,8 @@ function render() {
       button.classList.toggle("bare", !key.label);
       button.append(iconNode(key.icon),
         el("span", { className: "label", textContent: key.label || "" }));
+      button.classList.toggle("off", !!key.off);
+      if (key.off) button.append(el("span", { className: "note", textContent: "solo Mac" }));
       const hint = state.settings.hints && hintOf(key);
       if (hint) button.append(el("span", { className: "hint", textContent: hint }));
       button.classList.toggle("on", isOn(key));
@@ -110,6 +112,11 @@ function render() {
   if (state.confirm) renderConfirm(); else if (!asking) renderAsk(state.ask);
 }
 
+// Il profilo su un PC Windows: lo calcola il server dai tasti.
+const WINDOWS = { yes: "Mac e PC", maybe: "PC da provare", part: "PC in parte", no: "solo Mac" };
+const onWindows = () => state.computers?.target === "pc" && state.settings.platform === "mac" && state.settings.pc_platform === "win";
+const WINDOWS_TEXT = { yes: "ha le scorciatoie per Windows.", maybe: "le scorciatoie sono solo convertite (cmd diventa ctrl): provale.",
+  part: "alcuni tasti non funzionano e appaiono spenti.", no: "non funziona, i tasti appaiono spenti." };
 const appName = (id) => state.app_names[id] || id;
 // "" = in primo piano o non noto; altrimenti "chiuso" o "in secondo piano".
 function away() {
@@ -132,7 +139,8 @@ function renderBar() {
   $("#bar").hidden = false;
   document.body.classList.add("bar");
   document.body.classList.toggle("bartop", state.settings.bar === "top");
-  const note = how || (state.via === "bluetooth" ? "via Bluetooth" : "");
+  const level = onWindows() && state.windows?.[active];
+  const note = how || (level && level !== "yes" ? WINDOWS[level] : "") || (state.via === "bluetooth" ? "via Bluetooth" : "");
   if (profileShown !== profiles[active].name + "|" + how + note) {
     profileShown = profiles[active].name + "|" + how + note;
     $("#profile").classList.toggle("away", !!how);
@@ -184,14 +192,15 @@ function renderNew() {
   const box = $("#ask"), { id, name } = state.unknown;
   if (!id || busyConfig()) return;
   asking = id;
-  const reply = (never) => () => {
+  const reply = (never, model) => () => {
     asking = ""; box.hidden = true; $("#picker").hidden = true;
-    api("/api/newprofile", "POST", { id, never }).then(() => toast(never ? `Non lo chiederò più per ${name}` : `Profilo ${name} creato`), (e) => toast(e.message));
+    api("/api/newprofile", "POST", { id, never, model }).then(() => toast(never ? `Non lo chiederò più per ${name}` : `Profilo ${name} creato`), (e) => toast(e.message));
   };
   box.replaceChildren(el("div", { className: "box" },
-    el("p", { textContent: `Creare un profilo per ${name}? Parte dai comandi comuni: apri, salva, copia, incolla, annulla, impostazioni…` }),
+    el("p", { textContent: `Che tipo di programma è ${name}? I comandi comuni (apri, salva, copia, incolla, annulla…) ci sono sempre.` }),
+    el("div", { className: "models" }, ...Object.entries(state.models).map(([model, text]) =>
+      el("button", { className: "yes", textContent: text, onclick: reply(false, model) }))),
     el("div", { className: "row" },
-      el("button", { className: "yes", textContent: "Sì, crealo", onclick: reply(false) }),
       el("button", { textContent: "Non ora", onclick: () => { asking = ""; box.hidden = true; } }),
       el("button", { textContent: "Mai per questa app", onclick: reply(true) }))));
   box.hidden = false;
@@ -284,8 +293,9 @@ function fillPicker() {
     api("/api/app", "POST", { open: true }).then((r) => toast(r.error || `Apro ${name}…`), (e) => toast(e.message));
   } }, el("span", { className: "label", textContent: (how === "chiuso" ? "Apri " : "Porta avanti ") + name }), el("span", { className: "note", textContent: how }))] : [];
   launch.push(el("button", { className: "key", onclick: openWrite }, iconNode("⌨"), el("span", { className: "label", textContent: "Scrivi un testo" })));
+  const badge = (id) => state.computers && state.windows?.[id] ? el("span", { className: "note win-" + state.windows[id], textContent: WINDOWS[state.windows[id]] }) : "";
   picker.replaceChildren(...launch, ...pickerOrder.filter((id) => all[id]).map((id) => [id, all[id]]).map(([id, p]) => el("div", { className: "pick" },
-    el("button", { className: "key", onclick: () => switchTo(id) }, iconNode(profileIcon(id).icon), el("span", { className: "label", textContent: p.name })),
+    el("button", { className: "key" + (onWindows() && state.windows?.[id] === "no" ? " off" : ""), onclick: () => switchTo(id) }, iconNode(profileIcon(id).icon), el("span", { className: "label", textContent: p.name }), badge(id)),
     el("button", { className: "pin" + (dock.includes(id) ? " on" : ""), textContent: "📌", title: "Metti tra i primi", onclick: () => togglePin(id) }))),
   el("button", { className: "key", textContent: "✕ Chiudi", onclick: () => (picker.hidden = true) }));
 }
@@ -343,16 +353,19 @@ function renderConfig() {
     return b;
   };
   const header = el("div", { className: "row" },
-    select(Object.fromEntries(Object.entries(edit.profiles).map(([id, p]) => [id, p.name])), editProfile,
+    select(Object.fromEntries(Object.entries(edit.profiles).map(([id, p]) => [id, p.name + (state.windows?.[id] ? `  (${WINDOWS[state.windows[id]]})` : "")])), editProfile,
       (v) => { editProfile = v; editPage = 0; renderConfig(); }),
     input(profile.name, (v) => { profile.name = v; dirty = true; }, { maxLength: 30 }),
     select({ "": "Nessun programma", ...state.app_names, ...(appOf(profile) ? { [appOf(profile)]: appName(appOf(profile)) } : {}) },
       appOf(profile), (v) => { profile.app = v; dirty = true; }),
-    el("button", { textContent: "➕ Profilo", onclick: () => {
-      const id = "p" + Date.now().toString(36);
-      edit.profiles[id] = { name: "Nuovo profilo", keys: {} };
-      editProfile = id; editPage = 0; dirty = true; renderConfig();
-    } }),
+    select({ "": "➕ Profilo", vuoto: "Vuoto", ...state.models }, "", async (model) => {
+      try {
+        const id = "p" + Date.now().toString(36), ready = model === "vuoto" ? null : (OFFLINE ? state.model_profiles : await api("/api/models"))?.[model];
+        edit.profiles[id] = ready ? structuredClone(ready) : { name: "Nuovo profilo", keys: {} };
+        editProfile = id; editPage = 0; dirty = true;
+      } catch (e) { toast(e.message); }
+      renderConfig();
+    }),
     el("button", { textContent: "🗑 Profilo", onclick: removeProfile }),
     el("button", { textContent: "💾 Salva", onclick: saveProfiles }),
     OFFLINE ? "" : el("button", { textContent: "✕ Chiudi", onclick: () => {
@@ -366,7 +379,9 @@ function renderConfig() {
     el("h3", { textContent: "Touch bar: tasti rapidi, sempre visibili" }),
     el("div", { className: "mini" }, ...Object.entries(BAR).map(([s, c]) => slotButton(s, c))),
     el("label", { textContent: editPage ? "Vuoto = come nella prima pagina." : "La barra scorre col dito. Se sono tutti vuoti mostra i tasti fisici da 1 a 5." }));
-  $("#config").replaceChildren(header, pageForm(profile, page), el("div", { className: "cols" }, grid, keyForm(page)), backupForm(), OFFLINE ? "" : settingsForm());
+  const level = state.windows?.[editProfile];
+  const windows = level ? el("label", { textContent: `${WINDOWS[level]}. Su un PC Windows ${WINDOWS_TEXT[level]}${dirty ? " Si aggiorna quando salvi." : ""}` }) : "";
+  $("#config").replaceChildren(header, windows, pageForm(profile, page), el("div", { className: "cols" }, grid, keyForm(page)), backupForm(), OFFLINE ? "" : settingsForm());
   if (OFFLINE) $("#config").prepend(syncForm());
 }
 function pageForm(profile, page) {

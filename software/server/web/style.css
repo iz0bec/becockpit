@@ -261,3 +261,7 @@ body.touch #notice button:not(.stop):not(.new){background:#0a84ff}
 .icon img{width:1.2em;height:1.2em;object-fit:contain;vertical-align:middle;pointer-events:none}
 .key.bare .icon{font-size:min(11vw,60px)}
 .icons button.sel{outline:3px solid #60a5fa}
+/* Tasti e profili che sul computer in uso non funzionano */
+.key.off,#strip button.off{filter:grayscale(1);opacity:.38}
+.pick .note{font-size:12px;color:#ffffffb0}.pick .win-yes{color:#86efac}.pick .win-maybe,.pick .win-part{color:#fcd34d}
+#ask .models{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}#ask .models button{min-height:54px;font-size:15px;padding:4px 6px}

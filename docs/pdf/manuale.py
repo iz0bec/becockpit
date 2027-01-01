@@ -13,7 +13,7 @@ import schema_elettrico  # noqa: F401  ridisegna gli schemi dai piedini del prog
 
 DOCS = m.ROOT / "docs"
 version = re.search(r"ShortVersionString</key><string>([\d.]+)", (m.ROOT / "software/app/build.sh").read_text("utf-8"))[1]
-PARTS = [("installazione", "Installazione", "MANUALE-INSTALLAZIONE.md"), ("uso", "Uso", "MANUALE-USO.md"), ("materiali", "Materiali del dispositivo", None),
+PARTS = [("installazione", "Installazione", "MANUALE-INSTALLAZIONE.md"), ("uso", "Uso", "MANUALE-USO.md"), ("pc", "Su un PC, con ESP32", "USO-SU-PC.md"), ("materiali", "Materiali del dispositivo", None),
          ("montaggio", "Montaggio del dispositivo", "MONTAGGIO.md"), ("elettrico", "Schema elettrico del dispositivo", "SCHEMA-ELETTRICO.md")]
 GITHUB = "https://github.com/iz0bec/becockpit/blob/main/docs/"
 ids = {name: f"#{key}" for key, _, name in PARTS if name} | {"MATERIALI.pdf": "#materiali"}
@@ -84,7 +84,7 @@ pre{background:#f1f5f9;border-radius:2mm;padding:2.5mm 3.5mm;font-size:9pt;white
 section p>img{display:block;max-width:100%;max-height:78mm;margin:2mm auto 3mm;border-radius:2mm}
 .elettrico p>img{max-height:none;width:100%}.elettrico p.wide{page:wide;break-before:page;break-after:page;margin:0}.elettrico p.wide>img{width:auto;max-width:100%;max-height:178mm}
 .toc{break-after:page}.toc a{display:flex;color:inherit;text-decoration:none;gap:2mm}.toc a::after{content:attr(data-page);order:3}.toc i{flex:1;border-bottom:1px dotted #9ca3af;margin-bottom:1mm}
-.toc .l1{font-weight:700;margin-top:3.2mm;font-size:11.5pt}.toc .l2{padding-left:6mm;font-size:9.6pt;line-height:1.45}.materiali h2{margin-top:4mm}"""
+.toc .l1{font-weight:700;margin-top:2.2mm;font-size:11pt}.toc .l2{padding-left:6mm;font-size:9.2pt;line-height:1.3}.materiali h2{margin-top:4mm}"""
 body = "".join(sections)
 full = re.compile(r"<p>(<img[^>]*schema-elettrico\.svg[^>]*>)</p>")
 assert len(full.findall(body)) == 1
@@ -99,7 +99,7 @@ def page(numbers):
     return f"""<!DOCTYPE html><html lang="it"><meta charset="utf-8"><title>BeCockpit: manuale completo</title><style>{STYLE}</style>
 <div class="cover"><h1>BeCockpit</h1><div class="slogan">Ridai la Touch Bar al tuo Mac</div><img src="{image}/ipad-schermo.png" alt="">
 <p style="margin-top:8mm"><b>Manuale completo</b><br>Sul tuo iPad o su un dispositivo costruito da te: il risultato non cambia.</p><p>Versione {version}</p><p>Bartolomeo SANTORO IZ0BEC</p>
-<p style="font-size:9.5pt">Progetto in sviluppo, senza garanzia. Il case non è collaudato. Le parti non ancora provate dal vero sono segnalate.</p></div>
+<p style="font-size:9.5pt">Progetto in sviluppo, senza garanzia. Case stampato e collaudato dall'autore. Le parti non ancora provate dal vero sono segnalate.</p></div>
 <div class="toc"><h1>Indice</h1>{index}</div>{body}</html>"""
 
 

@@ -4,6 +4,7 @@
 import argparse
 import asyncio
 import contextlib
+import functools
 import hashlib
 import hmac
 import ipaddress
@@ -21,7 +22,7 @@ import gpio
 from device import Link
 from keymap import MEDIA, parse_shortcut, text_to_chords
 from obs import Obs
-from store import BAR_SLOTS, SCREEN_SLOTS, TEMPLATES, Store, common_profile, profile_app, save
+from store import BAR_SLOTS, MODELS, SCREEN_SLOTS, TEMPLATES, Store, model_profile, profile_app, save
 
 WEB = Path(__file__).parent / "web"
 LOCAL = {"127.0.0.1", "::1"}
@@ -48,6 +49,47 @@ BLENDER_COMMAND = re.compile(r"(mode|sel|toggle|shading|view|do) [A-Za-z_]{2,12}
                              r"|nudge (move|rotate|scale|view) [nxyzm] -?\d{1,2}")
 # Cambia quando si aggiorna la pagina: i display aperti si ricaricano da soli.
 VERSION = str(max(int(f.stat().st_mtime) for f in WEB.iterdir()))
+
+
+@functools.lru_cache(maxsize=None)
+def ready_shortcuts(pid, source):
+    """Scorciatoie di un profilo pronto: valore sul primo computer -> tasto, con la versione per l'altro."""
+    template, found = TEMPLATES.get(pid, {}), {}
+    for item in [*template.get("keys", []), *(i for p in template.get("pages", []) for i in [*p["keys"], *p.get("hard", {}).values()])]:
+        if source in item and item.get("type", "shortcut") == "shortcut":
+            found.setdefault(item[source], item)
+    return found
+
+
+def translate(pid, value, source, dest):
+    """(scorciatoia per l'altro computer, vero se e' solo convertita). ValueError se non esiste."""
+    if source == dest:
+        return value, False
+    only = "esiste solo su " + ("Mac" if source == "mac" else "Windows")
+    item = ready_shortcuts(pid, source).get(value)
+    if item:
+        if dest not in item:
+            raise ValueError("Questo tasto " + only)
+        return item[dest], False
+    parts = [p.strip().lower() for p in value.split("+")]
+    if {"cmd", "ctrl"} <= set(parts):
+        raise ValueError("Questa scorciatoia " + only)
+    swap = {"cmd": "ctrl"} if source == "mac" else {"ctrl": "cmd"}
+    return "+".join(swap.get(p, p) for p in parts), True
+
+
+def check_dest(pid, key, source, dest, generic=False):
+    """Il tasto puo' andare su un computer senza app? ValueError = no; vero = con una scorciatoia solo convertita."""
+    kind, value = key["type"], key.get("value", "")
+    if kind == "macro":
+        return any([check_dest(pid, step, source, dest) for step in key["steps"]])
+    if kind == "app":
+        raise ValueError("I programmi si aprono solo sul Mac")
+    if kind not in ("shortcut", "text"):
+        return False  # volume, OBS, cambio di profilo: valgono ovunque
+    if source != dest and not generic and TEMPLATES.get(pid, {}).get("pc") is False:
+        raise ValueError("Questo profilo è solo per Mac")
+    return kind == "shortcut" and translate(pid, value, source, dest)[1]
 
 
 def allowed_host(host):
@@ -110,20 +152,35 @@ class Deck:
     def shortcut(self, pid, value):
         """I profili sono scritti per il primo computer: qui la scorciatoia diventa quella del computer in uso."""
         cfg = self.store.config
-        source, dest = cfg["platform"], cfg["pc_platform"]
-        if cfg["target"] == "mac" or source == dest:
-            return value
-        template = TEMPLATES.get(pid, {})
-        for item in [*template.get("keys", []), *(i for p in template.get("pages", []) for i in [*p["keys"], *p.get("hard", {}).values()])]:
-            if item.get(source) == value and item.get("type", "shortcut") == "shortcut":
-                if dest not in item:
-                    raise ValueError("Questo tasto esiste solo su " + ("Mac" if source == "mac" else "Windows"))
-                return item[dest]
-        parts = [p.strip().lower() for p in value.split("+")]
-        if {"cmd", "ctrl"} <= set(parts):
-            raise ValueError("Questa scorciatoia esiste solo su " + ("Mac" if source == "mac" else "Windows"))
-        swap = {"cmd": "ctrl"} if source == "mac" else {"ctrl": "cmd"}
-        return "+".join(swap.get(p, p) for p in parts)
+        return value if cfg["target"] == "mac" else translate(pid, value, cfg["platform"], cfg["pc_platform"])[0]
+
+    def refusal(self, pid, slot, key):
+        """Perche' il tasto non puo' funzionare sul computer in uso; "" = puo'. La pulsantiera lo mostra spento."""
+        cfg = self.store.config
+        if cfg["target"] == "mac":
+            return ""
+        try:
+            check_dest(pid, key, cfg["platform"], cfg["pc_platform"], self.generic(slot, key))
+        except ValueError as exc:
+            return str(exc)
+        return ""
+
+    def support(self, pid):
+        """Il profilo su un PC Windows: yes, maybe (scorciatoie solo convertite), part (tasti rifiutati), no."""
+        profile, found = self.store.doc["profiles"][pid], []
+        if TEMPLATES.get(pid, {}).get("pc") is False:
+            return "no"
+        for page in [profile, *profile.get("pages", [])]:
+            for slot, key in page["keys"].items():
+                if pid != "base" and self.generic(slot, key):  # Copia, Incolla...: uguali ovunque, non contano
+                    continue
+                try:
+                    found.append("maybe" if check_dest(pid, key, "mac", "win") and pid != "base" else "yes")
+                except ValueError:
+                    found.append("no")
+        if "no" in found:
+            return "part" if set(found) != {"no"} else "no"
+        return "maybe" if "maybe" in found or not found else "yes"
 
     async def use(self, target, error=""):
         """Sceglie il computer da comandare."""
@@ -460,7 +517,7 @@ class Deck:
             return {}
         return {"id": pid, "name": name.strip()[:30]}
 
-    async def new_profile(self, app, never):
+    async def new_profile(self, app, never, model="comuni"):
         """Risposta a "Creare un profilo per ...?". Vale solo per il programma mostrato."""
         name, self.error = self.unknown.get("name") if self.unknown.get("id") == app else "", ""
         if not name:
@@ -471,7 +528,7 @@ class Deck:
         else:
             doc = self.store.doc
             pid = "app-" + re.sub(r"[^a-z0-9]+", "-", app.lower())
-            self.store.set_profiles({**doc, "active": pid, "profiles": {**doc["profiles"], pid: common_profile(name, app)}})
+            self.store.set_profiles({**doc, "active": pid, "profiles": {**doc["profiles"], pid: model_profile(name, app, model)}})
             self.apps = {**self.apps, "front": app, "running": [*self.apps["running"], app]}
         self.unknown = {}
         await self.broadcast()
@@ -504,11 +561,13 @@ class Deck:
         return keys or {s: k for s in ("k1", "k2", "k3", "k4", "k5") if (k := pages[self.page]["keys"].get(s) or pages[0]["keys"].get(s))}
 
     def hinted(self, keys):
-        """Aggiunge a ogni tasto la scorciatoia che partira' davvero, tradotta per il computer in uso."""
+        """Aggiunge a ogni tasto la scorciatoia che partira' davvero; "off" se sul computer in uso non funziona."""
         out = {}
         for slot, key in keys.items():
             out[slot] = key
-            if key.get("type") == "shortcut":
+            if self.refusal(self.store.doc["active"], slot, key):
+                out[slot] = {**key, "off": True}
+            elif key.get("type") == "shortcut":
                 try:
                     out[slot] = {**key, "hint": self.shortcut(self.store.doc["active"], key.get("value", ""))}
                 except ValueError:
@@ -529,6 +588,8 @@ class Deck:
                 "settings": {k: cfg[k] for k in ("platform", "layout", "link", "bar", "bar_style", "hints", "device_host", "obs_host", "obs_port", "obs_thumbs",
                                                  "pc_link", "pc_name", "pc_host", "pc_platform", "pc_layout")},
                 "entry": {k: self.entry[k] for k in ("code", "ip")} if self.asking_entry() else None,
+                "models": {k: name for k, (name, _) in MODELS.items()},
+                "windows": {pid: self.support(pid) for pid in self.store.doc["profiles"]} if cfg["platform"] == "mac" else {},
                 "computers": {"target": cfg["target"], "seen": self.seen} if cfg["pc_link"] else None}
 
     async def broadcast(self):
@@ -564,7 +625,10 @@ class Deck:
         if not key:
             return
         kind, value, layout = key["type"], key.get("value", ""), self.store.config["layout" if self.store.config["target"] == "mac" else "pc_layout"]
-        self.error = ""
+        self.error = self.refusal(doc["active"], slot, key)
+        if self.error:  # tasto spento: nessun invio, nemmeno i primi passi di una macro
+            await self.broadcast()
+            return
         if kind in ("shortcut", "text", "macro") and not self.generic(slot, key) and doc["active"] in self.linked():
             await self.refresh_apps()
             if self.in_background():  # la scorciatoia finirebbe nel programma sbagliato
@@ -978,8 +1042,13 @@ async def answer_app(request):
 async def new_profile(request):
     deck = request.app["deck"]
     body = await request.json()
-    await deck.new_profile(str(body["id"]), body.get("never") is True)
+    await deck.new_profile(str(body["id"]), body.get("never") is True, str(body.get("model", "comuni")))
     return web.json_response({"ok": True})
+
+
+async def get_models(request):
+    """I modelli completi, per creare un profilo dal configuratore."""
+    return web.json_response({k: model_profile("Nuovo profilo", "", k) for k in MODELS})
 
 
 async def go_page(request):
@@ -1060,7 +1129,7 @@ def make_app(data_dir):
                     web.get("/api/icon/{icon:[0-9a-f]{16}}.png", get_icon), web.get("/api/icons", get_icons), web.post("/api/icons", change_icons),
                     web.get("/api/export", export_profiles), web.post("/api/backups", load_backup),
                     web.post("/api/stream", answer_stream), web.post("/api/obs", obs_action),
-                    web.post("/api/page", go_page), web.post("/api/newprofile", new_profile),
+                    web.post("/api/page", go_page), web.post("/api/newprofile", new_profile), web.get("/api/models", get_models),
                     web.get("/ws", websocket),
                     web.get("/", lambda r: web.FileResponse(WEB / "index.html")),
                     web.static("/static", WEB)])

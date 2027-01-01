@@ -1,6 +1,6 @@
 # Montaggio del case
 
-**Case stampato una volta, non collaudato: vedi i punti aperti qui sotto.**
+**Case stampato e collaudato dall'autore.** Tasti, manopola e X1201 con le batterie sono ancora da montare: vedi i punti aperti qui sotto.
 
 ## Punti aperti di sicurezza
 - La posizione della USB-C sulla X1201 e i 4 mm sotto la scheda sono ipotesi: misurare prima di stampare.
@@ -100,6 +100,7 @@ Non piegare a spigolo il cavo piatto.
 
 ### 13. Inserisci le celle 18650
 Solo 18650 non protette a testa piatta, max 65,3 × 18,5 mm.  
+Mai LiFePO4. Per una LiPo esterna: [schema elettrico](SCHEMA-ELETTRICO.md).  
 Una cella invertita o in corto può incendiarsi.  
 Controlla + e − sulla scheda, due volte.  
 Non usare celle ammaccate o diverse tra loro.  

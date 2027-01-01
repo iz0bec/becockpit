@@ -1,7 +1,7 @@
 # Galleria
 
 > Le immagini sono **rendering del modello CAD** e **simulazioni del software**, non fotografie.
-> Il case è stato stampato una volta dall'autore, ma non è collaudato.
+> Il case è stato stampato e collaudato dall'autore.
 
 ![Vista principale](img/vista-principale.png)
 

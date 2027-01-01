@@ -23,7 +23,11 @@ function syncState() {
 }
 async function readRaspberry() {
   const { status, text } = await mac("http", { method: "GET", path: "/api/state" });
-  if (status === 200) { state = JSON.parse(text); await writeJson("stato.json", state); await readIcons(); }
+  if (status === 200) {
+    state = JSON.parse(text);
+    const models = await mac("http", { method: "GET", path: "/api/models" });
+    if (models.status === 200) state.model_profiles = JSON.parse(models.text);
+    await writeJson("stato.json", state); await readIcons(); }
   sync.remote = status === 200 ? state.doc : null;
 }
 // Le icone personali stanno in un file a parte: id -> { name, data }. Il Raspberry e il Mac se le scambiano.

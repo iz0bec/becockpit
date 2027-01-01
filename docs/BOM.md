@@ -6,7 +6,7 @@ Con foto e schema dei collegamenti: [MATERIALI.pdf](MATERIALI.pdf).
 | Qtà | Componente | Note | Circa |
 |---|---|---|---|
 | 1 | Geekworm X1201 | senza custodia | 55 € |
-| 2 | Celle 18650 | non protette, testa piatta, uguali, di marca, max 65,3 x 18,5 mm | 12-20 € |
+| 2 | Celle 18650 | EVE INR18650-35V o Panasonic NCR18650B; non protette, testa piatta, uguali, max 65,3 x 18,5 mm. Altre batterie: [schema elettrico](SCHEMA-ELETTRICO.md) | 12-20 € |
 | 1 | Alimentatore USB-C 5 V 5 A | se quello da 100 W non dà 5 V 5 A | 12-18 € |
 | 1 | Prolunga USB-C da pannello con flangia | 5 A, tutti i fili (CC), 20-30 cm | 6-10 € |
 | 1 | Prolunga microSD a cavo piatto | presa larga max 13 mm | 5-10 € |

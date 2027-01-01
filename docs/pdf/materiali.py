@@ -101,7 +101,7 @@ page = f"""<!DOCTYPE html><html lang="it"><meta charset="utf-8"><title>BeCockpit
 <h2 class="new">Meccanica</h2>{cards(MECHANICS)}
 <h2>La base</h2>{cards(OWNED)}
 <div class="warn"><b>Batterie.</b> Una cella 18650 invertita, ammaccata o in corto può incendiarsi. Controllare due volte + e −.
-Alimentare solo dalla USB-C della X1201, mai da quella del Raspberry. Il case <b>non è collaudato</b>: far controllare il progetto a una persona qualificata prima dell'uso.</div>
+Alimentare solo dalla USB-C della X1201, mai da quella del Raspberry. La parte con le batterie <b>non è ancora stata provata</b>: farla controllare a una persona qualificata prima dell'uso.</div>
 <div class="new"></div><img class="scheme" src="{(ROOT / 'docs/img/schema-collegamenti.svg').as_uri()}" alt="Schema dei collegamenti">
 <h2>In pratica</h2><ol><li>Spegnere il Raspberry e scollegarlo.</li>
 <li>Montare switch e manopola nel case. Non servono circuito stampato, resistenze o diodi.</li>

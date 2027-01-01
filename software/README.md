@@ -18,6 +18,8 @@ Lo script stampa PIN (per telefono/tablet) e token (per la S3). Riavviare il Pi 
 `docker compose up -d` in questa cartella (`Dockerfile`, `compose.yaml`; dati nel volume `dati`, utente non privilegiato). `BECOCKPIT_MAC` = indirizzo dell'app al primo avvio, `BECOCKPIT_NAMES` = nomi accettati oltre agli indirizzi IP, `BECOCKPIT_PORT` = porta (il configuratore nell'app usa la 8080). Il traffico arriva dal gateway di Docker, mai da `localhost`: serve sempre il PIN o il collegamento firmato dell'app. Provato con Colima il 01/01/2027.
 
 ## 2. S3 mini
+Che cosa funziona su un PC e guida passo passo: [docs/USO-SU-PC.md](../docs/USO-SU-PC.md).
+
 1. Arduino IDE con il pacchetto schede "esp32" di Espressif (2.0.9 o 3.x).
 2. In `firmware/becockpit_s3/`: copiare `secrets.example.h` in `secrets.h` e inserire WiFi e token (il token anche con `../aggiorna-token.sh`).
 3. Scheda "ESP32S3 Dev Module", **USB Mode: USB-OTG (TinyUSB)**, **USB CDC On Boot: Enabled**.

@@ -42,19 +42,19 @@ BeCockpit è un **software**. Scegli tu dove farlo vivere:
 
 ![BeCockpit, rendering del case con lo schermo e i tasti](docs/img/vista-principale.png)
 
-*Rendering del modello CAD, non una fotografia: il case è stato stampato una volta dall'autore ma non è collaudato. Altre immagini e simulazioni nella [galleria](docs/GALLERIA.md).*
+*Rendering del modello CAD, non una fotografia: il case è stato stampato e collaudato dall'autore. Altre immagini e simulazioni nella [galleria](docs/GALLERIA.md).*
 
 Mostra i comandi del programma che usi: tasti, ma anche slider, rotelle e gesti. Resta in casa tua e il codice è aperto.
 
 > **Progetto in sviluppo.** Il software funziona sul Mac dell'autore, ma molte funzioni non sono ancora state provate dal vero.
-> Il case è stato stampato una volta dall'autore, ma **non è collaudato**: alcune misure e le temperature non sono verificate.
+> Il case è stato stampato e collaudato dall'autore. Restano da montare e provare tasti, manopola e scheda batterie X1201.
 
 ## Che cosa fa
 - **Conosce il programma che hai davanti.** Ti propone "Passa a Logic", ma decidi tu: non cambia mai profilo da solo.
 - **Non solo tasti.** Gesti sul pad per Blender, mixer e rotelle per Logic Pro, scene e audio per OBS.
 - **Macro e icone tue.** Più azioni con un tocco, e le tue immagini PNG sui tasti. Ogni tessera ricorda la sua scorciatoia.
 - **Evita i tasti nel posto sbagliato.** Se il programma del profilo non è in primo piano, chiede prima di inviare.
-- **Profili già pronti** per grafica, video, musica, 3D, browser, riunioni e dirette. Ne crea uno di base per i programmi che non conosce.
+- **Profili già pronti** per ufficio (Word, Excel, PowerPoint, Pages, Numbers, Keynote), CAD, grafica, video, musica, 3D, browser, riunioni e dirette. Per un programma nuovo scegli il tipo e ne crea uno, con le scorciatoie comuni già dentro.
 - **Si prepara anche da spenta.** I profili si modificano nell'app per Mac e si inviano quando vuoi.
 - **I profili sono al sicuro.** Copie automatiche, ripristino e file da condividere, senza password.
 - **Dati in casa.** Nessun account e nessun cloud. I comandi al Mac viaggiano firmati.
@@ -81,11 +81,11 @@ modello 3D, con il collegamento al Mac simulato.*
 | Scorciatoie dei profili pronti | in gran parte da provare |
 | Macro, touch bar, icone personali | provate in simulazione |
 | Tasti fisici e manopola | da collegare |
-| Case stampabile | stampato una volta, non collaudato |
+| Case stampabile | stampato e collaudato dall'autore |
+| Scheda batterie X1201 | da montare e provare |
 
 ## Il dispositivo dedicato
-Schermo touch, sei tasti, una manopola e il pulsante di accensione, con il Raspberry all'interno. *Rendering: il case
-non è collaudato.*
+Schermo touch, sei tasti, una manopola e il pulsante di accensione, con il Raspberry all'interno. *Rendering del modello CAD.*
 
 ![Esploso del case, rendering](docs/img/esploso.png)
 
@@ -106,7 +106,7 @@ L'app non è autenticata da Apple: la prima volta si apre da Impostazioni di Sis
 
 **Manuali:** [installazione](docs/MANUALE-INSTALLAZIONE.md), con il confronto tra browser, app per Mac ed ESP32, e [uso](docs/MANUALE-USO.md). **[Manuale completo in PDF](docs/MANUALE-COMPLETO.pdf)**, con materiali, montaggio e [schema elettrico](docs/SCHEMA-ELETTRICO.md). **[Materiali con foto e schema dei collegamenti (PDF)](docs/MATERIALI.pdf)**. Note tecniche in [software/README.md](software/README.md).
 
-In più, un piccolo ricevitore ESP32 può comandare un secondo computer senza installarci nulla. Con Windows non è ancora stato provato.
+**E su un PC?** BeCockpit nasce per il Mac. Con una scheda ESP32-S3 mini può comandare anche un PC, con meno funzioni e senza installarci nulla: [che cosa funziona e che cosa no](docs/USO-SU-PC.md). Con Windows non è ancora stato provato.
 
 ## Le cartelle
 | Cartella | Contenuto |

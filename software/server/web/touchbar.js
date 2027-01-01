@@ -38,6 +38,7 @@ function quickKeys(keys, at) {
   const icons = Object.values(keys).map((k) => k.icon);
   return Object.entries(keys).map(([slot, key]) => {
     const b = barKey([key.label, hintOf(key)].filter(Boolean).join("  "), () => api("/api/press", "POST", { slot, at }).catch((e) => toast(e.message)));
+    b.classList.toggle("off", !!key.off);
     if (key.icon) b.append(iconNode(key.icon));
     if (key.label && (!key.icon || icons.filter((i) => i === key.icon).length > 1)) b.append(el("small", { textContent: key.label }));
     if (slot[0] === "b" && key.color && key.color !== "#2b3a55") b.style.background = key.color;

@@ -16,4 +16,4 @@ Supporti: i 3MF li attivano su guscio superiore e fondo; in Bambu Studio vanno i
 
 `guscio-sinistro.stl` ha 14 spigoli condivisi da 4 facce (nessun foro): se Bambu Studio segnala spigoli non-manifold, controllare l'anteprima degli strati.
 
-Stampato una volta dall'autore il 01/01/2027; **non collaudato**, e la posizione della USB-C della X1201 resta da confermare. Far controllare il progetto a una persona qualificata prima dell'uso.
+Stampato e collaudato dall'autore il 01/01/2027. La posizione della USB-C della X1201 resta da confermare: far controllare la parte elettrica a una persona qualificata prima dell'uso.

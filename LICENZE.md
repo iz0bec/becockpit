@@ -29,7 +29,7 @@ Le librerie usate (per esempio aiohttp, cryptography, il core Arduino per ESP32 
 repository e mantengono le proprie licenze.
 
 ## Sicurezza del case
-Il case è stato stampato una volta dall'autore, ma non è collaudato né certificato. Prima di costruirlo e usarlo, fai controllare il progetto a una
+Il case è stato stampato e collaudato dall'autore, ma non è certificato. Prima di costruirlo e usarlo, fai controllare il progetto a una
 persona qualificata.
 
 ## Foto dei materiali
