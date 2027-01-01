@@ -29,7 +29,7 @@ async function api(path, method = "GET", body) {
   return data;
 }
 
-// "svg:nome" = icona del set (icons.js); qualsiasi altro testo (emoji) resta testo.
+// "svg:nome" = icona del set (icons.js); "logo:nome" = logo di un programma (logos.js); qualsiasi altro testo (emoji) resta testo.
 function iconNode(icon = "") {
   const box = el("span", { className: "icon" });
   if (icon.startsWith("png:")) {  // icona personale (myicons.js)
@@ -37,11 +37,13 @@ function iconNode(icon = "") {
     if (src) box.append(el("img", { src, alt: "", draggable: false, decoding: "sync" }));
     return box;
   }
-  const path = icon.startsWith("svg:") && Object.hasOwn(ICONS, icon.slice(4)) && ICONS[icon.slice(4)];
+  const logo = icon.startsWith("logo:") && Object.hasOwn(LOGOS, icon.slice(5)) && LOGOS[icon.slice(5)];
+  const path = logo ? logo[1] : icon.startsWith("svg:") && Object.hasOwn(ICONS, icon.slice(4)) && ICONS[icon.slice(4)];
   if (!path) { box.textContent = icon; return box; }
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
+  if (logo) { svg.setAttribute("class", "logo"); svg.style.color = logo[0]; }
   const shape = document.createElementNS(ns, "path");
   shape.setAttribute("d", path);
   svg.append(shape);
@@ -218,14 +220,21 @@ function devicesForm() {
 // Tastiera C3: abbinamento con un computer senza app.
 function c3Row() {
   const info = el("span", { textContent: "" });
+  const power = el("button", { hidden: true }), check = () => ask("status", status);
   const ask = (action, show) => api("/api/c3", "POST", { action }).then((r) => (info.textContent = r.error || show(r.reply)), (e) => toast(e.message));
   const status = (r) => {
     const n = (name) => Number((r.match(new RegExp(name + "=(\\d+)")) || [])[1]);
+    const on = n("acceso");  // con il programma vecchio del C3 manca: il pulsante non compare
+    power.hidden = Number.isNaN(on);
+    power.textContent = on ? "Spegni" : "Accendi";
+    power.onclick = () => ask(on ? "off" : "on", (reply) => { if (reply !== "OK") return reply; setTimeout(check, 400); return on ? "Spengo…" : "Accendo…"; });
+    if (on === 0) return "Tastiera spenta: nessun computer la vede";
     return n("pc") ? "Computer collegato" : n("abbinamento") ? "In attesa del codice" : n("dispositivi") ? "Abbinato, computer non collegato" : "Nessun computer abbinato";
   };
-  return el("details", {}, el("summary", { textContent: "Tastiera Bluetooth C3" }),
+  return el("details", { ontoggle: (e) => e.target.open && check() }, el("summary", { textContent: "Tastiera Bluetooth C3" }),
     el("div", { className: "row" },
-      el("button", { textContent: "Stato", onclick: () => ask("status", status) }),
+      power,
+      el("button", { textContent: "Stato", onclick: check }),
       el("button", { textContent: "Abbina un computer", onclick: () => ask("pair", (r) => `Entro 3 minuti: sul computer aggiungi il dispositivo Bluetooth BeCockpit e scrivi ${r.replace("PASSKEY ", "")}`) }),
       el("button", { textContent: "Dimentica i computer", onclick: () => confirm("Dimenticare tutti i computer abbinati al C3?") && ask("forget", () => "Fatto. Togli BeCockpit anche dal Bluetooth del computer.") })),
     info);
@@ -385,7 +394,7 @@ function renderConfig() {
   const level = state.windows?.[editProfile];
   const windows = level ? el("label", { textContent: `${WINDOWS[level]}. Su un PC Windows ${WINDOWS_TEXT[level]}${dirty ? " Si aggiorna quando salvi." : ""}` }) : "";
   const icon = iconPicker({ icon: profileIcon(editProfile, profile) }, ({ icon: v }) => { profile.icon = v; dirty = true; renderConfig(); }, "Icona del profilo ");
-  $("#config").replaceChildren(header, windows, icon, pageForm(profile, page), el("div", { className: "cols" }, grid, keyForm(page)), backupForm(), OFFLINE ? "" : updateForm(), OFFLINE ? "" : powerForm(), OFFLINE ? "" : settingsForm());
+  $("#config").replaceChildren(header, windows, icon, pageForm(profile, page), el("div", { className: "cols" }, grid, keyForm(page)), backupForm(), OFFLINE ? "" : updateForm(), OFFLINE ? "" : powerForm(), terminalForm(), OFFLINE ? "" : settingsForm());
   if (OFFLINE) $("#config").prepend(syncForm());
 }
 function pageForm(profile, page) {
@@ -468,16 +477,17 @@ function keyForm(profile) {
 
 let iconSet = Object.keys(ICON_SETS)[0];  // ultimo set scelto
 function iconPicker(key, set, title = "Icona del tasto ") {
-  const box = el("div"), now = key.icon?.startsWith("svg:") ? key.icon.slice(4) : "";
+  const sets = { ...Object.fromEntries(Object.entries(ICON_SETS).map(([set, names]) => [set, names.split(" ").map((n) => "svg:" + n)])), "Programmi": Object.keys(LOGOS).map((n) => "logo:" + n) };
+  const box = el("div");
   const draw = () => box.replaceChildren(
-    el("div", { className: "iconsets" }, ...[...Object.keys(ICON_SETS), "Le tue icone"].map((name) =>
+    el("div", { className: "iconsets" }, ...[...Object.keys(sets), "Le tue icone"].map((name) =>
       el("button", { className: name === iconSet ? "sel" : "", textContent: name, onclick: () => { iconSet = name; draw(); } }))),
-    iconSet === "Le tue icone" ? myIcons(key, set) : el("div", { className: "icons" }, ...ICON_SETS[iconSet].split(" ").map((name) =>
-      el("button", { className: name === now ? "sel" : "", title: name, onclick: () => set({ icon: "svg:" + name }) }, iconNode("svg:" + name)))));
+    iconSet === "Le tue icone" ? myIcons(key, set) : el("div", { className: "icons" }, ...sets[iconSet].map((icon) =>
+      el("button", { className: icon === key.icon ? "sel" : "", title: icon.split(":")[1], onclick: () => set({ icon }) }, iconNode(icon)))));
   const details = el("details", {}, el("summary", {}, title, iconNode(key.icon)), box);
   details.ontoggle = () => {
     if (!details.open) return;
-    iconSet = key.icon?.startsWith("png:") ? "Le tue icone" : Object.keys(ICON_SETS).find((s) => now && ICON_SETS[s].split(" ").includes(now)) || iconSet;
+    iconSet = key.icon?.startsWith("png:") ? "Le tue icone" : Object.keys(sets).find((s) => sets[s].includes(key.icon)) || iconSet;
     draw();
   };
   return details;
@@ -532,6 +542,7 @@ function settingsForm() {
     field("Aspetto della barra", select({ touch: "Touch bar, con volume e luminosità", dock: "Dock con le sole pagine" }, s.bar_style, (v) => (s.bar_style = v))),
     field("Scorciatoia scritta sulle tessere", select({ on: "Visibile", off: "Nascosta" }, s.hints ? "on" : "off", (v) => (s.hints = v === "on"))),
     field("Avviso di nuove versioni (chiede a GitHub una volta al giorno)", select({ on: "Attivo", off: "Spento" }, s.updates ? "on" : "off", (v) => (s.updates = v === "on"))),
+    field("Terminale nella configurazione", select({ on: "Attivo", off: "Spento" }, s.terminal ? "on" : "off", (v) => (s.terminal = v === "on"))),
     field("Posizione della barra", select({ bottom: "In basso", top: "In alto" }, s.bar, (v) => (s.bar = v))),
     field("Collegamento con il Mac", select({ auto: "Rete, con Bluetooth di riserva", net: "Solo rete", ble: "Solo Bluetooth" }, s.link, (v) => (s.link = v))),
     field("Indirizzo del Mac con BeCockpit", input(s.device_host, (v) => (s.device_host = v))),

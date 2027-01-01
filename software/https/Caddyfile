@@ -1,0 +1,15 @@
+# Copyright (C) 2026 Bartolomeo SANTORO IZ0BEC
+# SPDX-License-Identifier: GPL-3.0-or-later
+# HTTPS per BeCockpit con una CA di casa (step-ca o altra CA con ACME). Istruzioni: manuale d'installazione, parte 9.
+{
+	acme_ca {$BECOCKPIT_CA}
+	acme_ca_root /etc/caddy/becockpit-root.crt
+}
+
+{$BECOCKPIT_HTTPS} {
+	reverse_proxy {$BECOCKPIT_SERVER}
+}
+
+http:// {
+	redir https://{$BECOCKPIT_HTTPS}{uri}
+}

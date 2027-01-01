@@ -54,7 +54,7 @@ Mostra i comandi del programma che usi: tasti, ma anche slider, rotelle e gesti.
 - **Conosce il programma che hai davanti.** Ti propone "Passa a Logic", ma decidi tu: non cambia mai profilo da solo.
 - **Non solo tasti.** Gesti sul pad per Blender, mixer e rotelle per Logic Pro, scene e audio per OBS.
 - **Macro e icone tue.** Più azioni con un tocco, e le tue immagini PNG sui tasti. Ogni tessera ricorda la sua scorciatoia.
-- **193 icone in 9 set**, tutte originali, per profili, pagine e tasti.
+- **193 icone originali in 9 set**, più i loghi di 16 programmi, per profili, pagine e tasti.
 - **Evita i tasti nel posto sbagliato.** Se il programma del profilo non è in primo piano, chiede prima di inviare.
 - **Profili già pronti** per ufficio (Word, Excel, PowerPoint, Pages, Numbers, Keynote), CAD, grafica, video, musica, 3D, browser, riunioni e dirette. Per un programma nuovo scegli il tipo e ne crea uno, con le scorciatoie comuni già dentro.
 - **Si prepara anche da spenta.** I profili si modificano nell'app per Mac e si inviano quando vuoi.

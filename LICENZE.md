@@ -28,6 +28,14 @@ Chi propone una modifica dichiara di poterla concedere e la concede con la licen
 Le librerie usate (per esempio aiohttp, cryptography, il core Arduino per ESP32 e Adafruit GFX) non sono incluse nel
 repository e mantengono le proprie licenze.
 
+## Loghi dei programmi
+I 16 loghi in `software/server/web/logos.js` vengono da [Simple Icons](https://simpleicons.org) 16.42.0, raccolta distribuita con
+licenza CC0 1.0. I nomi e i loghi sono marchi dei rispettivi proprietari: qui servono solo a riconoscere il programma, e BeCockpit
+non è collegato a loro né approvato da loro. Di tre loghi (DaVinci Resolve, OBS, iTerm) è stato schiarito il colore.
+
+## xterm.js
+`software/server/web/xterm/` contiene [xterm.js](https://xtermjs.org) 6.0.0 e il suo componente "fit" 0.11.0, licenza MIT: testo nella stessa cartella.
+
 ## Sicurezza del case
 Il case è stato stampato e collaudato dall'autore, ma non è certificato. Prima di costruirlo e usarlo, fai controllare il progetto a una
 persona qualificata.

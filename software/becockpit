@@ -1,0 +1,14 @@
+#!/bin/bash
+# Copyright (C) 2026 Bartolomeo SANTORO IZ0BEC
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Comando "becockpit", sul Raspberry o sul computer con Docker. Elenco: becockpit
+# Per averlo ovunque:  sudo ln -sf "$PWD/becockpit" /usr/local/bin/becockpit     (sul Raspberry lo fa install.sh)
+if systemctl cat becockpit.service > /dev/null 2>&1; then
+  exec python3 -B "$(dirname "$(readlink -f "$0")")/server/cli.py" "$@"
+fi
+case "${1:-}" in
+  log) [ "${2:-}" = segui ] && exec docker logs --tail 60 -f becockpit; exec docker logs --tail 60 becockpit ;;
+  riavvia) [ -z "${2:-}" ] && exec docker restart becockpit ;;
+esac
+tty=(); [ -t 0 ] && [ -t 1 ] && tty=(-t)
+exec docker exec -i "${tty[@]}" becockpit python3 -B /data/program/server/cli.py "$@"

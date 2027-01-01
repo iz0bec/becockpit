@@ -9,7 +9,7 @@ function iconSource(id) {
   return !OFFLINE ? `/api/icon/${id}.png` : sync.icons[id] ? "data:image/png;base64," + sync.icons[id].data : "";
 }
 function usedIcons(profiles) {
-  const found = Object.values(profiles).flatMap((p) => [p.page_icon, ...[p, ...(p.pages || [])].flatMap((page) => [page.icon, ...Object.values(page.keys).map((k) => k.icon)])]);
+  const found = Object.values(profiles).flatMap((p) => [p.icon, p.page_icon, ...[p, ...(p.pages || [])].flatMap((page) => [page.icon, ...Object.values(page.keys).map((k) => k.icon)])]);
   return [...new Set(found.filter((i) => i?.startsWith("png:")).map((i) => i.slice(4)))];
 }
 // Ridisegnandola si riduce a 144 punti, resta trasparente e perde i dati nascosti del file originale.

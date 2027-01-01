@@ -57,4 +57,6 @@ sleep 2
 echo
 echo "PIN e token (in $DIR/data/config.json):"
 grep -E '"(pin|device_token)"' "$DIR/data/config.json"
+sudo ln -sf "$DIR/becockpit" /usr/local/bin/becockpit
+echo "Da terminale, tutte le informazioni: becockpit"
 echo "Da telefono o tablet: http://$(hostname).local:8080"

@@ -88,7 +88,9 @@ Da sapere:
 ## 5. Le icone
 Nel configuratore puoi cambiare tre icone: **Icona del profilo**, **Icona della pagina** e **Icona del tasto**. Toccane una per aprire la scelta.
 
-Ci sono 193 disegni in 9 set: Comandi, Ufficio, Disegno e foto, 3D e CAD, Video, Musica, Riunioni, Web e computer, Simboli. Il decimo, **Le tue icone**, raccoglie le tue immagini.
+Ci sono 193 disegni in 9 set: Comandi, Ufficio, Disegno e foto, 3D e CAD, Video, Musica, Riunioni, Web e computer, Simboli. Il set **Programmi** ha i loghi di 16 programmi, per esempio Blender, OBS, VLC e Spotify. L'ultimo, **Le tue icone**, raccoglie le tue immagini.
+
+I profili pronti hanno già la loro icona: il logo, quando la sua raccolta lo permette, altrimenti un disegno di BeCockpit. Per i programmi senza logo, come Word o Photoshop, puoi caricare tu l'icona come PNG.
 
 ### Le tue icone
 ![Due tessere con icone personali](img/manuale-icone.png)
@@ -253,3 +255,53 @@ Non togliere la corrente mentre aggiorna. Durante una registrazione o una dirett
 Tieni premuto **☰** e scorri fino ad **Aggiornamenti** per vedere la versione installata o premere **Controlla ora**.
 
 **Privacy.** Una volta al giorno BeCockpit chiede a GitHub il numero dell'ultima versione. Non invia nulla di tuo; come ogni sito, GitHub vede il tuo indirizzo Internet. Per spegnere il controllo: Impostazioni > **Avviso di nuove versioni**, e nel menu dell'app **Avvisa delle nuove versioni**.
+
+## 15. Dal terminale (facoltativo)
+Per usare BeCockpit il terminale non serve. È comodo quando il Raspberry non ha lo schermo, o per cercare un guasto. Dal Mac apri il Terminale ed entra nel Raspberry, con il tuo utente:
+
+    ssh utente@becockpit.local
+
+Poi scrivi `becockpit`: compare l'elenco. Con Docker si scrive sul computer dove gira Docker, dalla cartella `software`, `./becockpit`.
+
+      becockpit stato                  tutto in un colpo d'occhio
+      becockpit pin                    indirizzo e PIN per entrare
+      becockpit pin nuovo              cambia il PIN e fa uscire tutti i dispositivi   [R]
+      becockpit token                  token da copiare nell'app per Mac (è segreto)
+
+      becockpit wifi                   rete in uso                                     [R]
+      becockpit wifi elenco            reti che si vedono                              [R]
+      becockpit wifi collega NOME      cambia rete, chiede la password                 [R]
+
+      becockpit bluetooth              la riserva verso il Mac                         [R]
+      becockpit bluetooth cerca        controlla se il Mac si vede                     [R]
+      becockpit bluetooth abbina       abbinamento permanente con il Mac               [R]
+      becockpit collegamento auto      rete, e Bluetooth di riserva (o: rete, bluetooth)  [R]
+
+      becockpit c3                     la tastiera Bluetooth per i PC                  [R]
+      becockpit c3 accendi | spegni | abbina | dimentica                               [R]
+
+      becockpit schermo                schermo collegato?                              [R]
+      becockpit schermo spegni         ferma la pagina sul display: senza schermo scalda di meno  [R]
+      becockpit schermo accendi        la fa ripartire (succede anche al riavvio)      [R]
+
+      becockpit copie                  copie automatiche dei profili
+      becockpit copie salva > FILE     scrive tutti i profili in un file
+      becockpit copie ripristina NOME  torna a una copia
+
+      becockpit aggiorna               cerca una versione nuova
+      becockpit aggiorna installa      la installa
+      becockpit log                    ultimi messaggi (log segui: in diretta)
+      becockpit riavvia                riavvia solo il programma
+      becockpit riavvia raspberry      riavvia tutto                                   [R]
+      becockpit spegni                 spegne il Raspberry                             [R]
+
+    [R] = solo sul Raspberry, non nel container
+
+- **Senza schermo, per entrare dal browser:** `becockpit pin` mostra indirizzo e PIN.
+- PIN e token sono segreti: non incollarli in chat, email o richieste di aiuto. `becockpit stato` non li mostra mai.
+- I comandi che spengono, riavviano o cambiano qualcosa di importante chiedono conferma.
+- `becockpit wifi collega` interrompe il collegamento ssh: la pulsantiera passa all'altra rete.
+
+**Anche dalla pagina web.** In fondo alla configurazione apri **Terminale**: i comandi più usati sono pulsanti, gli altri si scrivono. Funziona dal display e con un indirizzo `https`. Token, PIN, cambio di Wi-Fi e abbinamento con il Mac restano solo in ssh. Si spegne in Impostazioni > Terminale nella configurazione.
+
+**Si fanno una volta sola**, dalla cartella `software`: installare (`./install.sh`), schermata d'avvio (`./splash/installa.sh`), HTTPS (`./https/installa.sh`). Sono spiegati nel [manuale d'installazione](MANUALE-INSTALLAZIONE.md).

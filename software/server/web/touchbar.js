@@ -5,6 +5,7 @@
 const BAR = Object.fromEntries(Array.from({ length: 16 }, (_, i) => ["b" + (i + 1), "Barra " + (i + 1)]));
 const touch = () => state.settings.bar_style !== "dock";
 let stripOwner = "", stripShown = "", row = "", slideTimer = null;
+let slidePos = 50;  // senza un valore da leggere il cursore segue il dito e al rilascio torna al centro
 const sound = { level: null, muted: false, asked: false, next: null, timer: null };
 const media = (name) => sendWs({ media: name });
 
@@ -125,24 +126,31 @@ function slider(kind, icon, title) {
 }
 function drag(node, kind, start) {
   let x = start.clientX, rest = 0, level = sound.level;
+  const track = $(".slide-track"), width = () => track?.clientWidth || 300;
+  track?.classList.add("held");
+  if (node === track) slidePos = Math.max(0, Math.min(100, ((x - track.getBoundingClientRect().left) * 100) / width()));
+  drawLevel();
   node.onpointermove = (e) => {
     const move = e.clientX - x;
     x = e.clientX;
     clearTimeout(slideTimer);
     if (kind === "sound" && sound.level !== null) {
-      level = Math.max(0, Math.min(100, (level ?? sound.level) + (move * 100) / ($(".slide-track")?.clientWidth || 300)));
+      level = Math.max(0, Math.min(100, (level ?? sound.level) + (move * 100) / width()));
       if (Math.round(level) !== sound.level) setVolume(Math.round(level));
       return;
     }
     rest += move;  // senza un valore da leggere si va a scatti
+    slidePos = Math.max(0, Math.min(100, slidePos + (move * 100) / width()));
+    drawLevel();
     const steps = Math.trunc(rest / 22);
     rest -= steps * 22;
     for (let i = 0; i < Math.abs(steps); i++) media(kind === "light" ? (steps > 0 ? "brightup" : "brightdown") : steps > 0 ? "volup" : "voldown");
   };
-  node.onpointerup = node.onpointercancel = () => { node.onpointermove = node.onpointerup = node.onpointercancel = null; closeLater(); };
+  node.onpointerup = node.onpointercancel = () => { node.onpointermove = node.onpointerup = node.onpointercancel = null; track?.classList.remove("held"); slidePos = 50; drawLevel(); closeLater(); };
 }
 function openSlide(kind, title) {
   clearTimeout(slideTimer);
+  slidePos = 50;
   const track = el("div", { className: "slide-track" }, el("i"), el("b"));
   track.onpointerdown = (e) => { track.setPointerCapture(e.pointerId); clearTimeout(slideTimer); drag(track, kind, e); };
   const close = el("button", { className: "close", textContent: "✕", title: "Chiudi " + title, onclick: closeSlide });
@@ -166,7 +174,7 @@ function drawLevel() {
   const box = $("#slide"), known = box.dataset.kind === "sound" && sound.level !== null, track = box.querySelector(".slide-track");
   if (!track) return;
   track.classList.toggle("steps-only", !known);
-  track.style.setProperty("--level", (known ? sound.level : 50) + "%");
+  track.style.setProperty("--level", (known ? sound.level : slidePos) + "%");
   box.querySelector(".num").textContent = known ? (sound.muted ? "muto" : sound.level) : "− +";
 }
 // Solo l'ultimo valore: se la rete e' lenta non si accumulano comandi vecchi.

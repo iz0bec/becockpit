@@ -6,3 +6,9 @@ software/app/build/
 __pycache__/
 *.tmp
 .DS_Store
+# Pezzi scartati
+_to_delete/
+
+# File personali di HTTPS
+software/https/*.crt
+software/.env

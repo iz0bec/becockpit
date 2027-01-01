@@ -4,6 +4,7 @@
 import asyncio
 import hmac
 import json
+import os
 import re
 import sys
 import tempfile
@@ -526,6 +527,177 @@ class Server(unittest.IsolatedAsyncioTestCase):
         self.assertIn("error", await (await self.client.post("/api/text", json={"text": "a", "target": "pc"})).json())
         self.assertEqual(len(self.received), 2)  # niente testi a meta' ne' al computer sbagliato
 
+    async def test_cli(self):
+        import contextlib
+        import io
+        from unittest import mock
+
+        import cli
+
+        async def ask(*words):
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = await asyncio.to_thread(cli.main, list(words))
+            return code, out.getvalue() + err.getvalue()
+        with mock.patch.object(sys, "stdin", io.StringIO()), mock.patch.multiple(cli, PORT=self.client.server.port, DATA=self.deck.store.config_path.parent):
+            pin, secret = self.deck.store.config["pin"], self.deck.store.config["device_token"]
+            self.assertIn(pin, (await ask("pin"))[1])
+            self.assertIn(secret, (await ask("token"))[1])
+            code, text = await ask("stato")
+            self.assertEqual(code, 0, text)
+            self.assertIn("Indirizzo", text)
+            self.assertNotIn(pin, text)
+            self.assertNotIn(secret, text)
+            before = dict(self.deck.store.config)
+            self.assertIn("solo rete", (await ask("collegamento", "rete"))[1])
+            self.assertEqual({**before, "link": "net"}, self.deck.store.config)
+            self.assertEqual(json.loads((await ask("copie", "salva"))[1])["profiles"].keys(), self.deck.store.doc["profiles"].keys())
+            for words in (["boh"], ["pin", "x"], ["pin", "a", "b"], ["c3", "K 04"], ["copie", "ripristina", "../x"], ["spegni"], ["collegamento", "x"]):
+                self.assertNotEqual((await ask(*words))[0], 0, words)  # senza terminale niente conferme: non si spegne niente
+            self.assertIn("becockpit stato", (await ask())[1])
+
+    async def test_terminal(self):
+        """Il terminale web lancia solo i comandi del suo elenco, mai altro."""
+        from unittest import mock
+
+        import cli
+        import terminal
+        for line in terminal.ALLOWED:  # ogni comando ammesso esiste davvero
+            self.assertIn(line.split()[0], cli.COMMANDS)
+        started = []
+
+        async def ask(line, headers=None, **extra):
+            r = await self.client.post("/api/terminal", json={"line": line, **extra}, headers=headers)
+            return r.status, (await r.json() if r.content_type == "application/json" else {})
+        real = asyncio.create_subprocess_exec
+
+        async def spy(*words, **options):
+            started.append(words[3:])
+            return await real(*words, **options)
+        with mock.patch.dict(os.environ, {"BECOCKPIT_CONTAINER": "1"}), mock.patch.object(terminal.asyncio, "create_subprocess_exec", spy):
+            status, answer = await ask("  BeCockpit  stato ")
+            self.assertEqual(status, 200)
+            self.assertIn("Indirizzo", answer["text"])
+            for secret in ("pin", "device_token"):
+                self.assertNotIn(self.deck.store.config[secret], answer["text"])
+            self.assertIn("solo sul Raspberry", (await ask("log"))[1]["text"])
+            self.assertEqual(started, [("stato",), ("log",)])
+            for line in ("token", "pin", "pin nuovo", "ls", "stato; ls", "stato && reboot", "stato\nls /", "$(id)", "`id`", "stato | sh", "../cli.py", "wifi collega casa",
+                         "bluetooth abbina", "copie ripristina ../../x", "copie ripristina 20270101-120000;ls", "copie salva", "log segui", "-h", "c3 K 04", ["stato"], None, 5):
+                status, answer = await ask(line, yes=True)
+                self.assertEqual(status, 400, line)
+            for line in ("spegni", "riavvia", "riavvia raspberry", "schermo spegni", "c3 dimentica", "aggiorna installa", "copie ripristina 20270101-120000"):
+                for extra in ({}, {"yes": "true"}, {"yes": 1}):
+                    self.assertIn("ask", (await ask(line, **extra))[1], line)  # senza conferma non parte niente
+            self.assertIn("token", (await ask("aiuto"))[1]["text"])
+            self.assertEqual(len(started), 2)
+            # Da fuori: serve il PIN, e serve HTTPS
+            with mock.patch.dict(os.environ, {"BECOCKPIT_HTTPS": "deck.casa.lan"}):
+                plain = {"Host": "deck.casa.lan", "X-Forwarded-For": "192.0.2.7"}
+                self.assertEqual((await ask("stato", {**plain, "X-Forwarded-Proto": "https"}))[0], 401)
+                r = await self.client.post("/api/login", json={"pin": self.deck.store.config["pin"]}, headers={**plain, "X-Forwarded-Proto": "https"})
+                secure = {**plain, "X-Forwarded-Proto": "https", "Cookie": r.headers["Set-Cookie"].split(";")[0]}
+                r = await self.client.post("/api/login", json={"pin": self.deck.store.config["pin"]}, headers=plain)
+                clear = {**plain, "Cookie": r.headers["Set-Cookie"].split(";")[0]}
+                self.client.session.cookie_jar.clear()
+                self.assertEqual((await ask("aiuto", secure))[0], 200)
+                self.assertEqual((await ask("aiuto", clear))[0], 403)
+            self.assertEqual((await self.client.put("/api/settings", json={"terminal": False})).status, 200)
+            self.assertEqual((await ask("aiuto"))[0], 403)
+
+    async def test_shell(self):
+        """Bash web: spenta di partenza, non si accende dalla pagina, e solo con PIN e HTTPS."""
+        import contextlib
+        from unittest import mock
+
+        import shell
+        data, mine = self.deck.store.config_path.parent, str(self.client.make_url("")).rstrip("/")
+
+        async def status(**headers):
+            r = await self.client.get("/api/bash", headers={"Connection": "Upgrade", "Upgrade": "websocket", "Sec-WebSocket-Version": "13",
+                                                            "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ==", **headers})
+            r.close()
+            return r.status
+        self.assertEqual(shell.command()[:2], ["su", "-l"])  # chiede la password Linux
+        with mock.patch.object(deck_app, "can_power", lambda: True), mock.patch.object(shell, "command", lambda: ["/bin/sh"]), \
+                mock.patch.dict(os.environ, {"BECOCKPIT_HTTPS": "deck.casa.lan"}):
+            self.assertEqual(await status(Origin=mine), 404)
+            await self.client.put("/api/settings", json={"bash": True, "bash-web-attiva": True})
+            self.assertEqual((await self.client.post("/api/terminal", json={"line": "bash attiva", "yes": True})).status, 400)
+            self.assertFalse(self.deck.state()["bash"])
+            (data / shell.MARK).touch()
+            self.assertTrue(self.deck.state()["bash"])
+            out = {"Host": "deck.casa.lan", "Origin": "https://deck.casa.lan", "X-Forwarded-For": "192.0.2.7"}
+            self.assertEqual(await status(**out, **{"X-Forwarded-Proto": "https"}), 401)
+            r = await self.client.post("/api/login", json={"pin": self.deck.store.config["pin"]}, headers={"Host": "deck.casa.lan", "X-Forwarded-For": "192.0.2.7"})
+            clear = r.headers["Set-Cookie"].split(";")[0]
+            self.client.session.cookie_jar.clear()
+            self.assertEqual(await status(**out, Cookie=clear), 403)  # in chiaro no
+            self.assertEqual(await status(), 403)
+            self.assertEqual(await status(Origin="https://altro.example"), 403)
+            with mock.patch.object(deck_app, "can_power", lambda: False):
+                self.assertEqual(await status(Origin=mine), 404)
+            async with self.client.ws_connect("/api/bash", headers={"Origin": mine}) as ws:
+                await ws.send_json({"r": [91, 33]})
+                await ws.send_json({"i": "stty size; echo fine-$((40+2))\n"})
+                text = b""
+                with contextlib.suppress(asyncio.TimeoutError):
+                    while b"fine-42" not in text:
+                        text += (await ws.receive(timeout=5)).data
+                self.assertIn(b"33 91", text)
+                self.assertEqual(len(shell.active), 1)
+                await ws.send_json({"i": "exit\n"})
+                while (await ws.receive(timeout=5)).type.name == "BINARY":
+                    pass
+            for _ in range(20):
+                if not shell.active:
+                    break
+                await asyncio.sleep(0.05)
+            self.assertFalse(shell.active)
+
+    async def test_https_proxy(self):
+        """Chi arriva da HTTPS passa da localhost, ma non e' il display."""
+        from unittest import mock
+        host = "deck.casa.lan"
+        via = lambda ip, **extra: {"Host": host, "X-Forwarded-For": ip, "X-Forwarded-Proto": "https", **extra}  # noqa: E731
+        self.assertEqual((await self.client.get("/", headers=via("192.0.2.7"))).status, 403)  # nome non dichiarato
+        with mock.patch.dict(os.environ, {"BECOCKPIT_HTTPS": host}):
+            self.assertEqual((await self.client.get("/", headers=via("192.0.2.7"))).status, 200)
+            for ip in ("192.0.2.7", "127.0.0.1", "::1", "", "x", "127.0.0.1, 192.0.2.7", "192.0.2.7, 127.0.0.1"):
+                for path in ("/api/state", "/api/pin", "/ws"):
+                    self.assertEqual((await self.client.get(path, headers=via(ip))).status, 401, (ip, path))
+            self.assertEqual((await (await self.client.get("/api/pin")).json())["address"], "https://" + host)
+            pin = self.deck.store.config["pin"]
+            for _ in range(5):
+                self.assertEqual((await self.client.post("/api/login", json={"pin": "sbagliato"}, headers=via("192.0.2.8"))).status, 401)
+            self.assertEqual((await self.client.post("/api/login", json={"pin": pin}, headers=via("192.0.2.8"))).status, 429)
+            answer = await self.client.post("/api/login", json={"pin": pin}, headers=via("192.0.2.7", Origin="https://" + host))
+            self.assertEqual(answer.status, 200)  # gli errori di un altro non bloccano
+            cookie = answer.headers["Set-Cookie"]
+            for part in ("__Host-deck=", "Secure", "HttpOnly", "Path=/", "SameSite=Strict"):
+                self.assertIn(part, cookie)
+            token = cookie.split(";")[0].split("=", 1)[1]
+            self.client.session.cookie_jar.clear()
+            good = via("192.0.2.7", Cookie="__Host-deck=" + token)
+            self.assertEqual((await self.client.get("/api/state", headers=good)).status, 200)
+            self.assertEqual((await self.client.get("/api/pin", headers=good)).status, 403)  # il PIN solo sul display
+            self.assertEqual((await self.client.get("/api/state", headers=via("192.0.2.7", Cookie="deck=" + token))).status, 401)
+
+    async def test_caller(self):
+        """Un indirizzo dichiarato da chi non e' il proxy non conta."""
+        from types import SimpleNamespace as Fake
+        from unittest import mock
+
+        from app import caller
+        ask = lambda remote, **headers: caller(Fake(remote=remote, headers={k.replace("_", "-"): v for k, v in headers.items()}))  # noqa: E731
+        forged = {"X_Forwarded_For": "127.0.0.1", "X_Forwarded_Proto": "https"}
+        self.assertEqual(await ask("192.0.2.9", **forged), ("192.0.2.9", False))
+        self.assertEqual(await ask("127.0.0.1"), ("127.0.0.1", False))
+        self.assertEqual(await ask("127.0.0.1", **forged), ("proxy", True))
+        with mock.patch.dict(os.environ, {"BECOCKPIT_PROXY": "192.0.2.50"}):
+            self.assertEqual(await ask("192.0.2.9", **forged), ("192.0.2.9", False))
+            self.assertEqual(await ask("192.0.2.50", X_Forwarded_For="192.0.2.7", X_Forwarded_Proto="https"), ("192.0.2.7", True))
+
     async def test_c3(self):
         import os
         import pty
@@ -554,6 +726,14 @@ class Server(unittest.IsolatedAsyncioTestCase):
             answer = await self.client.post("/api/c3", json={"action": "pair"})
             self.assertEqual((await answer.json())["reply"], "PASSKEY 012345")
             self.assertEqual((await self.client.post("/api/c3", json={"action": "K 04"})).status, 400)
+            for action in ("off", "on"):
+                self.assertEqual((await (await self.client.post("/api/c3", json={"action": action})).json())["reply"], "OK")
+                self.assertEqual(got[-1], action.upper())
+            before = len(got)
+            await self.deck.use("mac")
+            self.assertNotIn("ON", got[before:])
+            await self.deck.use("pc")  # scegliere il PC accende la tastiera
+            self.assertIn("ON", got[before:])
             self.deck.device.c3.close()
             c3.PORTS = "/dev/inesistente*"
             with self.assertRaisesRegex(ConnectionError, "C3 non collegato"):
@@ -921,6 +1101,12 @@ class Server(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(deck_app.profile_icon("app-x", {"app": "com.apple.TextEdit"}), "svg:righetesto")
         self.assertEqual(deck_app.profile_icon("app-org-xbmc-kodi", {"app": deck_app.TEMPLATES["kodi"]["app"]}), ready["kodi"])
         self.assertEqual(deck_app.profile_icon("p1", {}), "")
+        logos = (Path(deck_app.__file__).parent / "web" / "logos.js").read_text("utf-8")
+        self.assertEqual(set(re.findall(r'^  "([a-z0-9]+)": \["#[0-9A-F]{6}", "[Mm][^"]+"\],$', logos, re.M)), deck_app.LOGOS)
+        self.assertEqual((ready["blender"], ready["word"]), ("logo:blender", "svg:doctesto"))
+        self.assertEqual(deck_app.profile_icon("app-ru-keepcoder-telegram", {"app": "ru.keepcoder.Telegram"}), "logo:telegram")
+        import store
+        self.assertEqual(store.used_icons({"a": {"icon": "png:0123456789abcdef", "keys": {}}}), {"0123456789abcdef"})  # non si cancella se e' di un profilo
         doc = json.loads(json.dumps(self.deck.store.doc))
         for icon, status in (("svg:razzo", 200), (3, 400), ("x" * 31, 400)):
             doc["profiles"]["word"]["icon"] = icon

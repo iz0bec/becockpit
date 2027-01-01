@@ -223,10 +223,39 @@ Prova un solo tasto prima di saldare gli altri. Le funzioni si scelgono nel conf
 **App per Mac:** scarica la versione nuova e sostituisci quella vecchia. Con l'app scaricata, macOS può chiedere di nuovo il permesso Accessibilità: se i tasti non partono, in Privacy e sicurezza > Accessibilità togli BeCockpit dall'elenco e aggiungilo di nuovo.
 
 ## 9. Sicurezza
-- Usala solo sulla rete di casa o dello studio, e non aprire la porta 8080 verso Internet: il traffico non è cifrato.
+- Usala solo sulla rete di casa o dello studio, e non aprire le sue porte verso Internet. Senza HTTPS il traffico non è cifrato.
 - I comandi al computer sono firmati: senza token nessuno può inviare tasti.
 - Non condividere `secrets.h` e la cartella `software/data/`.
 - Il case è stato stampato e collaudato dall'autore. La parte con la X1201 e le batterie **non è ancora stata montata**: falla controllare a una persona qualificata.
+
+### HTTPS, per chi ha una CA in casa (facoltativo)
+Senza HTTPS, da iPad e browser il PIN e i testi viaggiano **in chiaro** nella rete di casa: non usare "Scrivi un testo" per le password. Con HTTPS quel tratto è cifrato e si apre senza scrivere la porta. Il tratto tra la pulsantiera e il Mac è a parte: i comandi sono firmati, quindi non si possono falsificare, ma via rete si possono leggere. Via Bluetooth sono cifrati.
+
+Servono:
+- una **CA con ACME**, per esempio step-ca, e il file del suo certificato principale (`root.crt`);
+- un **nome nel DNS di casa** che porti alla pulsantiera, per esempio `becockpit.casa.lan`. Anche la CA deve poterlo trovare;
+- le porte **80 e 443** libere;
+- il certificato principale installato su ogni iPad o computer che apre la pagina. Sull'iPad va anche attivato in Impostazioni > Generali > Info > Attendibilità certificati.
+
+**Sul Raspberry**, nella cartella `software`:
+
+    ./https/installa.sh becockpit.casa.lan https://ca.casa.lan/acme/acme/directory root.crt
+
+Per tornare indietro: `./https/installa.sh --togli`.
+
+**In Docker**, nella cartella `software`:
+1. Copia il certificato principale in `https/root.crt`.
+2. Crea il file `.env`:
+
+       COMPOSE_FILE=compose.yaml:https/compose.yaml
+       BECOCKPIT_HTTPS=becockpit.casa.lan
+       BECOCKPIT_CA=https://ca.casa.lan/acme/acme/directory
+
+3. Avvia con `docker compose up -d`.
+
+Poi apri `https://becockpit.casa.lan` e scrivi di nuovo il PIN. Il certificato si rinnova da solo. La porta 8080 resta aperta, in chiaro, perché la usa l'app per Mac.
+
+> Non mettere un altro proxy davanti alla pulsantiera se non aggiunge l'intestazione `X-Forwarded-For`: chi passa di lì sembrerebbe il display ed entrerebbe **senza PIN**. Caddy, usato qui, la aggiunge sempre. Non esporre la pulsantiera su Internet.
 
 ## 10. Se qualcosa non va
 | Problema | Che cosa controllare |

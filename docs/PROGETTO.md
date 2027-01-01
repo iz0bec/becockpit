@@ -7,7 +7,7 @@
 - Raspberry Pi 5: pulsantiera web a tutto schermo, configuratore, profili, libreria scorciatoie.
 - ESP32-S3 mini: riceve i comandi via WiFi e li invia come tastiera USB. Nulla da installare sul PC.
 - Telefono/tablet: possono aprire la stessa pagina.
-- Display: Luckfox DHX 7" DSI 800x480 (già provato e funzionante). Disponibile anche un ESP32-S3 N16R8 di scorta.
+- Display: Luckfox DHX 7" DSI 800x480 (**non ancora visto funzionare** in questo progetto: finora si è usato uno schermo HDMI con tocco USB). Disponibile anche un ESP32-S3 N16R8 di scorta.
 - La microSD può essere sostituita per usare il Pi con Batocera.
 
 ## Requisiti software

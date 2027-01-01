@@ -51,7 +51,7 @@ Stringi appena: il vetro non va schiacciato.
 
 ### 4. Inserisci i sei tasti MX
 Da fuori, finché le alette scattano.  
-Poi monta i copritasti.
+Poi monta i copritasti, comprati o [stampati](STAMPA.md).
 
 ### 5. Monta il rotary
 Corpo da dentro, albero verso fuori.  

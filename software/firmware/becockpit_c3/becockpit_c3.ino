@@ -6,7 +6,8 @@
 //
 // Una riga per comando, una riga di risposta:
 //   PING               OK
-//   STATUS             STATUS pc=0|1 abbinamento=0|1 dispositivi=N
+//   STATUS             STATUS pc=0|1 abbinamento=0|1 dispositivi=N acceso=0|1
+//   ON | OFF           OK               (radio accesa o spenta, resta cosi' anche al riavvio)
 //   PAIR               PASSKEY nnnnnn   (abbinamento aperto per 3 minuti)
 //   FORGET             OK               (dimentica tutti i PC)
 //   K e3,06            OK | ERR ...     (codici HID esadecimali premuti insieme)
@@ -17,6 +18,7 @@
 #include <BLE2902.h>
 #include <HIDTypes.h>
 #include <esp_gap_ble_api.h>
+#include <Preferences.h>
 
 const uint32_t PAIR_MS = 180000;
 const int MAX_FAILURES = 3;
@@ -39,6 +41,9 @@ volatile bool linked = false;   // collegamento cifrato con un PC abbinato
 volatile bool pairing = false;
 volatile bool closePairing = false;
 volatile bool restartAdvertising = false;
+volatile bool connected = false;
+volatile bool radioOn = true;   // spenta: il C3 non si vede e chiude il collegamento
+Preferences memory;
 volatile int failures = 0;
 uint32_t pairStart = 0;
 String line;
@@ -56,9 +61,12 @@ void enableNotify(BLECharacteristic *c) {  // al ricollegamento il PC non lo ric
 }
 
 class ServerEvents : public BLEServerCallbacks {
-  void onConnect(BLEServer *) override { linked = false; }
-  void onDisconnect(BLEServer *) override {
+  void onConnect(BLEServer *) override {
     linked = false;
+    connected = true;
+  }
+  void onDisconnect(BLEServer *) override {
+    linked = connected = false;
     restartAdvertising = true;
   }
 };
@@ -145,13 +153,31 @@ void forgetAll() {
   free(list);
 }
 
+void setRadio(bool on) {
+  if (on == radioOn) return;
+  radioOn = on;
+  memory.putBool("acceso", on);
+  if (on) {
+    restartAdvertising = true;
+  } else {
+    closePairing = true;
+    linked = false;
+    server->getAdvertising()->stop();
+  }
+}
+
 String handle(const String &command) {
   if (command == "PING") return "OK";
   if (command == "STATUS")
     return "STATUS pc=" + String(linked ? 1 : 0) + " abbinamento=" + String(pairing ? 1 : 0) +
-           " dispositivi=" + String(esp_ble_get_bond_device_num());
+           " dispositivi=" + String(esp_ble_get_bond_device_num()) + " acceso=" + String(radioOn ? 1 : 0);
+  if (command == "ON" || command == "OFF") {
+    setRadio(command == "ON");
+    return "OK";
+  }
   if (command == "PAIR") {
     char text[16];
+    setRadio(true);  // chi abbina vuole usarla
     failures = 0;
     closePairing = false;
     pairStart = millis();
@@ -163,6 +189,7 @@ String handle(const String &command) {
     forgetAll();
     return "OK";
   }
+  if (!radioOn) return "ERR tastiera Bluetooth spenta";
   if (command.startsWith("K ")) return sendChord(command.substring(2));
   if (command.startsWith("C ")) return sendMedia(command.substring(2));
   return "ERR comando";
@@ -171,6 +198,8 @@ String handle(const String &command) {
 void setup() {
   Serial.begin(115200);
   Serial.setTxTimeoutMs(50);
+  memory.begin("becockpit");
+  radioOn = memory.getBool("acceso", true);
   BLEDevice::init("BeCockpit");
   BLEDevice::setEncryptionLevel(ESP_BLE_SEC_ENCRYPT_MITM);
   BLEDevice::setSecurityCallbacks(new SecurityEvents());
@@ -190,7 +219,7 @@ void setup() {
   adv->setAppearance(HID_KEYBOARD);
   adv->addServiceUUID(hid->hidService()->getUUID());
   adv->setScanResponse(true);
-  adv->start();
+  if (radioOn) adv->start();
 }
 
 void loop() {
@@ -201,7 +230,11 @@ void loop() {
   if (restartAdvertising) {
     restartAdvertising = false;
     delay(100);
-    server->getAdvertising()->start();
+    if (radioOn && !connected) server->getAdvertising()->start();
+  }
+  if (!radioOn && connected) {  // anche se un PC si e' collegato proprio mentre si spegneva
+    server->disconnect(server->getConnId());
+    delay(100);
   }
   while (Serial.available()) {
     char c = Serial.read();

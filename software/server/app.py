@@ -19,9 +19,14 @@ from pathlib import Path
 from aiohttp import WSMsgType, web
 
 import gpio
+import terminal
 from device import Link
 from keymap import MEDIA, parse_shortcut, text_to_chords
 from obs import Obs
+try:
+    import shell
+except ImportError:  # Windows: niente terminali Unix
+    shell = None
 from store import BAR_SLOTS, MODELS, SCREEN_SLOTS, TEMPLATES, Store, model_profile, profile_app, save
 from updates import Updates
 
@@ -46,8 +51,16 @@ APP_ICONS = {  # programmi comuni senza un profilo pronto
     "com.tinyspeck.slackmacgap": "messaggi", **{t["app"]: PROFILE_ICONS[pid] for pid, t in TEMPLATES.items() if "app" in t}}
 
 
+# Programmi con il loro logo (web/logos.js); gli altri hanno un disegno del progetto.
+LOGOS = set("davinci blender bambu obs iterm vlc spotify music zoom meet kodi firefox safari chrome opera telegram".split())
+LOGO_APPS = {"ru.keepcoder.Telegram": "telegram", **{t["app"]: pid for pid, t in TEMPLATES.items() if "app" in t and pid in LOGOS}}
+
+
 def profile_icon(pid, profile):
     """Icona pronta del profilo: la sua, altrimenti quella del programma collegato. "" = si mostrano le iniziali."""
+    logo = pid if pid in LOGOS else LOGO_APPS.get(profile_app(pid, profile) or "")
+    if logo:
+        return "logo:" + logo
     name = PROFILE_ICONS.get(pid) or APP_ICONS.get(profile_app(pid, profile) or "")
     return "svg:" + name if name else ""
 
@@ -114,7 +127,7 @@ def allowed_host(host):
     name = host.rsplit(":", 1)[0].strip("[]").lower()
     own = socket.gethostname().lower()
     # In un container il nome del computer e' un altro: si indica con BECOCKPIT_NAMES (es. "mio-mac.local").
-    extra = os.environ.get("BECOCKPIT_NAMES", "").lower().replace(",", " ").split()
+    extra = f'{os.environ.get("BECOCKPIT_NAMES", "")} {os.environ.get("BECOCKPIT_HTTPS", "")}'.lower().replace(",", " ").split()
     if name in ("localhost", own, own + ".local", *extra):
         return True
     try:
@@ -206,6 +219,11 @@ class Deck:
             raise ValueError("computer sconosciuto")
         self.store.config["target"] = target
         self.store.save_config()
+        if target == "pc" and self.store.config["pc_link"] == "c3" and self.device.c3:  # chi sceglie il PC vuole la tastiera accesa
+            try:
+                await self.device.c3.ask("ON")
+            except ConnectionError:  # C3 staccato: lo dice gia' il controllo dei computer
+                pass
         self.ask, self.confirm, self.no_apps = False, "", None
         self.apps, self.unknown = {"status": "none", "front": "", "running": []}, {}
         self.last_seen, self.error = time.monotonic(), error
@@ -603,12 +621,12 @@ class Deck:
                 "tbar": self.tbar, "live": self.live, "apps": self.apps, "linked": self.linked(),
                 "in_browser": self.is_web() and self.apps["front"] in BROWSERS,
                 "unknown": self.unknown, "app_names": {**{app: self.store.doc["profiles"][pid]["name"] for pid, app in self.linked().items()}, **{t["app"]: t["name"] for t in TEMPLATES.values() if "app" in t}}, "profile_icons": {pid: icon for pid, p in self.store.doc["profiles"].items() if (icon := profile_icon(pid, p))}, "version": VERSION, "library": self.library,
-                "settings": {k: cfg[k] for k in ("platform", "layout", "link", "bar", "bar_style", "hints", "updates", "device_host", "obs_host", "obs_port", "obs_thumbs",
+                "settings": {k: cfg[k] for k in ("platform", "layout", "link", "bar", "bar_style", "hints", "updates", "terminal", "device_host", "obs_host", "obs_port", "obs_thumbs",
                                                  "pc_link", "pc_name", "pc_host", "pc_platform", "pc_layout")},
                 "entry": {k: self.entry[k] for k in ("code", "ip")} if self.asking_entry() else None,
                 "models": {k: name for k, (name, _) in MODELS.items()},
                 "windows": {pid: self.support(pid) for pid in self.store.doc["profiles"]} if cfg["platform"] == "mac" else {},
-                "can_power": can_power(), "update": self.updates.state(can_update()), "computers": {"target": cfg["target"], "seen": self.seen} if cfg["pc_link"] else None}
+                "can_power": can_power(), "bash": can_bash(self.store), "update": self.updates.state(can_update()), "computers": {"target": cfg["target"], "seen": self.seen} if cfg["pc_link"] else None}
 
     async def broadcast(self):
         for ws in list(self.clients):
@@ -787,13 +805,13 @@ def digest(token):
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def enter(deck, response):
+def enter(deck, request, response):
     """Ricorda questo browser. Su disco va solo l'impronta del cookie."""
     token = secrets.token_urlsafe(32)
     deck.sessions[digest(token)] = time.time() + SESSION_DAYS * 86400
     deck.sessions = dict(sorted(deck.sessions.items(), key=lambda s: -s[1])[:20])
     save(deck.store.sessions_path, deck.sessions)
-    response.set_cookie("deck", token, httponly=True, samesite="Strict", max_age=SESSION_DAYS * 86400)
+    response.set_cookie(cookie_name(request), token, httponly=True, secure=request["https"], samesite="Strict", max_age=SESSION_DAYS * 86400)
     return response
 
 
@@ -811,13 +829,42 @@ async def signed(deck, request):
     return True
 
 
+async def caller(request):
+    """Chi chiama, e se il suo tratto di rete e' cifrato. Dietro HTTPS (Caddy) tutti arrivano dallo stesso indirizzo,
+    spesso da localhost: chi passa di li' non e' mai il display, o entrerebbe senza PIN."""
+    forwarded = request.headers.get("X-Forwarded-For")
+    if forwarded is None:
+        return request.remote, False
+    trusted, proxy = request.remote in LOCAL, os.environ.get("BECOCKPIT_PROXY")
+    if not trusted and proxy:  # in Docker il proxy e' un altro container
+        try:
+            found = await asyncio.get_running_loop().getaddrinfo(proxy, None)
+            trusted = request.remote in {address[4][0] for address in found}
+        except OSError:
+            pass
+    if not trusted:
+        return request.remote, False
+    last = forwarded.split(",")[-1].strip()
+    try:
+        local = ipaddress.ip_address(last).is_loopback
+    except ValueError:
+        local = True
+    return "proxy" if local else last, request.headers.get("X-Forwarded-Proto") == "https"
+
+
+def cookie_name(request):
+    """Con HTTPS un cookie a parte, che il browser non manda mai in chiaro."""
+    return "__Host-deck" if request["https"] else "deck"
+
+
 def authorized(deck, request):
-    return request.remote in LOCAL or deck.sessions.get(digest(request.cookies.get("deck", "")), 0) > time.time()
+    return request["client"] in LOCAL or deck.sessions.get(digest(request.cookies.get(cookie_name(request), "")), 0) > time.time()
 
 
 @web.middleware
 async def guard(request, handler):
     deck = request.app["deck"]
+    request["client"], request["https"] = await caller(request)
     if not allowed_host(request.host):
         raise web.HTTPForbidden(text="host non ammesso")
     origin = request.headers.get("Origin")
@@ -841,16 +888,16 @@ async def guard(request, handler):
 
 async def login(request):
     deck = request.app["deck"]
-    count, since = deck.failures.get(request.remote, (0, 0))
+    count, since = deck.failures.get(request["client"], (0, 0))
     if count >= 5 and time.monotonic() - since < 300:
         return web.json_response({"error": "troppi tentativi, riprova fra 5 minuti"}, status=429)
     pin = str((await request.json()).get("pin", ""))
     if not hmac.compare_digest(pin.encode(), deck.store.config["pin"].encode()):
         count = count + 1 if time.monotonic() - since < 300 else 1
-        deck.failures[request.remote] = (count, time.monotonic())
+        deck.failures[request["client"]] = (count, time.monotonic())
         return web.json_response({"error": "PIN errato"}, status=401)
-    deck.failures.pop(request.remote, None)
-    return enter(deck, web.json_response({"ok": True}))
+    deck.failures.pop(request["client"], None)
+    return enter(deck, request, web.json_response({"ok": True}))
 
 
 async def link_login(request):
@@ -864,7 +911,7 @@ async def link_login(request):
     if not hmac.compare_digest(expected.encode(), sign.encode()) or not when.isdigit() or abs(now - int(when)) > 120 or once in deck.links:
         return response  # non valido: la pagina chiede il PIN
     deck.links[once] = now
-    return enter(deck, response)
+    return enter(deck, request, response)
 
 
 async def ask_entry(request):
@@ -872,13 +919,13 @@ async def ask_entry(request):
     deck, now = request.app["deck"], time.monotonic()
     secret, entry = (await request.json()).get("secret"), deck.entry
     if secret is None:
-        if now - deck.refused.get(request.remote, -999) < 60:
+        if now - deck.refused.get(request["client"], -999) < 60:
             return web.json_response({"error": "Richiesta rifiutata: riprova fra un minuto"}, status=429)
-        if deck.asking_entry() and entry["ip"] != request.remote:
+        if deck.asking_entry() and entry["ip"] != request["client"]:
             return web.json_response({"error": "Un altro dispositivo sta già chiedendo: riprova fra poco"}, status=429)
         if deck.asking_entry() and now - entry["until"] + 60 < 5:
             return web.json_response({"error": "Aspetta qualche secondo"}, status=429)
-        deck.entry = {"secret": secrets.token_urlsafe(32), "code": f"{secrets.randbelow(100):02d}", "ip": request.remote,
+        deck.entry = {"secret": secrets.token_urlsafe(32), "code": f"{secrets.randbelow(100):02d}", "ip": request["client"],
                       "until": now + 60, "yes": None}
         await deck.broadcast()
         loop = asyncio.get_running_loop()
@@ -890,14 +937,14 @@ async def ask_entry(request):
         return web.json_response({"wait": True})
     deck.entry = None
     if entry["yes"]:
-        return enter(deck, web.json_response({"ok": True}))
+        return enter(deck, request, web.json_response({"ok": True}))
     return web.json_response({"error": "Richiesta rifiutata" if entry["yes"] is False else "Nessuna risposta dal display"}, status=410)
 
 
 async def answer_entry(request):
     """Risposta dal display; "code" evita di accettare una richiesta diversa da quella vista."""
     deck, body = request.app["deck"], await request.json()
-    if request.remote not in LOCAL:
+    if request["client"] not in LOCAL:
         raise web.HTTPForbidden(text="solo dal display")
     if not deck.asking_entry() or body.get("code") != deck.entry["code"] or body.get("ip") != deck.entry["ip"]:
         raise ValueError("richiesta scaduta")
@@ -911,9 +958,11 @@ async def answer_entry(request):
 
 async def show_pin(request):
     """Il PIN si vede solo sul display del Raspberry."""
-    if request.remote not in LOCAL:
+    if request["client"] not in LOCAL:
         raise web.HTTPForbidden(text="solo dal display")
-    return web.json_response({"pin": request.app["deck"].store.config["pin"], "address": f"http://{socket.gethostname()}.local:{request.url.port}"})
+    secure = os.environ.get("BECOCKPIT_HTTPS")
+    address = f"https://{secure}" if secure else f"http://{socket.gethostname()}.local:{request.url.port}"
+    return web.json_response({"pin": request.app["deck"].store.config["pin"], "address": address})
 
 
 async def get_state(request):
@@ -1001,6 +1050,8 @@ async def put_settings(request):
         cfg["hints"] = body["hints"]
     if body.get("link") in ("auto", "net", "ble"):
         cfg["link"] = body["link"]
+    if isinstance(body.get("terminal"), bool):
+        cfg["terminal"] = body["terminal"]
     if isinstance(body.get("updates"), bool):
         cfg["updates"] = body["updates"]
     if isinstance(body.get("obs_thumbs"), bool):
@@ -1044,7 +1095,7 @@ async def test_device(request):
 
 async def c3_action(request):
     """Abbinamento della tastiera C3: il codice si mostra sul display e si scrive sul computer."""
-    commands = {"status": "STATUS", "pair": "PAIR", "forget": "FORGET"}
+    commands = {"status": "STATUS", "pair": "PAIR", "forget": "FORGET", "on": "ON", "off": "OFF"}
     command = commands.get((await request.json()).get("action"))
     if not command:
         raise ValueError("azione non valida")
@@ -1081,6 +1132,10 @@ def can_power():
     return bool(os.environ.get("INVOCATION_ID")) and Path("/run/systemd/system").exists()
 
 
+def can_bash(store):
+    return bool(shell) and can_power() and shell.enabled(store.config_path.parent)
+
+
 def can_update():
     """Sul Raspberry, o in un container avviato da container.py: altrove si vede solo l'avviso."""
     return can_power() or bool(os.environ.get("BECOCKPIT_CONTAINER")) and os.access(Path(__file__).parent.parent, os.W_OK)
@@ -1103,6 +1158,34 @@ async def power(request):
     if await systemctl(*POWER[action]) > 0:  # negativo = fermato insieme alla pulsantiera: il riavvio e' partito
         raise ValueError("Il Raspberry non lo permette: esegui di nuovo install.sh")
     return web.json_response({"ok": True})
+
+
+async def use_terminal(request):
+    """Terminale web: {"line": comando, "yes": confermato}. Solo dal display o con HTTPS, e solo i comandi di terminal.py."""
+    deck, body = request.app["deck"], await request.json()
+    if not deck.store.config["terminal"]:
+        raise web.HTTPForbidden(text="Terminale spento nelle impostazioni")
+    if request["client"] not in LOCAL and not request["https"]:
+        raise web.HTTPForbidden(text="Il terminale funziona solo dal display o con HTTPS")
+    words, question = terminal.find(body.get("line", ""))
+    if question and body.get("yes") is not True:
+        return web.json_response({"ask": question})
+    if words:
+        print("Terminale web:", " ".join(words), "da", request["client"], flush=True)
+    return web.json_response({"text": await terminal.run(words, request.transport.get_extra_info("sockname")[1], deck.store.config_path.parent)})
+
+
+async def use_shell(request):
+    """Bash completa: solo se accesa dal Raspberry, dal display o con HTTPS, e solo dalla nostra pagina."""
+    if not can_bash(request.app["deck"].store):
+        raise web.HTTPNotFound()
+    if (request["client"] not in LOCAL and not request["https"]) or not request.headers.get("Origin"):
+        raise web.HTTPForbidden(text="Solo dal display o con HTTPS")
+    print("Bash web aperta da", request["client"], flush=True)
+    try:
+        return await shell.session(request)
+    finally:
+        print("Bash web chiusa da", request["client"], flush=True)
 
 
 async def update(request):
@@ -1209,7 +1292,7 @@ def make_app(data_dir):
                     web.get("/api/icon/{icon:[0-9a-f]{16}}.png", get_icon), web.get("/api/icons", get_icons), web.post("/api/icons", change_icons),
                     web.get("/api/export", export_profiles), web.post("/api/backups", load_backup),
                     web.post("/api/stream", answer_stream), web.post("/api/obs", obs_action),
-                    web.post("/api/page", go_page), web.post("/api/power", power), web.post("/api/update", update), web.post("/api/newprofile", new_profile), web.get("/api/models", get_models),
+                    web.post("/api/page", go_page), web.post("/api/power", power), web.post("/api/terminal", use_terminal), web.get("/api/bash", use_shell), web.post("/api/update", update), web.post("/api/newprofile", new_profile), web.get("/api/models", get_models),
                     web.get("/ws", websocket),
                     web.get("/", lambda r: web.FileResponse(WEB / "index.html")),
                     web.static("/static", WEB)])
