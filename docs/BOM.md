@@ -1,5 +1,7 @@
 # Materiali (prezzi indicativi)
 
+Con foto e schema dei collegamenti: [MATERIALI.pdf](MATERIALI.pdf).
+
 ## Elettronica
 | Qtà | Componente | Note | Circa |
 |---|---|---|---|

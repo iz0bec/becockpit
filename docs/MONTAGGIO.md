@@ -1,6 +1,6 @@
 # Montaggio del case
 
-Snapshot dei passi della scheda Build it. **Bozza: quote da verificare, nulla è stato stampato; vedi i punti aperti qui sotto.**
+Snapshot dei passi della scheda Build it. **Stampato una volta, non collaudato: vedi i punti aperti qui sotto.**
 
 ## Punti aperti di sicurezza
 - La posizione della USB-C sulla X1201 e i 4 mm sotto la scheda sono ipotesi: misurare prima di stampare.
@@ -70,7 +70,8 @@ Tutto spento, senza celle.
 Tasti: GPIO 17, 27, 22, 23, 24, 25 (pin 11, 13, 15, 16, 18, 22).  
 Rotary: A GPIO5 (29), B GPIO13 (33), pressione GPIO26 (37).  
 Comune a GND (pin 39). Mai 5 V sui GPIO.  
-Modulo KY-040: il + va a 3,3 V.
+Modulo KY-040: il + va a 3,3 V.  
+Schema: [schema-collegamenti.svg](img/schema-collegamenti.svg).
 
 ### 9. Fissa Pi e X1201 al fondo
 Monta prima dissipatore e X1201 sotto il Pi.  

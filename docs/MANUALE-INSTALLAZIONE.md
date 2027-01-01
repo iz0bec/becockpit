@@ -1,0 +1,186 @@
+# BeCockpit: manuale di installazione
+
+Per l'uso di ogni giorno c'è il [manuale d'uso](MANUALE-USO.md).
+
+> **Progetto in sviluppo, senza garanzia.** Le parti non ancora provate dal vero sono segnalate.
+
+## 1. Che cosa fa ogni parte
+BeCockpit è formato da un Raspberry con lo schermo e da un programma che riceve i comandi sul computer.
+
+- **Raspberry**: mostra i tasti e conserva i profili. Serve sempre.
+- **App per Mac**: riceve i comandi e preme i tasti. È la scelta consigliata.
+- **Browser**: una finestra per usare o configurare la pulsantiera da un altro dispositivo. Non riceve comandi.
+- **ESP32**: un piccolo ricevitore che si presenta come una tastiera. Serve solo per un computer su cui non vuoi installare nulla.
+
+### Browser, app per Mac o ESP32?
+| | Browser (web) | App per Mac | ESP32-S3 (chiavetta USB) | ESP32-C3 (Bluetooth) |
+|---|---|---|---|---|
+| A cosa serve | usare e configurare la pulsantiera | comandare il Mac | comandare un computer senza app | comandare un computer senza app |
+| Dove si mette | telefono, tablet o computer | sul Mac | USB del computer da comandare | USB del Raspberry |
+| Come si collega | rete di casa | rete di casa | Wi-Fi a 2,4 GHz | Bluetooth LE |
+| Da installare sul computer comandato | – | l'app | nulla | nulla, solo l'abbinamento |
+| Scorciatoie, testo e macro | li invia al computer in uso | sì | sì | sì |
+| Sa quale programma hai davanti | no | **sì** | no | no |
+| Apre i programmi | no | **sì** | no | no |
+| Volume | no | **cursore con il livello vero** | tasti più e meno | tasti più e meno |
+| Logic, Blender, Wirecast con i valori veri | no | **sì** | no | no |
+| Modifica dei profili | sì, a Raspberry acceso | **sì, anche a Raspberry spento** | no | no |
+| Impostazioni | sì | no, si aprono nel browser | no | no |
+| Stato | in uso | in uso | provato su un Mac; Windows mai provato | provato su un Mac; Windows mai provato |
+
+**In breve:** con un Mac bastano Raspberry e app. Il browser è comodo per configurare. L'ESP32 serve solo per un secondo computer.
+
+OBS è un caso a parte: il Raspberry gli parla direttamente in rete, senza passare dall'app né dall'ESP32.
+
+## 2. Che cosa serve
+- Raspberry Pi 5 con Raspberry Pi OS (versione con desktop) e uno schermo touch
+- un alimentatore adatto: il Pi 5 chiede 5 V 5 A. Un cavo inadatto può causare cali di tensione e rovinare i file della microSD
+- un Mac con macOS 13 o successivo, sulla stessa rete
+- facoltativi: sei tasti, una manopola, un ESP32
+
+## 3. Raspberry
+1. Installa Raspberry Pi OS con desktop e collegalo alla rete. Dagli il nome `becockpit`: lo troverai come `becockpit.local`.
+2. Scarica il progetto sul Raspberry ed entra nella cartella `software`:
+
+       git clone https://github.com/iz0bec/becockpit.git
+       cd becockpit/software
+
+3. Esegui l'installazione, **senza** `sudo`:
+
+       ./install.sh
+
+4. Alla fine compaiono un **PIN** e un **token**. Il token serve tra poco, sul Mac.
+5. Riavvia: la pulsantiera si apre a tutto schermo.
+
+PIN e token sono come password: non pubblicarli e non metterli in una foto.
+
+## 4. App per Mac
+### Scaricarla
+1. Vai alla pagina [Releases](https://github.com/iz0bec/becockpit/releases/latest) e scarica `BeCockpit-…-Mac.zip`.
+2. Apri lo zip e trascina **BeCockpit** nella cartella Applicazioni.
+3. Aprila. La prima volta macOS la blocca: è previsto, vedi qui sotto.
+
+### "Apple non può verificare l'app": il problema della firma
+**Perché succede.** macOS apre senza avvisi solo le app firmate con un certificato "Developer ID" e controllate da Apple (autenticazione, o *notarizzazione*). Serve l'iscrizione a pagamento all'Apple Developer Program, che questo progetto oggi non ha. L'avviso non vuol dire che è stato trovato un virus: vuol dire che Apple non ha controllato l'app e non garantisce chi l'ha fatta.
+
+**Come risolvere.**
+1. Prova ad aprire l'app, poi chiudi l'avviso. **Non** scegliere "Sposta nel Cestino".
+2. Apri **Impostazioni di Sistema > Privacy e sicurezza** e scendi fino alla parte Sicurezza.
+3. Accanto al messaggio su BeCockpit premi **Apri comunque** e conferma con la password o Touch ID.
+4. Da quel momento si apre normalmente. Dopo un aggiornamento può servire di nuovo.
+
+Il pulsante compare solo dopo aver provato ad aprire l'app, e resta disponibile per circa un'ora. Su un Mac gestito da scuola o azienda può essere bloccato.
+
+**Fallo solo per questa app, scaricata dalla pagina indicata sopra.** Non disattivare le protezioni del Mac per tutte le app: non serve.
+
+**Controllare il file.** Nella pagina dell'app è scritto il codice SHA-256 dello zip. Nel Terminale il comando qui sotto deve dare lo stesso codice:
+
+    shasum -a 256 ~/Downloads/BeCockpit-*-Mac.zip
+
+**L'altra conseguenza: il permesso Accessibilità.** Senza un certificato, per macOS ogni versione è un'app diversa. Dopo un aggiornamento il permesso può risultare attivo ma non funzionare: la soluzione è nella parte [Aggiornare](#8-aggiornare).
+
+**Evitare il problema.** Puoi compilare l'app da solo, come spiegato sotto: quella creata sul tuo Mac si apre senza questo avviso. Se hai un certificato di Xcode, anche gratuito, `SIGN_ID="nome del certificato" software/app/build.sh` conserva anche il permesso Accessibilità da una versione all'altra.
+
+L'app contiene le versioni per chip Apple e per Intel. **Su Intel non è mai stata provata.**
+
+### Oppure compilarla
+Servono gli strumenti di Xcode (`xcode-select --install`). Poi:
+
+    software/app/build.sh
+
+L'app si trova in `software/app/build/BeCockpit.app`.
+
+### Collegarla
+1. Concedi il permesso **Accessibilità** quando viene chiesto: senza, l'app non può premere i tasti.
+2. Premi **Imposta token…** e incolla il token del Raspberry.
+3. La finestra dell'app mostra un indirizzo. Sul display tieni premuto ☰ per un secondo, apri le impostazioni e scrivilo in **Indirizzo del Mac con BeCockpit**.
+4. Premi **Salva impostazioni** e poi **Prova collegamento**.
+5. Sul Mac scegli la tastiera giusta: per quella italiana, la sorgente "Italiano - PRO".
+
+| Permesso chiesto da macOS | Perché |
+|---|---|
+| Accessibilità | premere i tasti. Obbligatorio |
+| Rete locale | parlare con il Raspberry |
+| Bluetooth | collegamento di riserva (sperimentale) |
+| Automazione | solo per Wirecast |
+
+L'app resta in ascolto anche a finestra chiusa. Si riapre dall'icona nel Dock.
+
+## 5. Blender, Logic Pro, OBS e Wirecast
+- **Blender** (4.2 o successivo): scarica `becockpit-blender.zip` dalla stessa pagina dell'app e trascinalo nella finestra di Blender.
+- **Logic Pro**: di solito riconosce BeCockpit da solo. Altrimenti: Superfici di controllo > Configurazione > Nuovo > Installa > Mackie Control, con le porte "BeCockpit".
+- **OBS**: Strumenti > Impostazioni server WebSocket, attivalo. Poi scrivi indirizzo, porta e password nelle impostazioni della pulsantiera.
+- **Wirecast**: alla prima apertura della pagina Regia, macOS chiede il permesso di controllarlo.
+
+## 6. ESP32 per un secondo computer (facoltativo)
+| | ESP32-S3 | ESP32-C3 |
+|---|---|---|
+| Si comporta come | tastiera USB | tastiera Bluetooth |
+| Scheda | S3 con USB, o chiavetta LilyGO T-Dongle-S3 (mai provata) | C3 mini |
+| Comando per caricarlo | `software/firmware/compila.sh s3 PORTA` | `software/firmware/compila.sh c3 PORTA` |
+
+`PORTA` è il nome della scheda sul Mac, per esempio `/dev/cu.usbmodem101`. Serve Arduino con il pacchetto "esp32" di Espressif.
+
+**S3**
+1. In `software/firmware/becockpit_s3/` copia `secrets.example.h` in `secrets.h`. Scrivi lì nome e password del Wi-Fi e il token. Non pubblicare mai questo file.
+2. Collega la scheda tenendo premuto BOOT, caricala, poi premi RESET.
+3. Attaccala al computer da comandare.
+
+**C3**
+1. Carica il programma, poi attacca la scheda a una USB del Raspberry.
+2. Abbinala al computer dal configuratore, nella parte "Tastiera Bluetooth C3".
+
+Infine, nelle impostazioni, scegli quello che usi in **Secondo computer, senza app**. Accanto a ☰ compare il pulsante per passare da un computer all'altro.
+
+## 7. Tasti fisici e manopola (facoltativi)
+> Il programma li prevede, ma **non sono ancora stati provati** con tasti veri.
+
+Servono sei switch tipo MX e una manopola EC11 o un modulo KY-040. Non servono circuito stampato, resistenze o diodi.
+
+**Raspberry spento e scollegato mentre colleghi i fili. Mai 5 V su questi piedini: si può danneggiare il Raspberry.**
+
+![Schema dei collegamenti di tasti e manopola](img/schema-collegamenti.svg)
+
+Lo schema è anche nel [PDF dei materiali](MATERIALI.pdf), con le foto dei pezzi, da stampare e tenere accanto.
+
+| Comando | GPIO | Piedino |
+|---|---|---|
+| Tasto 1 | 17 | 11 |
+| Tasto 2 | 27 | 13 |
+| Tasto 3 | 22 | 15 |
+| Tasto 4 | 23 | 16 |
+| Tasto 5 | 24 | 18 |
+| Tasto 6 | 25 | 22 |
+| Manopola, A (CLK) | 5 | 29 |
+| Manopola, B (DT) | 13 | 33 |
+| Manopola, pressione (SW) | 26 | 37 |
+| Massa comune (GND) | – | 39 |
+
+- Ogni tasto ha due contatti: uno va al suo GPIO, l'altro alla massa comune. Non c'è un verso.
+- EC11: dal lato con tre contatti, quello centrale va a massa e gli altri due sono A e B. Dal lato con due, uno è la pressione e l'altro va a massa.
+- KY-040: GND a massa e **+ a 3,3 V (piedino 1)**, mai a 5 V.
+- Se la manopola gira al contrario, scambia A e B.
+
+Prova un solo tasto prima di saldare gli altri. Le funzioni si scelgono nel configuratore.
+
+## 8. Aggiornare
+**Raspberry:** dalla cartella `becockpit`, `git pull` e poi `cd software && ./install.sh`. Profili, PIN e token restano.
+
+**App per Mac:** scarica la versione nuova e sostituisci quella vecchia. Con l'app scaricata, macOS può chiedere di nuovo il permesso Accessibilità: se i tasti non partono, in Privacy e sicurezza > Accessibilità togli BeCockpit dall'elenco e aggiungilo di nuovo.
+
+## 9. Sicurezza
+- Usala solo sulla rete di casa o dello studio, e non aprire la porta 8080 verso Internet: il traffico non è cifrato.
+- I comandi al computer sono firmati: senza token nessuno può inviare tasti.
+- Non condividere `secrets.h` e la cartella `software/data/`.
+- Il case è una bozza e **non è collaudato**.
+
+## 10. Se qualcosa non va
+| Problema | Che cosa controllare |
+|---|---|
+| "Mac non raggiungibile" | l'app è aperta? L'indirizzo è quello mostrato dall'app? Stessa rete? |
+| "…rifiuta i comandi: controlla il token" | incolla di nuovo nell'app il token del Raspberry |
+| Collegato, ma i tasti non fanno nulla | permesso Accessibilità; nessun menu aperto sul Mac |
+| Escono simboli sbagliati | tastiera scelta nelle impostazioni e sul Mac |
+| Lo schermo resta vuoto | sul Raspberry: `systemctl status becockpit` |
+| Il Raspberry si blocca o i file si rovinano | `vcgencmd get_throttled`: un valore diverso da `0x0` indica di solito un problema di alimentazione o temperatura |
+| OBS non risponde | server WebSocket attivo, indirizzo, porta e password |

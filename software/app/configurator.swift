@@ -31,7 +31,7 @@ final class ProfileFolder {
     /// Il profilo attivo cambia di continuo: non conta.
     private static func content(_ text: String) -> NSDictionary? {
         guard var doc = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any], doc["profiles"] is [String: Any] else { return nil }
-        for key in ["active", "format", "version"] { doc[key] = nil }
+        for key in ["active", "format", "version", "icons"] { doc[key] = nil }
         return doc as NSDictionary
     }
     /// Nuova copia, se diversa dall'ultima. Restano le ultime 30.
@@ -160,7 +160,8 @@ final class Configurator: NSObject, WKScriptMessageHandlerWithReply, WKURLScheme
     }
     func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.json]
+        panel.allowedContentTypes = [.json, .png]
+        panel.allowsMultipleSelection = parameters.allowsMultipleSelection
         completionHandler(panel.runModal() == .OK ? panel.urls : nil)
     }
 

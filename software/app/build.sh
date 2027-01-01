@@ -11,7 +11,14 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS"
 [ -z "${SIGN_ID:-}" ] || printf '%s\n' "$SIGN_ID" > build/sign-id
 [ ! -f build/sign-id ] || SIGN_ID=$(cat build/sign-id)
-swiftc -O -swift-version 5 -target "$(uname -m)-apple-macosx13.0" main.swift mackie.swift blender.swift wirecast.swift bluetooth.swift configurator.swift -o "$app/Contents/MacOS/BeCockpit"
+# ARCHS="arm64 x86_64" crea un'app per tutti i Mac (la usa distribuisci.sh).
+parts=""
+for arch in ${ARCHS:-$(uname -m)}; do
+  swiftc -O -swift-version 5 -target "$arch-apple-macosx13.0" main.swift mackie.swift blender.swift wirecast.swift bluetooth.swift configurator.swift volume.swift -o "build/BeCockpit-$arch"
+  parts="$parts build/BeCockpit-$arch"
+done
+lipo -create $parts -output "$app/Contents/MacOS/BeCockpit"
+rm -f $parts
 swiftc -swift-version 5 ../tests/finto_logic.swift -o build/finto_logic  # solo per i test
 cat > "$app/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -23,7 +30,7 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleIconFile</key><string>BeCockpit</string>
 <key>NSHumanReadableCopyright</key><string>Copyright (C) 2026 Bartolomeo SANTORO IZ0BEC. Licenza GPL 3.0 o successiva, senza garanzia.</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>CFBundleShortVersionString</key><string>1.1</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>LSUIElement</key><true/>
 <key>NSBluetoothAlwaysUsageDescription</key><string>Per ricevere i comandi della pulsantiera quando la rete non c'è.</string>

@@ -1,0 +1,74 @@
+{
+ "mx": {
+  "pezzo": "Switch MX",
+  "titolo": "Cherry MX Switch",
+  "autore": "SparkFunElectronics",
+  "licenza": "CC BY 2.0",
+  "licenza_url": "https://creativecommons.org/licenses/by/2.0/",
+  "pagina": "https://www.flickr.com/photos/41898857@N04/25972724914",
+  "simile": false
+ },
+ "ec11": {
+  "pezzo": "Manopola",
+  "titolo": "Rotary Encoder - Illuminated (Red/Green)",
+  "autore": "SparkFunElectronics",
+  "licenza": "CC BY 2.0",
+  "licenza_url": "https://creativecommons.org/licenses/by/2.0/",
+  "pagina": "https://www.flickr.com/photos/41898857@N04/33589924908",
+  "simile": true
+ },
+ "wire": {
+  "pezzo": "Cavetti",
+  "titolo": "Jumper Wire - 0.1', 3-pin, 6' (Black, Red, White)",
+  "autore": "SparkFunElectronics",
+  "licenza": "CC BY 2.0",
+  "licenza_url": "https://creativecommons.org/licenses/by/2.0/",
+  "pagina": "https://www.flickr.com/photos/41898857@N04/16082196605",
+  "simile": true
+ },
+ "18650": {
+  "pezzo": "Celle 18650",
+  "titolo": "18650 Batteries",
+  "autore": "Jim Hedd",
+  "licenza": "CC BY-SA 2.0",
+  "licenza_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "pagina": "https://www.flickr.com/photos/47595676@N04/31221387263",
+  "simile": true
+ },
+ "psu": {
+  "pezzo": "Alimentatore",
+  "titolo": "Raspberry Pi Wall Adapter Power Supply - 5.1VDC, 3.0A, 15.3W (USB-C)",
+  "autore": "SparkFunElectronics",
+  "licenza": "CC BY 2.0",
+  "licenza_url": "https://creativecommons.org/licenses/by/2.0/",
+  "pagina": "https://www.flickr.com/photos/41898857@N04/48648917838",
+  "simile": true
+ },
+ "usbc": {
+  "pezzo": "Presa USB-C",
+  "titolo": "USB C Cable End",
+  "autore": "Brett Jordan",
+  "licenza": "CC BY 2.0",
+  "licenza_url": "https://creativecommons.org/licenses/by/2.0/",
+  "pagina": "https://www.flickr.com/photos/55497864@N00/48727128151",
+  "simile": true
+ },
+ "pi5": {
+  "pezzo": "Raspberry Pi 5",
+  "titolo": "23551-raspberry-pi-5",
+  "autore": "SparkFun Electronics",
+  "licenza": "CC BY 2.0",
+  "licenza_url": "https://creativecommons.org/licenses/by/2.0/",
+  "pagina": "https://commons.wikimedia.org/w/index.php?curid=138514068",
+  "simile": false
+ },
+ "keycap": {
+  "pezzo": "Copritasto",
+  "titolo": "Cherry MX Keycap - R2 (Opaque Black) (47765572131)",
+  "autore": "SparkFun Electronics from Boulder, USA",
+  "licenza": "CC BY 2.0",
+  "licenza_url": "https://creativecommons.org/licenses/by/2.0",
+  "pagina": "https://commons.wikimedia.org/wiki/File:Cherry_MX_Keycap_-_R2_(Opaque_Black)_(47765572131).jpg",
+  "simile": false
+ }
+}

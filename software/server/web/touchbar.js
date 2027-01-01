@@ -1,0 +1,143 @@
+// Copyright (C) 2026 Bartolomeo SANTORO IZ0BEC
+// SPDX-License-Identifier: GPL-3.0-or-later
+"use strict";
+// Touch bar: pagine, tasti rapidi sempre uguali e comandi del Mac a destra, con lo scorrimento diretto.
+const BAR = Object.fromEntries(Array.from({ length: 16 }, (_, i) => ["b" + (i + 1), "Barra " + (i + 1)]));
+const touch = () => state.settings.bar_style !== "dock";
+let stripOwner = "", stripShown = "", row = "", slideTimer = null;
+const sound = { level: null, muted: false, asked: false, next: null, timer: null };
+const media = (name) => sendWs({ media: name });
+
+// fila = cosa mostra la parte centrale: "" programma, "wide" comandi del Mac, "fn" F1-F12.
+function showRow(name) { row = row === name ? "" : name; renderTouch(); }
+function renderTouch() {
+  const on = touch();
+  document.body.classList.toggle("touch", on);
+  $("#strip").hidden = $("#ctrl").hidden = $("#esc").hidden = !on;
+  $("#totouch").hidden = on;
+  if (!$("#totouch").firstChild) { $("#totouch").append(iconNode("svg:touchbar")); $("#totouch").onclick = () => sendWs({ bar_style: "touch" }); }
+  if (!on) { $("#dock").hidden = false; return closeSlide(); }
+  if (!$("#ctrl").firstChild) drawControls();
+  $("#ctrl .more").textContent = row === "wide" ? "›" : "‹";
+  $("#ctrl .fn").classList.toggle("lit", row === "fn");
+  document.body.classList.toggle("fullrow", !!row);  // fila aperta: prende anche il posto degli slider
+  $("#dock").hidden = !!row || state.view.pages.length < 2;
+  const keys = state.view.strip, at = [state.doc.active, state.view.page, state.view.sheet], owner = at[0] + row;
+  const text = JSON.stringify([keys, at, row]);
+  if (text === stripShown) return;
+  stripShown = text;
+  $("#strip").replaceChildren(...(row === "fn" ? functionKeys() : row ? systemKeys() : quickKeys(keys, at)));
+  if (owner !== stripOwner) $("#mid").scrollLeft = 0;  // profilo nuovo: si riparte dall'inizio
+  stripOwner = owner;
+  edges();
+}
+const barKey = (title, onclick, ...inside) => el("button", { title, onclick }, ...inside);
+const touchKey = (name) => () => sendWs({ touch: name });
+// Solo l'icona, come sul Mac. La scritta resta dove l'icona manca o e' uguale a un'altra.
+function quickKeys(keys, at) {
+  const icons = Object.values(keys).map((k) => k.icon);
+  return Object.entries(keys).map(([slot, key]) => {
+    const b = barKey([key.label, hintOf(key)].filter(Boolean).join("  "), () => api("/api/press", "POST", { slot, at }).catch((e) => toast(e.message)));
+    if (key.icon) b.append(iconNode(key.icon));
+    if (key.label && (!key.icon || icons.filter((i) => i === key.icon).length > 1)) b.append(el("small", { textContent: key.label }));
+    if (slot[0] === "b" && key.color && key.color !== "#2b3a55") b.style.background = key.color;
+    return b;
+  });
+}
+const functionKeys = () => Array.from({ length: 12 }, (_, i) => barKey("F" + (i + 1), touchKey("f" + (i + 1)), `F${i + 1}`));
+function systemKeys() {
+  const m = (name, icon, title) => barKey(title, () => media(name), iconNode("svg:" + icon));
+  return [m("brightdown", "lumgiu", "Meno luce"), m("brightup", "lumsu", "Più luce"), barKey("Mission Control", touchKey("ctrl+up"), iconNode("svg:finestre")),
+    m("prev", "traccia_prima", "Precedente"), m("playpause", "playpausa", "Play / pausa"), m("next", "traccia_dopo", "Successivo"),
+    m("mute", "muto", "Muto"), m("voldown", "volmeno", "Meno volume"), m("volup", "volpiu", "Più volume"),
+    barKey("Passa alla dock", () => { row = ""; sendWs({ bar_style: "dock" }); }, iconNode("svg:griglia"), el("small", { textContent: "Dock" }))];
+}
+// Sfumatura dove c'e' altro da vedere: la barra scorre col dito.
+function edges() {
+  const mid = $("#mid"), rest = mid.scrollWidth - mid.clientWidth - mid.scrollLeft;
+  mid.classList.toggle("left", mid.scrollLeft > 4);
+  mid.classList.toggle("right", rest > 4);
+}
+{
+  const mid = document.querySelector("#mid");
+  mid.onscroll = edges;
+  window.addEventListener("resize", edges);
+  // Con il mouse: rotella verticale = scorrimento orizzontale.
+  mid.addEventListener("wheel", (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) mid.scrollLeft += e.deltaY; }, { passive: true });
+}
+
+function drawControls() {
+  $("#esc").onclick = touchKey("esc");
+  const more = barKey("Altri comandi del Mac", () => showRow("wide")), fn = barKey("Tasti F1–F12", () => showRow("fn"), "fn");
+  more.className = "more"; fn.className = "fn";
+  $("#ctrl").replaceChildren(fn, more, slider("light", "lumsu", "Luminosità"), slider("sound", "volpiu", "Volume"), barKey("Muto", () => media("mute"), iconNode("svg:muto")));
+}
+// Come sul MacBook: si appoggia il dito sull'icona e si scorre senza staccarlo.
+function slider(kind, icon, title) {
+  const b = el("button", { title }, iconNode("svg:" + icon));
+  b.onpointerdown = (e) => { b.setPointerCapture(e.pointerId); openSlide(kind, title); drag(b, kind, e); };
+  b.oncontextmenu = (e) => e.preventDefault();
+  return b;
+}
+function drag(node, kind, start) {
+  let x = start.clientX, rest = 0, level = sound.level;
+  node.onpointermove = (e) => {
+    const move = e.clientX - x;
+    x = e.clientX;
+    clearTimeout(slideTimer);
+    if (kind === "sound" && sound.level !== null) {
+      level = Math.max(0, Math.min(100, (level ?? sound.level) + (move * 100) / ($(".slide-track")?.clientWidth || 300)));
+      if (Math.round(level) !== sound.level) setVolume(Math.round(level));
+      return;
+    }
+    rest += move;  // senza un valore da leggere si va a scatti
+    const steps = Math.trunc(rest / 22);
+    rest -= steps * 22;
+    for (let i = 0; i < Math.abs(steps); i++) media(kind === "light" ? (steps > 0 ? "brightup" : "brightdown") : steps > 0 ? "volup" : "voldown");
+  };
+  node.onpointerup = node.onpointercancel = () => { node.onpointermove = node.onpointerup = node.onpointercancel = null; closeLater(); };
+}
+function openSlide(kind, title) {
+  clearTimeout(slideTimer);
+  const track = el("div", { className: "slide-track" }, el("i"), el("b"));
+  track.onpointerdown = (e) => { track.setPointerCapture(e.pointerId); clearTimeout(slideTimer); drag(track, kind, e); };
+  const close = el("button", { className: "close", textContent: "✕", title: "Chiudi " + title, onclick: closeSlide });
+  const [low, high] = kind === "light" ? ["lumgiu", "lumsu"] : ["volmeno", "volpiu"];
+  $("#slide").replaceChildren(close, iconNode("svg:" + low), track, iconNode("svg:" + high), el("span", { className: "num" }));
+  $("#slide").dataset.kind = kind;
+  $("#slide").hidden = false;
+  $("#mid").hidden = true;
+  if (kind === "sound") { sound.level = null; sendWs({ volume: "?" }); }
+  drawLevel();
+}
+function closeLater() { clearTimeout(slideTimer); slideTimer = setTimeout(closeSlide, 2000); }
+function closeSlide() {
+  clearTimeout(slideTimer);
+  if ($("#slide").hidden) return;
+  $("#slide").hidden = true;
+  $("#mid").hidden = false;
+  edges();
+}
+function drawLevel() {
+  const box = $("#slide"), known = box.dataset.kind === "sound" && sound.level !== null, track = box.querySelector(".slide-track");
+  if (!track) return;
+  track.classList.toggle("steps-only", !known);
+  track.style.setProperty("--level", (known ? sound.level : 50) + "%");
+  box.querySelector(".num").textContent = known ? (sound.muted ? "muto" : sound.level) : "− +";
+}
+// Solo l'ultimo valore: se la rete e' lenta non si accumulano comandi vecchi.
+function setVolume(level) {
+  sound.level = sound.next = level; sound.muted = false;
+  drawLevel();
+  sound.timer ??= setTimeout(function send() {
+    sound.timer = null;
+    if (sound.next === null) return;
+    sendWs({ volume: sound.next });
+    sound.next = null;
+  }, 50);
+}
+function onVolume({ volume, muted }) {
+  if (sound.next !== null || sound.timer) return;  // comanda il dito
+  Object.assign(sound, { level: volume, muted });
+  drawLevel();
+}

@@ -202,3 +202,62 @@ body.offline #config{bottom:0;padding-top:12px}
 input[type=color]{height:44px;padding:4px 6px;-webkit-appearance:none;appearance:none}
 input[type=color]::-webkit-color-swatch{border:0;border-radius:6px}
 input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+/* Promemoria della scorciatoia sulle tessere */
+.key .hint{font-size:13px;color:#ffffffb0;background:#00000038;padding:0 8px;border-radius:6px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.5px}
+/* Touch bar: fondo nero, tasti grigi con la sola icona, come quella del MacBook */
+body.touch #bar{background:#000;border-color:#000;gap:8px;padding:9px 6px}
+body.touch #bar button{border-radius:8px;border:0;color:#fff;font-weight:500}
+#esc{flex:0 0 50px;height:100%;padding:0;background:#3a3a3c;font-size:16px}
+body.touch #profile{flex-basis:96px;background:#3a3a3c}
+body.touch #profile.away{background:#b45309}
+#mid{display:contents}
+body.touch #mid:not([hidden]){display:flex;gap:8px;flex:1 1 0;min-width:0;height:100%;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;border-radius:8px}
+#mid::-webkit-scrollbar{display:none}
+#mid.left{mask-image:linear-gradient(90deg,#0000,#000 28px)}
+#mid.right{mask-image:linear-gradient(270deg,#0000,#000 28px)}
+#mid.left.right{mask-image:linear-gradient(90deg,#0000,#000 28px,#000 calc(100% - 28px),#0000)}
+body.touch #dock:not([hidden]){display:flex;flex:0 0 auto;gap:1px;background:#000;border-radius:8px;overflow:hidden}
+body.touch #dock button{flex:0 0 46px;background:#3a3a3c;border-radius:0;font-size:24px;touch-action:pan-x}
+body.touch #dock button small{display:none}
+body.touch #dock button.current{background:#7c7c80;outline:0;flex-basis:auto;padding:0 12px;flex-direction:row;gap:7px}
+body.touch #dock button.current small{display:block;font-size:14px}
+body.touch #dock .turn{flex-basis:34px}
+#strip{display:flex;gap:6px;flex:1 0 auto;height:100%}
+#strip button,#ctrl button{padding:0 4px;background:#3a3a3c;font-size:25px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;overflow:hidden}
+#strip button{flex:1 0 54px;max-width:110px;font-size:25px;touch-action:pan-x}
+#strip small{font-size:11px;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#ctrl{display:flex;gap:1px;flex:0 0 auto;height:100%;border-radius:8px;overflow:hidden}
+#ctrl button{flex:0 0 44px;border-radius:0!important;touch-action:none}
+#ctrl .more{flex-basis:24px;padding:0}
+#ctrl .fn{flex-basis:36px;font-size:15px}
+#ctrl .lit,body.touch #bar button:active{background:#98989d!important}
+body.touch.fullrow #ctrl button:nth-child(n+3){display:none}
+body.touch.fullrow #strip{gap:5px}
+body.touch.fullrow #strip button{flex-basis:39px;padding:0 1px;font-size:20px}
+body.touch #notice{flex:0 0 150px}
+body.touch #notice button{font-size:15px;padding:2px 4px}
+body.touch #notice button:not(.stop):not(.new){background:#0a84ff}
+#notice button.stop{background:#ff453a;animation:none}
+#totouch{flex:0 0 44px;height:100%;padding:0;border:0;background:#2b3a55;font-size:24px}
+#slide{display:flex;align-items:center;gap:12px;flex:1;min-width:0;height:100%;background:#3a3a3c;border-radius:8px;padding:0 12px;font-size:22px}
+#slide .close{flex:0 0 32px;height:32px;padding:0;border-radius:16px!important;background:#7c7c80;font-size:15px}
+#slide .num{flex:0 0 38px;text-align:right;font-size:15px;font-variant-numeric:tabular-nums}
+.slide-track{position:relative;flex:1;height:100%;margin:0 14px;touch-action:none;cursor:ew-resize}
+.slide-track::before,.slide-track i{content:"";position:absolute;left:0;top:50%;height:5px;margin-top:-2px;border-radius:3px}
+.slide-track::before{right:0;background:#8e8e93}
+.slide-track i{width:var(--level);background:#0a84ff}
+.slide-track b{position:absolute;left:var(--level);top:50%;width:30px;height:38px;margin:-19px 0 0 -15px;border-radius:9px;background:#fff;box-shadow:0 0 4px #0008}
+.slide-track.steps-only i{display:none}
+@media (max-width:600px){#ctrl .more,#ctrl .fn,#esc,body.touch #ctrl button:nth-child(3){display:none}body.touch #notice{flex-basis:110px}body.touch #profile{flex-basis:80px}}
+.step-row{flex-wrap:nowrap;margin-bottom:6px}
+.step-row b{flex:0 0 20px;text-align:right}
+.step-row select,.step-row input{min-width:0}
+.step-row{gap:5px}
+.step-row select,.step-row input{padding:8px 6px}
+.step-row>select:first-of-type{flex:0 0 36%}
+.step-row button{flex:0 0 30px;padding:8px 0}
+.step-row button:disabled{opacity:.3}
+/* Icone personali */
+.icon img{width:1.2em;height:1.2em;object-fit:contain;vertical-align:middle;pointer-events:none}
+.key.bare .icon{font-size:min(11vw,60px)}
+.icons button.sel{outline:3px solid #60a5fa}

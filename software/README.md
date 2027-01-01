@@ -1,5 +1,7 @@
 # Software BeCockpit
 
+Note tecniche. Per iniziare: [manuale di installazione](../docs/MANUALE-INSTALLAZIONE.md) e [manuale d'uso](../docs/MANUALE-USO.md).
+
     server/    server e pulsantiera web (Raspberry Pi 5, Python + aiohttp)
     firmware/  becockpit_s3: tastiera USB comandata via WiFi; becockpit_c3: tastiera Bluetooth
     app/       app per Mac: riceve gli stessi comandi della S3 e preme i tasti
@@ -28,6 +30,7 @@ Token errato, Pronto). Serve la libreria "Adafruit GFX Library". Inserirla tenen
 La S3 usa solo WiFi a 2,4 GHz. Se `becockpit-s3.local` non risponde, mettere nelle impostazioni il suo indirizzo IP.
 
 ## App per Mac (al posto della S3)
+Versione pronta nella pagina Releases; la crea `app/distribuisci.sh` (chip Apple e Intel, firma locale, controllo dei dati personali).
 1. `app/build.sh` crea `app/build/BeCockpit.app`. Per non perdere il permesso a ogni ricompilazione, firmarla con un
    certificato: la prima volta `SIGN_ID="nome o codice del certificato" app/build.sh` (resta memorizzato in `app/build/`).
 2. Aprirla, concedere il permesso Accessibilità e impostare il token stampato da `install.sh`.
@@ -39,6 +42,9 @@ Funziona solo dopo l'accesso dell'utente. "OK" significa tasto consegnato a macO
 - Tasto ☰: tocco breve = profili; pressione di 1 secondo = configurazione.
 - Dock in basso: ☰ con il profilo, le pagine del programma e, a destra, "Passa a …". Ogni profilo ha fino a 6 pagine da 15 tasti, modificabili nel configuratore; una pagina può dare funzioni proprie ai tasti fisici e al rotary.
 - OBS: pagine Scene, Diretta e Mixer. Se le scene non ci stanno si sfogliano con ‹ 1/3 ›.
+- Barra: touch bar (`web/touchbar.js`) o dock, impostazione `bar_style`. Tasti rapidi `b1`–`b16` nei profili; se vuoti si vedono `k1`–`k5`. Volume letto e impostato dall'app (`app/volume.swift`, comando `U`).
+- Macro (`web/macro.js`, `play_macro` in `server/app.py`): massimo 30 passi; si ferma con qualsiasi tasto o se cambia il programma davanti.
+- Icone personali (`web/myicons.js`): PNG in `data/icons/`, riferimento `png:codice`; viaggiano nei file esportati, non nelle copie automatiche.
 - 📌 nell'elenco dei profili (☰) mette un profilo tra i primi (massimo 8).
 - Programma attivo (solo con l'app per Mac): se il programma del profilo non è in primo piano, ☰ diventa arancione e i tasti dello schermo chiedono se aprirlo invece di partire. ☰ apre sempre l'elenco dei profili, con "Apri …" come prima voce.
 - "Passa a …", sempre in basso a destra, compare quando sul Mac passi a un programma che ha un profilo. Il profilo non cambia mai da solo.

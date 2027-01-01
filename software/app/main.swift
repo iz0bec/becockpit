@@ -38,7 +38,8 @@ let keyTable: [Int: CGKeyCode] = {
     return table
 }()
 
-let mediaTable: [Int: Int32] = [0xE9: 0, 0xEA: 1, 0xE2: 7, 0xCD: 16, 0xB5: 17, 0xB6: 18]
+let mediaTable: [Int: Int32] = [0xE9: 0, 0xEA: 1, 0xE2: 7, 0xCD: 16, 0xB5: 17, 0xB6: 18,
+                                0x6F: 2, 0x70: 3]  // luminosita'
 
 /// I due tasti accanto a 1 e a Maiusc sono scambiati tra tastiere ISO e ANSI.
 func macKey(_ usage: Int) -> CGKeyCode? {
@@ -326,6 +327,11 @@ final class Receiver {
         if command == "PING" { return "OK" }
         if command == "A" || command.hasPrefix("A ") { return Programs.status(command.dropFirst(2)) }
         if command == "W" { return Programs.front() }
+        if command == "U" { return Volume.status() }
+        if command.hasPrefix("U "), let percent = Int(command.dropFirst(2)), (0...100).contains(percent) {
+            if dryRun { print("volume \(percent)"); fflush(stdout); return "OK VOL \(percent) 0" }
+            return Volume.set(percent)
+        }
         if command == "V" { return "OK BT " + (bluetooth?.address ?? "-") }
         if command.hasPrefix("O ") { return Programs.open(String(command.dropFirst(2)), dryRun: dryRun) }
         if command.hasPrefix("L "), let rev = Int(command.dropFirst(2)) {

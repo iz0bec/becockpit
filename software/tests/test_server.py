@@ -17,7 +17,7 @@ from aiohttp.test_utils import TestClient, TestServer  # noqa: E402
 import app as deck_app  # noqa: E402
 from device import sign  # noqa: E402
 from keymap import parse_shortcut, text_to_chords  # noqa: E402
-from store import Store, default_profiles, validate  # noqa: E402
+from store import Store, common_profile, default_profiles, validate  # noqa: E402
 
 
 class Keys(unittest.TestCase):
@@ -604,6 +604,8 @@ class Server(unittest.IsolatedAsyncioTestCase):
         async def send(command, query=False):
             return replies["A" if command.startswith("A") else command]
         deck.device.send = send
+        await asyncio.sleep(0.1)  # finisce la domanda gia' partita verso la S3 finta
+        deck.no_apps = None
         await asyncio.sleep(0.2)  # lascia finire il controllo gia' in corso con la finta S3
         deck.no_apps = None
         await deck.refresh_apps()
@@ -635,6 +637,168 @@ class Server(unittest.IsolatedAsyncioTestCase):
             store.doc["profiles"].pop("vlc")
             store.set_profiles(store.doc)
             self.assertNotIn("vlc", Store(folder).doc["profiles"])
+
+    async def test_untouched_start_profile(self):
+        """Il profilo di partenza intatto diventa quello pronto; se l'utente l'ha modificato resta il suo."""
+        for touched in (False, True):
+            with tempfile.TemporaryDirectory() as folder:
+                Store(folder)
+                doc = default_profiles("mac")
+                doc["profiles"].pop("firefox")
+                doc["profiles"]["app-ff"] = common_profile("Firefox", "org.mozilla.firefox")
+                if touched:
+                    doc["profiles"]["app-ff"]["keys"]["0"]["label"] = "Mio"
+                doc.update(active="app-ff", dock=["app-ff", "base"])
+                (Path(folder) / "profiles.json").write_text(json.dumps(doc))
+                config = json.loads((Path(folder) / "config.json").read_text())
+                config["templates"].remove("firefox")
+                (Path(folder) / "config.json").write_text(json.dumps(config))
+                kept = "app-ff" if touched else "firefox"
+                doc = Store(folder).doc
+                self.assertEqual((doc["active"], doc["dock"]), (kept, [kept, "base"]))
+                self.assertEqual({"app-ff", "firefox"} & set(doc["profiles"]), {kept})
+
+    async def fake_mac(self, front="com.test.uno"):
+        """Un Mac finto: ricorda i comandi e sa quale programma e' davanti."""
+        deck, sent = self.deck, []
+        self.app, self.sound = front, 30
+
+        async def send(command, query=False):
+            if command == "W":
+                return f"OK FRONT {self.app} Prova"
+            if command[0] == "A":
+                return f"OK APP {self.app} {self.app}"
+            if command[0] == "U":
+                self.sound = int(command[2:] or self.sound)
+                return f"OK VOL {self.sound} 0"
+            if command != "PING":
+                sent.append(command)
+            if command.startswith("O "):
+                asyncio.get_running_loop().call_later(0.3, setattr, self, "app", command[2:])
+            return "OK"
+        deck.device.send = send
+        await asyncio.sleep(0.1)  # finisce la domanda gia' partita verso la S3 finta
+        deck.no_apps = None
+        return sent
+
+    async def run_macro(self, steps, slot="0", during=None):
+        deck = self.deck
+        doc = json.loads(json.dumps(deck.store.doc))
+        doc["profiles"]["base"]["keys"][slot] = {"label": "Prova", "type": "macro", "value": "", "steps": steps}
+        r = await self.client.put("/api/profiles", json={**doc, "active": "base"})
+        self.assertEqual(r.status, 200, await r.text())
+        errors, real = [], deck.broadcast
+
+        async def broadcast():
+            errors.append(deck.error)
+            await real()
+        deck.broadcast = broadcast
+        await self.client.post("/api/press", json={"slot": slot})
+        if during:
+            await during()
+        await asyncio.wait_for(deck.macro_task, 5)
+        self.assertIsNone(deck.macro)
+        return next((e for e in reversed(errors) if e), "")
+
+    async def test_macro(self):
+        sent = await self.fake_mac()
+        steps = [{"type": "shortcut", "value": "cmd+n"}, {"type": "text", "value": "ab"}, {"type": "wait", "value": "100"},
+                 {"type": "media", "value": "mute"}, {"type": "app", "value": "com.test.due"}, {"type": "shortcut", "value": "cmd+v"}]
+        self.assertEqual(await self.run_macro(steps), "")
+        self.assertEqual(sent, ["K E3,11", "K 04", "K 05", "C 00E2", "O com.test.due", "K E3,19"])
+
+    async def test_macro_stops(self):
+        """Si ferma se cambia il programma davanti o se si tocca un tasto, senza altri invii."""
+        slow = [{"type": "text", "value": "a"}, {"type": "wait", "value": "500"}, {"type": "text", "value": "b"}]
+        sent = await self.fake_mac()
+
+        async def other_app():
+            await asyncio.sleep(0.15)
+            self.app = "com.test.altro"
+        self.assertIn("è cambiato il programma", await self.run_macro(slow, during=other_app))
+        self.assertEqual(sent, ["K 04"])
+
+        async def touch():
+            await asyncio.sleep(0.15)
+            await self.client.post("/api/press", json={"slot": "1"})
+        sent = await self.fake_mac()
+        self.assertEqual(await self.run_macro(slow, slot="b1", during=touch), "Macro fermata al passo 2")
+        self.assertEqual(sent, ["K 04"])
+
+    async def test_macro_rules(self):
+        ok = {"type": "shortcut", "value": "cmd+c"}
+        bad = [[], "x", [ok] * 31, [{"type": "macro", "steps": [ok]}], [{"type": "obs", "value": "stream"}], [{"type": "profile", "value": "base"}],
+               [{"type": "wait", "value": "99999"}], [{"type": "wait", "value": "10000"}] * 7, [{"type": "app", "value": "a b,c"}],
+               [{"type": "shortcut", "value": "cmd+boh"}], [{"type": "text", "value": "a" * 501}], [{"type": "text", "value": 3}], [None]]
+        for steps in bad:
+            doc = json.loads(json.dumps(self.deck.store.doc))
+            doc["profiles"]["base"]["keys"]["0"] = {"label": "", "type": "macro", "value": "", "steps": steps}
+            self.assertEqual((await self.client.put("/api/profiles", json=doc)).status, 400, steps)
+
+    async def test_touch_bar(self):
+        deck, sent = self.deck, await self.fake_mac()
+        self.assertEqual(list(deck.state()["view"]["strip"]), ["k1", "k2", "k3", "k4", "k5"])  # senza tasti rapidi: quelli fisici
+        self.assertEqual(deck.state()["view"]["keys"]["0"]["hint"], "cmd+c")
+        doc = json.loads(json.dumps(deck.store.doc))
+        doc["profiles"]["base"]["keys"]["b2"] = {"label": "Salva", "type": "shortcut", "value": "cmd+s"}
+        await self.client.put("/api/profiles", json={**doc, "active": "base"})
+        self.assertEqual(list(deck.state()["view"]["strip"]), ["b2"])
+        self.assertNotIn("hint", deck.store.doc["profiles"]["base"]["keys"]["b2"])  # il promemoria non si salva
+        await self.client.post("/api/press", json={"slot": "b2"})
+        ws = await self.client.ws_connect("/ws")
+        for message in ({"touch": "esc"}, {"touch": "cmd+q"}, {"volume": 45}, {"volume": 101}, {"volume": True}, {"media": "brightup"}, {"media": "boh"}, {"volume": "?"}):
+            await ws.send_json(message)
+        while "volume" not in (reply := await ws.receive_json(timeout=3)) or "doc" in reply:
+            pass
+        self.assertEqual((reply, self.sound), ({"volume": 45, "muted": False}, 45))
+        self.assertEqual(sent, ["K E3,16", "K 29", "C 006F"])
+        await self.client.put("/api/settings", json={"bar_style": "dock", "hints": False})
+        self.assertEqual([deck.state()["settings"][k] for k in ("bar_style", "hints")], ["dock", False])
+        await ws.send_json({"bar_style": "touch"})
+        await ws.send_json({"bar_style": "boh"})
+        for _ in range(50):
+            await asyncio.sleep(0.02)
+            if deck.store.config["bar_style"] == "touch":
+                break
+        self.assertEqual(json.loads(deck.store.config_path.read_text())["bar_style"], "touch")
+        await ws.close()
+
+    async def test_icons(self):
+        """Icone personali: solo PNG vere, tolte solo se inutilizzate, dentro il file esportato."""
+        import base64
+        import struct
+        import zlib
+
+        def png(side=8, tail=b""):
+            chunk = lambda kind, data: struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))  # noqa: E731
+            rows = zlib.compress(b"".join(b"\0" + b"\xff\0\0\xff" * side for _ in range(side)))
+            return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", side, side, 8, 6, 0, 0, 0)) + chunk(b"IDAT", rows) + chunk(b"IEND", b"") + tail
+
+        async def send(body):
+            r = await self.client.post("/api/icons", json=body)
+            return r.status, (await r.json()).get("icon")
+        code = lambda data: base64.b64encode(data).decode()  # noqa: E731
+        for bad in (b"<svg onload=alert(1)>", png()[:-5], png(600), png(tail=b"<script>"), b"\x89PNG\r\n\x1a\n"):
+            self.assertEqual((await send({"name": "x", "data": code(bad)}))[0], 400)
+        self.assertEqual((await send({"name": "x", "data": "non base64!"}))[0], 400)
+        status, icon = await send({"name": "Mia", "data": code(png())})
+        self.assertEqual((status, self.deck.state()["icons"]), (200, {icon: "Mia"}))
+        r = await self.client.get(f"/api/icon/{icon}.png")
+        self.assertEqual((r.status, r.content_type, await r.read()), (200, "image/png", png()))
+        self.assertIn("immutable", r.headers["Cache-Control"])
+        self.assertEqual((await self.client.get("/api/icon/..%2Fconfig.json")).status, 404)
+        doc = json.loads(json.dumps(self.deck.store.doc))
+        doc["profiles"]["base"]["keys"]["0"]["icon"] = "png:" + icon
+        await self.client.put("/api/profiles", json=doc)
+        self.assertEqual((await send({"remove": icon}))[0], 400)  # in uso
+        file = await (await self.client.get("/api/export?profile=base")).json()
+        self.assertEqual(list(file["icons"]), [icon])
+        doc["profiles"]["base"]["keys"]["0"]["icon"] = ""
+        await self.client.put("/api/profiles", json=doc)
+        self.assertEqual((await send({"remove": icon}))[0], 200)
+        self.assertEqual((await self.client.get(f"/api/icon/{icon}.png")).status, 400)
+        self.assertEqual((await self.client.post("/api/backups", json={"file": file})).status, 200)  # il file riporta l'icona
+        self.assertEqual(self.deck.state()["icons"], {icon: "Mia"})
 
     async def test_web_needs_browser(self):
         deck = self.deck

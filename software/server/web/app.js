@@ -4,8 +4,8 @@
 const $ = (s) => document.querySelector(s);
 const HARD = { k1: "Tasto 1", k2: "Tasto 2", k3: "Tasto 3", k4: "Tasto 4", k5: "Tasto 5", k6: "Tasto 6",
   enc_left: "Rotary ◀", enc_right: "Rotary ▶", enc_push: "Rotary ●" };
-const TYPES = { shortcut: "Scorciatoia", text: "Scrivi testo", media: "Multimedia", obs: "OBS", profile: "Cambia profilo" };
-const MEDIA = { playpause: "Play / pausa", next: "Successivo", prev: "Precedente", stop: "Stop", volup: "Volume +", voldown: "Volume -", mute: "Muto" };
+const TYPES = { shortcut: "Scorciatoia", text: "Scrivi testo", media: "Multimedia", obs: "OBS", profile: "Cambia profilo", macro: "Macro (più passi)" };
+const MEDIA = { playpause: "Play / pausa", next: "Successivo", prev: "Precedente", stop: "Stop", volup: "Volume +", voldown: "Volume -", mute: "Muto", brightup: "Luminosità +", brightdown: "Luminosità -" };
 let pageVersion = "", state = null, edit = null, editProfile = "", editPage = 0, selected = "0", dirty = false;
 
 // Crea elementi senza innerHTML: etichette e nomi restano sempre testo.
@@ -32,6 +32,11 @@ async function api(path, method = "GET", body) {
 // "svg:nome" = icona del set (icons.js); qualsiasi altro testo (emoji) resta testo.
 function iconNode(icon = "") {
   const box = el("span", { className: "icon" });
+  if (icon.startsWith("png:")) {  // icona personale (myicons.js)
+    const src = iconSource(icon.slice(4));
+    if (src) box.append(el("img", { src, alt: "", draggable: false, decoding: "sync" }));
+    return box;
+  }
   const path = icon.startsWith("svg:") && Object.hasOwn(ICONS, icon.slice(4)) && ICONS[icon.slice(4)];
   if (!path) { box.textContent = icon; return box; }
   const ns = "http://www.w3.org/2000/svg";
@@ -83,8 +88,11 @@ function render() {
     const button = el("button", { className: "key" });
     if (key) {
       button.style.background = key.color || "#2b3a55";
+      button.classList.toggle("bare", !key.label);
       button.append(iconNode(key.icon),
         el("span", { className: "label", textContent: key.label || "" }));
+      const hint = state.settings.hints && hintOf(key);
+      if (hint) button.append(el("span", { className: "hint", textContent: hint }));
       button.classList.toggle("on", isOn(key));
       const [mark, note] = obsMark(key);
       if (mark) button.classList.add(mark);
@@ -142,16 +150,19 @@ function renderBar() {
     $("#dock").replaceChildren(...buttons);
   }
   renderComputer();
+  renderTouch();
   // Meet e StreamYard stanno nel browser: con quello davanti non serve proporre il suo profilo.
   const target = status === "ok" && front && linked[active] !== front && !state.in_browser
     && Object.keys(linked).find((id) => linked[id] === front);
+  const busy = state.macro && `■ Ferma: ${state.macro.label} ${state.macro.step}/${state.macro.total}`;
   const fresh = !target && status === "ok" && state.unknown.id;
-  const text = target ? `Passa a ${profiles[target].name}` : fresh ? `＋ Profilo per ${state.unknown.name}`
+  const text = busy ? busy : target ? `Passa a ${profiles[target].name}` : fresh ? `＋ Profilo per ${state.unknown.name}`
     : state.computers?.target === "pc" ? (state.computers.seen.pc === false ? `${state.settings.pc_name} non collegato` : "")
-    : status === "offline" ? "Mac non collegato" : front ? `Sul Mac: ${appName(front)}` : "";
+    : status === "offline" ? "Mac non collegato" : front && !touch() ? `Sul Mac: ${appName(front)}` : "";
+  $("#notice").hidden = touch() && !text;
   if (text + "|" + (target || fresh) === noticeShown) return;
   noticeShown = text + "|" + (target || fresh);
-  $("#notice").replaceChildren(target ? el("button", { textContent: text, onclick: () => switchTo(target) })
+  $("#notice").replaceChildren(busy ? el("button", { className: "stop", textContent: text, onclick: () => sendWs({ stop: true }) }) : target ? el("button", { textContent: text, onclick: () => switchTo(target) })
     : fresh ? el("button", { className: "new", textContent: text, onclick: renderNew }) : text);
 }
 // Quale computer si comanda: compare solo se nelle impostazioni ce n'e' un secondo.
@@ -351,7 +362,10 @@ function renderConfig() {
     el("div", { className: "mini" }, ...Array.from({ length: 15 }, (_, i) => slotButton(String(i), String(i + 1)))),
     editProfile === "obs" && !editPage ? el("label", { textContent: "Gli spazi liberi mostrano da soli le scene di OBS." }) : "",
     el("h3", { textContent: editPage ? "Tasti fisici e rotary (vuoto = come nella prima pagina)" : "Tasti fisici e rotary" }),
-    el("div", { className: "mini" }, ...Object.entries(HARD).map(([s, c]) => slotButton(s, c))));
+    el("div", { className: "mini" }, ...Object.entries(HARD).map(([s, c]) => slotButton(s, c))),
+    el("h3", { textContent: "Touch bar: tasti rapidi, sempre visibili" }),
+    el("div", { className: "mini" }, ...Object.entries(BAR).map(([s, c]) => slotButton(s, c))),
+    el("label", { textContent: editPage ? "Vuoto = come nella prima pagina." : "La barra scorre col dito. Se sono tutti vuoti mostra i tasti fisici da 1 a 5." }));
   $("#config").replaceChildren(header, pageForm(profile, page), el("div", { className: "cols" }, grid, keyForm(page)), backupForm(), OFFLINE ? "" : settingsForm());
   if (OFFLINE) $("#config").prepend(syncForm());
 }
@@ -416,30 +430,30 @@ function keyForm(profile) {
   const record = el("input", { readOnly: true, placeholder: "tocca qui e premi la combinazione (con tastiera)" });
   record.onkeydown = (e) => capture(e, record, (v) => set({ value: v }));
   return el("div", {},
-    el("h3", { textContent: HARD[selected] || `Tasto ${Number(selected) + 1}` }),
+    el("h3", { textContent: HARD[selected] || BAR[selected] || `Tasto ${Number(selected) + 1}` }),
     field("Dalla libreria", select({ "": "— scegli —", ...library }, "", (v) => {
       if (!v) return;
       const [category, i] = v.split("|");
       const item = state.library[category][i];
-      set({ label: item.name, icon: item.icon, type: item.type || "shortcut", value: item[platform] });
+      set({ label: item.name, icon: item.icon, type: item.type || "shortcut", value: item[platform], steps: undefined });
     })),
     field("Etichetta", input(key.label, (v) => change("label", v), { maxLength: 30 })),
     iconPicker(key, set),
-    field("Oppure emoji", input(key.icon.startsWith("svg:") ? "" : key.icon, (v) => change("icon", v), { maxLength: 8 })),
+    field("Oppure emoji", input(/^(svg|png):/.test(key.icon) ? "" : key.icon, (v) => change("icon", v), { maxLength: 8 })),
     field("Colore", input(key.color, (v) => change("color", v), { type: "color" })),
-    field("Tipo di azione", select(TYPES, key.type, (v) => set({ type: v, value: "" }))),
-    field("Valore", value),
+    field("Tipo di azione", select(TYPES, key.type, (v) => set({ type: v, value: "", steps: v === "macro" ? [{ type: "shortcut", value: "" }] : undefined }))),
+    key.type === "macro" ? macroForm(key, set, () => { profile.keys[selected] = key; dirty = true; }) : field("Valore", value),
     key.type === "shortcut" ? field("Registra", record) : "",
     el("button", { textContent: "Svuota tasto", onclick: () => { delete profile.keys[selected]; dirty = true; renderConfig(); } }));
 }
 
 function iconPicker(key, set) {
   const names = Object.keys(ICONS);
-  return el("details", {}, el("summary", {}, "Icona: scegli dal set ", iconNode(key.icon)),
+  return el("details", {}, el("summary", {}, "Icona: scegli dal set o carica la tua ", iconNode(key.icon)),
     el("div", { className: "icons" }, ...names.map((name) => {
       const b = el("button", { title: name, onclick: () => set({ icon: "svg:" + name }) }, iconNode("svg:" + name));
       return b;
-    })));
+    })), myIcons(key, set));
 }
 
 function settingsForm() {
@@ -449,7 +463,9 @@ function settingsForm() {
     el("div", { className: "row" },
       select({ mac: "PC: Mac", win: "PC: Windows" }, s.platform, (v) => (s.platform = v)),
       select({ it: "Tastiera italiana", us: "Tastiera USA" }, s.layout, (v) => (s.layout = v))),
-    field("Posizione della dock", select({ bottom: "In basso", top: "In alto" }, s.bar, (v) => (s.bar = v))),
+    field("Aspetto della barra", select({ touch: "Touch bar, con volume e luminosità", dock: "Dock con le sole pagine" }, s.bar_style, (v) => (s.bar_style = v))),
+    field("Scorciatoia scritta sulle tessere", select({ on: "Visibile", off: "Nascosta" }, s.hints ? "on" : "off", (v) => (s.hints = v === "on"))),
+    field("Posizione della barra", select({ bottom: "In basso", top: "In alto" }, s.bar, (v) => (s.bar = v))),
     field("Collegamento con il Mac", select({ auto: "Rete, con Bluetooth di riserva", net: "Solo rete", ble: "Solo Bluetooth" }, s.link, (v) => (s.link = v))),
     field("Indirizzo del Mac con BeCockpit", input(s.device_host, (v) => (s.device_host = v))),
     devicesForm(),
@@ -482,6 +498,7 @@ function connect() {
     if (next.state && !next.doc) return onLive(next.live, next.state);
     if (next.level) return onLevel(next.level, next.db);
     if ("tbar" in next && !next.doc) return onTbar(next.tbar);
+    if ("volume" in next && !next.doc) return onVolume(next);
     if (next.version !== pageVersion && $("#config").hidden) return location.reload();
     state = next;
     render();

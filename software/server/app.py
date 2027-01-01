@@ -3,6 +3,7 @@
 """BeCockpit: server web per il Raspberry Pi."""
 import argparse
 import asyncio
+import contextlib
 import hashlib
 import hmac
 import ipaddress
@@ -19,7 +20,7 @@ import gpio
 from device import Link
 from keymap import MEDIA, parse_shortcut, text_to_chords
 from obs import Obs
-from store import SCREEN_SLOTS, TEMPLATES, Store, common_profile, profile_app, save
+from store import BAR_SLOTS, SCREEN_SLOTS, TEMPLATES, Store, common_profile, profile_app, save
 
 WEB = Path(__file__).parent / "web"
 LOCAL = {"127.0.0.1", "::1"}
@@ -31,7 +32,7 @@ PROFILE_ICONS = {pid: {"icon": "svg:" + icon, "color": TEMPLATES.get(pid, {}).ge
     "wirecast": "schermo", "iterm": "terminale", "solidcraft": "solido", "mitcad": "solido", "cadcraft": "regola",
     "vectorcraft": "penna", "photocraft": "pennello", "vlc": "play", "iina": "play", "spotify": "onda", "music": "onda",
     "photos": "foto", "zoom": "video", "meet": "video", "streamyard": "globo", "finder": "cartella",
-    "safari": "globo", "chrome": "globo", "opera": "globo"}.items()}
+    "firefox": "globo", "safari": "globo", "chrome": "globo", "opera": "globo"}.items()}
 # Meet e StreamYard stanno in una scheda: i tasti partono solo con un browser davanti (nel Finder Cmd+E espelle un disco).
 BROWSERS = ["com.google.Chrome", "org.mozilla.firefox", "com.apple.Safari", "com.microsoft.edgemac", "com.brave.Browser",
             "com.operasoftware.Opera"]
@@ -61,6 +62,8 @@ def allowed_host(host):
         return False
 
 
+TOUCH_KEYS = {"esc", "ctrl+up", *(f"f{i}" for i in range(1, 13))}  # tasti di sistema della touch bar
+MACRO_GAP = 0.05  # respiro tra un passo e l'altro di una macro
 GONE = 10  # secondi senza risposta prima di passare all'altro computer
 
 
@@ -86,6 +89,8 @@ class Deck:
         self.failures = {}
         self.clients = set()
         self.error = ""
+        self.macro = None       # {"label", "step", "total"} della macro in corso
+        self.macro_stop = None  # Event: la macro in corso deve fermarsi
         self.confirm = ""       # "StartStream" o "StopStream" in attesa di un Si'
         self.ask = False        # mostra "Aprire il programma?"
         self.apps = {"status": "none", "front": "", "running": []}
@@ -257,6 +262,15 @@ class Deck:
                 raise ConnectionError("Il computer è cambiato: scrittura interrotta")
             await self.device.chord(chord)
 
+    async def volume(self, ws, value):
+        """Volume del Mac: "?" lo legge, 0-100 lo imposta. null = il computer in uso non lo permette."""
+        if value != "?" and not (type(value) is int and 0 <= value <= 100):
+            raise ValueError("volume non valido")
+        reply = await self.device.send("U" if value == "?" else f"U {value}", query=True) if self.on_mac() else ""
+        found = re.fullmatch(r"OK VOL (\d{1,3}) ([01])", reply)
+        if value == "?" or not found:
+            await ws.send_json({"volume": int(found[1]) if found else None, "muted": bool(found) and found[2] == "1"})
+
     async def turn_knob(self, slot):
         """Rotary sullo slider toccato per ultimo nel mixer."""
         step = {"enc_left": -1, "enc_right": 1, "enc_push": 0}[slot]
@@ -317,6 +331,25 @@ class Deck:
                     await self.broadcast()
                 else:
                     await self.device.send("Z " + command)
+            elif "media" in message:
+                if message["media"] not in MEDIA:
+                    raise ValueError("comando multimediale non valido")
+                await self.device.media(MEDIA[message["media"]])
+            elif "touch" in message:
+                if message["touch"] not in TOUCH_KEYS:
+                    raise ValueError("tasto della touch bar non valido")
+                self.stop_macro()
+                await self.device.chord(parse_shortcut(message["touch"]))
+            elif "bar_style" in message:  # cambio al volo dal display, senza toccare i collegamenti
+                if message["bar_style"] not in ("touch", "dock"):
+                    raise ValueError("aspetto della barra non valido")
+                self.store.config["bar_style"] = message["bar_style"]
+                self.store.save_config()
+                await self.broadcast()
+            elif message.get("stop") is True:
+                self.stop_macro()
+            elif "volume" in message:
+                await self.volume(ws, message["volume"])
             elif "tbar" in message:
                 await self.set_tbar(float(message["tbar"]), message.get("release") is True)
         except (ConnectionError, ValueError, TypeError, KeyError) as exc:
@@ -461,17 +494,36 @@ class Deck:
                 self.error = str(exc)
         await self.broadcast()
 
+    def strip(self, pages):
+        """Tasti rapidi della touch bar: della pagina, altrimenti della prima, altrimenti i tasti fisici."""
+        keys = {s: pages[self.page]["keys"].get(s) or pages[0]["keys"].get(s) for s in BAR_SLOTS}
+        keys = {s: k for s, k in keys.items() if k}
+        return keys or {s: k for s in ("k1", "k2", "k3", "k4", "k5") if (k := pages[self.page]["keys"].get(s) or pages[0]["keys"].get(s))}
+
+    def hinted(self, keys):
+        """Aggiunge a ogni tasto la scorciatoia che partira' davvero, tradotta per il computer in uso."""
+        out = {}
+        for slot, key in keys.items():
+            out[slot] = key
+            if key.get("type") == "shortcut":
+                try:
+                    out[slot] = {**key, "hint": self.shortcut(self.store.doc["active"], key.get("value", ""))}
+                except ValueError:
+                    pass  # esiste solo sull'altro computer
+        return out
+
     def state(self):
         cfg = self.store.config
         pages, sheets = self.view()
         return {"doc": self.store.doc, "obs": self.obs.state, "device": self.device.online, "via": self.device.via,
                 "error": self.error, "ask": self.ask, "confirm": self.confirm,
                 "view": {"pages": [{f: p.get(f) for f in ("name", "icon", "mixer")} for p in pages], "page": self.page,
-                         "sheet": self.sheet, "sheets": len(sheets), "keys": sheets[self.sheet]},
+                         "sheet": self.sheet, "sheets": len(sheets), "keys": self.hinted(sheets[self.sheet]), "strip": self.hinted(self.strip(pages))},
+                "macro": self.macro, "icons": self.store.icons,
                 "tbar": self.tbar, "live": self.live, "apps": self.apps, "linked": self.linked(),
                 "in_browser": self.is_web() and self.apps["front"] in BROWSERS,
                 "unknown": self.unknown, "app_names": {**{app: self.store.doc["profiles"][pid]["name"] for pid, app in self.linked().items()}, **{t["app"]: t["name"] for t in TEMPLATES.values() if "app" in t}}, "profile_icons": PROFILE_ICONS, "version": VERSION, "library": self.library,
-                "settings": {k: cfg[k] for k in ("platform", "layout", "link", "bar", "device_host", "obs_host", "obs_port", "obs_thumbs",
+                "settings": {k: cfg[k] for k in ("platform", "layout", "link", "bar", "bar_style", "hints", "device_host", "obs_host", "obs_port", "obs_thumbs",
                                                  "pc_link", "pc_name", "pc_host", "pc_platform", "pc_layout")},
                 "entry": {k: self.entry[k] for k in ("code", "ip")} if self.asking_entry() else None,
                 "computers": {"target": cfg["target"], "seen": self.seen} if cfg["pc_link"] else None}
@@ -486,10 +538,12 @@ class Deck:
     def generic(self, slot, key):
         """Tasto fisico uguale a quello del profilo Base (Copia, Incolla...): vale in ogni programma."""
         base = self.store.doc["profiles"].get("base", {}).get("keys", {}).get(slot, {})
-        return not slot.isdigit() and all(base.get(f) == key.get(f) for f in ("type", "value"))
+        return not slot.isdigit() and all(base.get(f) == key.get(f) for f in ("type", "value", "steps"))
 
     async def trigger(self, slot, at=None):
         """at = [profilo, pagina, schermata] visti da chi preme: se intanto sono cambiati il tocco non vale."""
+        if self.stop_macro():  # mentre una macro lavora, qualsiasi tasto la ferma
+            return
         pages, sheets = self.view()
         if at and at != [self.store.doc["active"], self.page, self.sheet]:
             return
@@ -508,59 +562,139 @@ class Deck:
             return
         kind, value, layout = key["type"], key.get("value", ""), self.store.config["layout" if self.store.config["target"] == "mac" else "pc_layout"]
         self.error = ""
-        if kind in ("shortcut", "text") and not self.generic(slot, key) and doc["active"] in self.linked():
+        if kind in ("shortcut", "text", "macro") and not self.generic(slot, key) and doc["active"] in self.linked():
             await self.refresh_apps()
             if self.in_background():  # la scorciatoia finirebbe nel programma sbagliato
                 self.ask = True
                 await self.broadcast()
                 return
-        if kind in ("shortcut", "text") and not self.generic(slot, key) and self.is_web():
+        if kind in ("shortcut", "text", "macro") and not self.generic(slot, key) and self.is_web():
             await self.refresh_apps()
             if self.apps["status"] == "ok" and self.apps["front"] not in BROWSERS:
                 self.error = "Porta davanti il browser con la riunione"
                 await self.broadcast()
                 return
         try:
-            if kind == "shortcut":
-                await self.device.chord(parse_shortcut(self.shortcut(doc["active"], value), layout))
-            elif kind == "text":
-                for chord in text_to_chords(value, layout):
-                    await self.device.chord(chord)
-            elif kind == "media":
-                await self.device.media(MEDIA[value])
-            elif kind == "profile":
-                self.store.set_profiles({**doc, "active": value})
-            elif kind == "obs":
-                action, _, target = value.partition(":")
-                if action == "scene":
-                    # In modalita' Studio il tocco prepara l'anteprima, "Manda in onda" fa il passaggio.
-                    kind = "SetCurrentPreviewScene" if self.obs.state["preview"] else "SetCurrentProgramScene"
-                    await self.obs.request(kind, {"sceneName": target})
-                elif action == "transition":
-                    await self.obs.request("TriggerStudioModeTransition")
-                elif action == "mixer":
-                    found = [i for i, p in enumerate(pages) if p.get("mixer") in ("obs", "logic-mixer")]
-                    if not found:
-                        raise ValueError("Il mixer è disponibile nei profili OBS (collegato) e Logic")
-                    self.page, self.sheet = found[0], 0
-                elif action == "pause":
-                    await self.obs.request("ToggleRecordPause")
-                elif action == "studio":
-                    await self.obs.request("SetStudioModeEnabled", {"studioModeEnabled": not self.obs.state["preview"]})
-                elif action in ("volup", "voldown"):
-                    await self.obs.step_volume(target, 2 if action == "volup" else -2)
-                elif action == "record":
-                    await self.obs.request("ToggleRecord")
-                elif action == "stream":
-                    if not self.obs.state["online"]:
-                        raise ConnectionError("OBS non collegato")
-                    # Comando esplicito: se intanto la diretta cambia stato, il Si' non fa il contrario.
-                    self.confirm = "StopStream" if self.obs.state["streaming"] else "StartStream"
-                elif action == "mute":
-                    await self.obs.request("ToggleInputMute", {"inputName": target})
+            if kind == "macro" and self.macro:
+                pass  # due tocchi insieme: ne parte una sola
+            elif kind == "macro":
+                self.start_macro(key)
+            else:
+                await self.perform(kind, value, layout)
         except (ConnectionError, ValueError) as exc:
             self.error = str(exc)
         await self.broadcast()
+
+    async def front(self):
+        """Programma davanti sul Mac, oppure None se non si puo' sapere (S3, C3, app vecchia)."""
+        if not self.on_mac() or self.no_apps is not None:
+            return None
+        reply = await self.device.send("W", query=True)
+        return reply.removeprefix("OK FRONT ").partition(" ")[0] if reply.startswith("OK FRONT ") else None
+
+    def start_macro(self, key):
+        self.macro_stop = asyncio.Event()
+        self.macro = {"label": key.get("label") or "Macro", "step": 0, "total": len(key["steps"])}
+        self.macro_task = asyncio.create_task(self.play_macro(key["steps"], self.macro_stop))
+
+    def stop_macro(self):
+        """Vero se c'era una macro in corso: si ferma prima del passo successivo."""
+        if self.macro:
+            self.macro_stop.set()
+        return bool(self.macro)
+
+    async def pause(self, stop, seconds):
+        with contextlib.suppress(asyncio.TimeoutError):
+            await asyncio.wait_for(stop.wait(), seconds)
+            raise InterruptedError("Macro fermata")
+
+    async def play_macro(self, steps, stop):
+        """Un passo alla volta. Prima di ogni tasto controlla che davanti ci sia ancora il programma giusto."""
+        number, pid, target = 0, self.store.doc["active"], self.store.config["target"]
+        try:
+            expected = await self.front()
+            for number, step in enumerate(steps, 1):
+                kind, value = step["type"], step.get("value", "")
+                self.macro["step"] = number
+                await self.broadcast()
+                if number > 1:
+                    await self.pause(stop, MACRO_GAP)
+                if self.store.config["target"] != target:
+                    raise ConnectionError("è cambiato il computer")
+                if kind == "wait":
+                    await self.pause(stop, int(value) / 1000)
+                elif kind == "app":
+                    if not self.on_mac():
+                        raise ValueError("i programmi si aprono solo sul Mac")
+                    await self.device.send("O " + value)
+                    for _ in range(50):  # fino a 10 secondi
+                        await self.pause(stop, 0.2)
+                        expected = await self.front()
+                        if expected in (value, None):
+                            break
+                    else:
+                        raise ConnectionError("il programma non si è aperto")
+                elif kind in ("shortcut", "text"):
+                    layout = self.store.config["layout" if target == "mac" else "pc_layout"]
+                    chords = [parse_shortcut(self.shortcut(pid, value), layout)] if kind == "shortcut" else text_to_chords(value, layout)
+                    for i, chord in enumerate(chords):
+                        if stop.is_set():
+                            raise InterruptedError("Macro fermata")
+                        if i % 20 == 0 and expected and await self.front() not in (expected, None):
+                            raise ConnectionError("è cambiato il programma davanti")
+                        await self.device.chord(chord)
+                else:
+                    await self.perform(kind, value, "")
+            self.error = ""
+        except InterruptedError as exc:
+            self.error = f"{exc} al passo {number}"
+        except (ConnectionError, ValueError) as exc:
+            self.error = f"Macro interrotta al passo {number}: {exc}"
+        finally:
+            self.macro = None
+            await self.broadcast()
+            self.error = ""
+
+    async def perform(self, kind, value, layout):
+        """Esegue un'azione semplice: la usano i tasti e i passi delle macro."""
+        doc, pages = self.store.doc, self.view()[0]
+        if kind == "shortcut":
+            await self.device.chord(parse_shortcut(self.shortcut(doc["active"], value), layout))
+        elif kind == "text":
+            for chord in text_to_chords(value, layout):
+                await self.device.chord(chord)
+        elif kind == "media":
+            await self.device.media(MEDIA[value])
+        elif kind == "profile":
+            self.store.set_profiles({**doc, "active": value})
+        elif kind == "obs":
+            action, _, target = value.partition(":")
+            if action == "scene":
+                # In modalita' Studio il tocco prepara l'anteprima, "Manda in onda" fa il passaggio.
+                kind = "SetCurrentPreviewScene" if self.obs.state["preview"] else "SetCurrentProgramScene"
+                await self.obs.request(kind, {"sceneName": target})
+            elif action == "transition":
+                await self.obs.request("TriggerStudioModeTransition")
+            elif action == "mixer":
+                found = [i for i, p in enumerate(pages) if p.get("mixer") in ("obs", "logic-mixer")]
+                if not found:
+                    raise ValueError("Il mixer è disponibile nei profili OBS (collegato) e Logic")
+                self.page, self.sheet = found[0], 0
+            elif action == "pause":
+                await self.obs.request("ToggleRecordPause")
+            elif action == "studio":
+                await self.obs.request("SetStudioModeEnabled", {"studioModeEnabled": not self.obs.state["preview"]})
+            elif action in ("volup", "voldown"):
+                await self.obs.step_volume(target, 2 if action == "volup" else -2)
+            elif action == "record":
+                await self.obs.request("ToggleRecord")
+            elif action == "stream":
+                if not self.obs.state["online"]:
+                    raise ConnectionError("OBS non collegato")
+                # Comando esplicito: se intanto la diretta cambia stato, il Si' non fa il contrario.
+                self.confirm = "StopStream" if self.obs.state["streaming"] else "StartStream"
+            elif action == "mute":
+                await self.obs.request("ToggleInputMute", {"inputName": target})
 
 
 def digest(token):
@@ -605,6 +739,8 @@ async def guard(request, handler):
         raise web.HTTPForbidden(text="origine non ammessa")
     if request.method in ("POST", "PUT") and request.content_type != "application/json":
         raise web.HTTPUnsupportedMediaType()
+    if request.path in ("/api/login", "/api/entry") and (request.content_length is None or request.content_length > 4096):
+        raise web.HTTPRequestEntityTooLarge(max_size=4096, actual_size=request.content_length or 0)
     protected = request.path.startswith("/api/") or request.path == "/ws"
     if protected and request.path not in ("/api/login", "/api/entry") and not authorized(deck, request) and not await signed(deck, request):
         raise web.HTTPUnauthorized(text="serve il PIN")
@@ -613,7 +749,7 @@ async def guard(request, handler):
     except (ValueError, KeyError, TypeError, AttributeError) as exc:
         return web.json_response({"error": str(exc)}, status=400)
     if not response.prepared:
-        response.headers["Cache-Control"] = "no-cache"
+        response.headers.setdefault("Cache-Control", "no-cache")
     return response
 
 
@@ -712,6 +848,25 @@ async def put_profiles(request):
     return web.json_response({"ok": True})
 
 
+async def get_icon(request):
+    """Il nome dipende dal contenuto: il browser puo' tenerla per sempre."""
+    path = request.app["deck"].store.icon_path(request.match_info["icon"])
+    return web.Response(body=path.read_bytes(), content_type="image/png",
+                        headers={"Cache-Control": "private, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff"})
+
+
+async def get_icons(request):
+    return web.json_response({"icons": request.app["deck"].store.icon_data()})
+
+
+async def change_icons(request):
+    """{"name", "data"} aggiunge una PNG in base64; {"remove": icona} la toglie."""
+    deck, body = request.app["deck"], await request.json()
+    icon = deck.store.remove_icon(body["remove"]) if "remove" in body else deck.store.add_icon(body.get("name", ""), body["data"])
+    await deck.broadcast()
+    return web.json_response({"icon": icon})
+
+
 async def get_backups(request):
     return web.json_response({"backups": request.app["deck"].store.backups()})
 
@@ -754,6 +909,10 @@ async def put_settings(request):
             cfg[name] = str(body[name]).strip()[:100]
     if body.get("bar") in ("bottom", "top"):
         cfg["bar"] = body["bar"]
+    if body.get("bar_style") in ("touch", "dock"):
+        cfg["bar_style"] = body["bar_style"]
+    if isinstance(body.get("hints"), bool):
+        cfg["hints"] = body["hints"]
     if body.get("link") in ("auto", "net", "ble"):
         cfg["link"] = body["link"]
     if isinstance(body.get("obs_thumbs"), bool):
@@ -887,7 +1046,7 @@ async def background(app):
 
 
 def make_app(data_dir):
-    app = web.Application(middlewares=[guard], client_max_size=512 * 1024)
+    app = web.Application(middlewares=[guard], client_max_size=32 * 1024 * 1024)
     app["deck"] = Deck(data_dir)
     app.add_routes([web.post("/api/login", login), web.get("/entra", link_login), web.get("/api/pin", show_pin),
                     web.post("/api/entry", ask_entry), web.post("/api/entry/answer", answer_entry), web.get("/api/state", get_state),
@@ -895,6 +1054,7 @@ def make_app(data_dir):
                     web.put("/api/settings", put_settings), web.post("/api/test", test_device), web.post("/api/c3", c3_action),
                     web.post("/api/computer", use_computer), web.post("/api/text", write_text),
                     web.post("/api/app", answer_app), web.get("/api/backups", get_backups),
+                    web.get("/api/icon/{icon:[0-9a-f]{16}}.png", get_icon), web.get("/api/icons", get_icons), web.post("/api/icons", change_icons),
                     web.get("/api/export", export_profiles), web.post("/api/backups", load_backup),
                     web.post("/api/stream", answer_stream), web.post("/api/obs", obs_action),
                     web.post("/api/page", go_page), web.post("/api/newprofile", new_profile),

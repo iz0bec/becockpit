@@ -1,6 +1,9 @@
 # Copyright (C) 2026 Bartolomeo SANTORO IZ0BEC
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Configurazione e profili su file JSON (in data/, fuori dal codice)."""
+import zlib
+import hashlib
+import base64
 import copy
 import json
 import os
@@ -14,9 +17,10 @@ from keymap import LAYOUTS, MEDIA, parse_shortcut, text_to_chords
 
 SCREEN_SLOTS = [str(i) for i in range(15)]
 HARD_SLOTS = [f"k{i}" for i in range(1, 7)] + ["enc_left", "enc_right", "enc_push"]
+BAR_SLOTS = [f"b{i}" for i in range(1, 17)]  # tasti rapidi della touch bar
 OBS_ACTIONS = {"pause", "studio", "mixer", "volup", "voldown", "transition", "scene", "record", "stream", "mute"}
 
-DEFAULT_CONFIG = {"link": "auto", "bar": "bottom", "obs_thumbs": True, "platform": "mac", "layout": "it", "device_host": "becockpit-s3.local",
+DEFAULT_CONFIG = {"link": "auto", "bar": "bottom", "bar_style": "touch", "hints": True, "obs_thumbs": True, "platform": "mac", "layout": "it", "device_host": "becockpit-s3.local",
                   # Secondo computer, senza app: pc_link = "" (nessuno), s3 (chiavetta via Wi-Fi), c3 (Bluetooth).
                   "target": "mac", "pc_link": "", "pc_name": "PC", "pc_host": "becockpit-s3.local", "pc_port": 4210,
                   "pc_platform": "win", "pc_layout": "it",
@@ -91,6 +95,43 @@ def default_profiles(platform, only=None):
     return {"active": "base", "profiles": profiles}
 
 
+MACRO_STEPS, MACRO_WAIT = 30, 60_000  # passi al massimo; somma delle pause in millesimi
+
+
+def check_action(key, profiles, layout, step=False):
+    """Controlla l'azione di un tasto o di un passo di una macro. Solleva ValueError."""
+    kind, value = key.get("type"), key.get("value", "")
+    if kind == "shortcut":
+        parse_shortcut(value, layout)
+    elif kind == "text":
+        text_to_chords(value, layout)
+    elif kind == "media" and value in MEDIA:
+        pass
+    elif kind == "profile" and value in profiles and not step:
+        pass
+    elif kind == "obs" and value.split(":", 1)[0] in OBS_ACTIONS - ({"stream", "mixer"} if step else set()):
+        pass  # in una macro niente diretta: chiede sempre conferma
+    elif kind == "wait" and step and re.fullmatch(r"\d{2,5}", value) and 50 <= int(value) <= 10_000:
+        pass
+    elif kind == "app" and step and re.fullmatch(r"[A-Za-z0-9.-]{3,100}", value):
+        pass
+    elif kind == "macro" and not step:
+        steps = key.get("steps")
+        if not isinstance(steps, list) or not 1 <= len(steps) <= MACRO_STEPS or not all(isinstance(s, dict) for s in steps):
+            raise ValueError(f"una macro ha da 1 a {MACRO_STEPS} passi")
+        for number, item in enumerate(steps, 1):
+            try:
+                if not isinstance(item.get("value", ""), str) or len(item.get("value", "")) > 500:
+                    raise ValueError("valore non valido")
+                check_action(item, profiles, layout, step=True)
+            except ValueError as exc:
+                raise ValueError(f"passo {number}: {exc}") from exc
+        if sum(int(s["value"]) for s in steps if s["type"] == "wait") > MACRO_WAIT:
+            raise ValueError("le pause superano il minuto")
+    else:
+        raise ValueError("azione non valida")
+
+
 def validate(doc, layout):
     """Controlla i profili ricevuti dal configuratore. Solleva ValueError."""
     if layout not in LAYOUTS:
@@ -120,25 +161,13 @@ def validate(doc, layout):
         if any(not isinstance(p.get("keys"), dict) for p in pages):
             raise ValueError("pagina non valida")
         for slot, k in [*keys.items(), *(item for p in pages for item in p["keys"].items())]:
-            if slot not in SCREEN_SLOTS + HARD_SLOTS:
+            if slot not in SCREEN_SLOTS + HARD_SLOTS + BAR_SLOTS:
                 raise ValueError(f"posizione sconosciuta: {slot}")
             for field, limit in (("label", 30), ("icon", 30), ("color", 7), ("value", 500)):
                 if not isinstance(k.get(field, ""), str) or len(k.get(field, "")) > limit:
                     raise ValueError(f"campo {field} non valido")
-            kind, value = k.get("type"), k.get("value", "")
             try:
-                if kind == "shortcut":
-                    parse_shortcut(value, layout)
-                elif kind == "text":
-                    text_to_chords(value, layout)
-                elif kind == "media" and value in MEDIA:
-                    pass
-                elif kind == "profile" and value in profiles:
-                    pass
-                elif kind == "obs" and value.split(":", 1)[0] in OBS_ACTIONS:
-                    pass
-                else:
-                    raise ValueError("azione non valida")
+                check_action(k, profiles, layout)
             except ValueError as exc:
                 raise ValueError(f"{name}, tasto {slot}: {exc}") from exc
 
@@ -158,6 +187,36 @@ def common_profile(name, app):
 
 
 FORMAT, KEEP = "becockpit-profili", 30
+ICON_BYTES, ICON_SIDE, ICONS = 100_000, 512, 200
+
+
+def check_png(data):
+    """Solo PNG intere e piccole: firma, pezzi con il loro controllo, misure. Solleva ValueError."""
+    if len(data) > ICON_BYTES or not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise ValueError("serve un'immagine PNG piccola")
+    at, kinds = 8, []
+    while at + 12 <= len(data):
+        size = int.from_bytes(data[at:at + 4], "big")
+        chunk, crc = data[at + 4:at + 8 + size], data[at + 8 + size:at + 12 + size]
+        if len(crc) != 4 or zlib.crc32(chunk) != int.from_bytes(crc, "big"):
+            break
+        if not kinds and (chunk[:4] != b"IHDR" or size != 13
+                          or not all(1 <= int.from_bytes(chunk[i:i + 4], "big") <= ICON_SIDE for i in (4, 8))):
+            break
+        kinds.append(chunk[:4])
+        at += 12 + size
+    if at != len(data) or b"IDAT" not in kinds or kinds[-1] != b"IEND":
+        raise ValueError(f"PNG rovinata o troppo grande (massimo {ICON_SIDE} punti)")
+
+
+def used_icons(profiles):
+    """Icone personali usate dai profili."""
+    found = set()
+    for profile in profiles.values():
+        found.add(profile.get("page_icon", ""))
+        for page in [profile, *profile.get("pages", [])]:
+            found |= {page.get("icon", ""), *(k.get("icon", "") for k in page["keys"].values())}
+    return {i[4:] for i in found if i.startswith("png:")}
 
 
 def content(doc):
@@ -180,6 +239,8 @@ class Store:
         self.config.setdefault("pin", f"{secrets.randbelow(10**6):06d}")
         self.config.setdefault("device_token", secrets.token_hex(24))
         save(self.config_path, self.config)
+        self.icon_dir, self.icons_path = folder / "icons", folder / "icons.json"
+        self.icons = json.loads(self.icons_path.read_text("utf-8")) if self.icons_path.exists() else {}
         if self.profiles_path.exists():
             self.doc = self.load_profiles()
             new = {pid: template_pages(pid, self.config["platform"]) for pid, p in self.doc["profiles"].items() if "pages" not in p}
@@ -200,7 +261,18 @@ class Store:
         new = set(TEMPLATES) - set(self.config.get("templates", FIRST_TEMPLATES)) - set(self.doc["profiles"])
         found = default_profiles(self.config["platform"], new)["profiles"]
         found.pop("base")
-        # Se l'utente ha gia' creato un profilo per quel programma, il suo resta l'unico.
+        # Il profilo di partenza creato dalla pulsantiera, se nessuno l'ha toccato, lascia il posto a quello pronto.
+        swap = {pid: new_id for new_id in found for pid, p in self.doc["profiles"].items()
+                if (app := TEMPLATES[new_id].get("app")) and p == common_profile(p["name"], app)}
+        if swap:
+            shutil.copy2(self.profiles_path, folder / "profiles.prima-dei-nuovi.json")
+            self.doc["profiles"] = {swap.get(pid, pid): found[swap[pid]] if pid in swap else p for pid, p in self.doc["profiles"].items()}
+            self.doc["active"] = swap.get(self.doc["active"], self.doc["active"])
+            if self.doc.get("dock"):
+                self.doc["dock"] = [swap.get(pid, pid) for pid in self.doc["dock"]]
+            save(self.profiles_path, self.doc)
+            found = {pid: p for pid, p in found.items() if pid not in swap.values()}
+        # Se l'utente ha gia' un suo profilo per quel programma, il suo resta l'unico.
         mine = {p.get("app") for p in self.doc["profiles"].values()} - {None}
         found = {pid: p for pid, p in found.items() if TEMPLATES[pid].get("app") not in mine}
         found = dict(list(found.items())[:40 - len(self.doc["profiles"])])
@@ -244,6 +316,40 @@ class Store:
         save(self.profiles_path, doc)
         return doc
 
+    def icon_path(self, icon):
+        if icon not in self.icons:
+            raise ValueError("icona inesistente")
+        return self.icon_dir / f"{icon}.png"
+
+    def add_icon(self, name, data):
+        """Aggiunge un'icona (PNG in base64) al set dell'utente. Il nome del file dipende dal contenuto."""
+        try:
+            raw = base64.b64decode(data, validate=True)
+        except (ValueError, TypeError) as exc:
+            raise ValueError("icona non leggibile") from exc
+        check_png(raw)
+        icon = hashlib.sha256(raw).hexdigest()[:16]
+        if icon not in self.icons:
+            if len(self.icons) >= ICONS:
+                raise ValueError(f"massimo {ICONS} icone")
+            self.icon_dir.mkdir(exist_ok=True)
+            (self.icon_dir / f"{icon}.png").write_bytes(raw)
+            self.icons[icon] = str(name).strip()[:30] or "Icona"
+            save(self.icons_path, self.icons)
+        return icon
+
+    def remove_icon(self, icon):
+        path = self.icon_path(icon)
+        if icon in used_icons(self.doc["profiles"]):
+            raise ValueError("l'icona è usata da un tasto: cambia prima quello")
+        del self.icons[icon]
+        save(self.icons_path, self.icons)
+        path.unlink(missing_ok=True)
+
+    def icon_data(self, only=None):
+        return {i: {"name": n, "data": base64.b64encode(self.icon_path(i).read_bytes()).decode()}
+                for i, n in self.icons.items() if (only is None or i in only) and self.icon_path(i).exists()}
+
     def backups(self):
         return sorted((p.stem for p in self.backup_dir.glob("*.json")), reverse=True)
 
@@ -264,13 +370,20 @@ class Store:
     def export(self, pid=None):
         """File da conservare o passare ad altri: solo profili, mai PIN, token o password."""
         doc = self.doc if pid is None else {"profiles": {pid: self.doc["profiles"][pid]}}
-        return {"format": FORMAT, "version": 1, **doc}
+        icons = self.icon_data(used_icons(doc["profiles"]))
+        return {"format": FORMAT, "version": 1, **doc, **({"icons": icons} if icons else {})}
 
     def load_file(self, data, replace):
         """Profili da un file: al posto di tutti gli attuali, oppure aggiunti senza toccare gli esistenti."""
         if not isinstance(data, dict) or data.get("format") != FORMAT or data.get("version") != 1 \
                 or not isinstance(data.get("profiles"), dict) or not data["profiles"]:
             raise ValueError("non e' un file di profili BeCockpit")
+        icons = data.get("icons", {})
+        if not isinstance(icons, dict) or len(icons) > ICONS:
+            raise ValueError("icone del file non valide")
+        for icon, item in icons.items():
+            if self.add_icon(item["name"], item["data"]) != icon:
+                raise ValueError("un'icona del file non corrisponde")
         if replace:
             doc = {k: data[k] for k in ("active", "profiles", "dock") if k in data}
             if doc.get("active") not in doc["profiles"]:

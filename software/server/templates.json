@@ -1536,6 +1536,40 @@
     {"name": "Play / Pausa", "icon": "svg:play", "mac": "space"},
     {"name": "Stop", "icon": "svg:stop", "mac": "x"}
   ]},
+ "firefox": {
+  "name": "Firefox", "app": "org.mozilla.firefox", "color": "#7a3b0e",
+  "page": "Naviga", "page_icon": "svg:globo",
+  "pages": [{"name": "Altro", "icon": "svg:griglia", "keys": [
+    {"name": "Nuova finestra", "icon": "svg:schermo", "mac": "cmd+n"},
+    {"name": "Finestra anonima", "icon": "svg:lucchetto", "mac": "cmd+shift+p"},
+    {"name": "Schermo intero", "icon": "svg:scala", "mac": "ctrl+cmd+f"},
+    {"name": "Aggiungi preferito", "icon": "svg:bandierina", "mac": "cmd+d"},
+    {"name": "Stampa", "icon": "svg:stampa", "mac": "cmd+p"},
+    {"name": "Segnalibri", "icon": "svg:libreria", "mac": "cmd+b"},
+    {"name": "Cerca schede", "icon": "svg:livelli", "mac": "cmd+shift+a"},
+    {"name": "Lettura", "icon": "svg:testo", "mac": "cmd+alt+r"},
+    {"name": "Cronologia", "icon": "svg:cronometro", "mac": "cmd+shift+h"},
+    {"name": "Download", "icon": "svg:importa", "mac": "cmd+j"},
+    {"name": "Salva pagina", "icon": "svg:salva", "mac": "cmd+s"},
+    {"name": "Sviluppo", "icon": "svg:terminale", "mac": "cmd+alt+i"}
+  ]}],
+  "keys": [
+    {"name": "Indietro", "icon": "svg:indietro", "mac": "cmd+left"},
+    {"name": "Avanti", "icon": "svg:avanti", "mac": "cmd+right"},
+    {"name": "Ricarica", "icon": "svg:ricarica", "mac": "cmd+r"},
+    {"name": "Indirizzo", "icon": "svg:globo", "mac": "cmd+l"},
+    {"name": "Cerca", "icon": "svg:cerca", "mac": "cmd+f"},
+    {"name": "Scheda prima", "icon": "svg:entrata", "mac": "cmd+alt+left"},
+    {"name": "Scheda dopo", "icon": "svg:uscita", "mac": "cmd+alt+right"},
+    {"name": "Nuova scheda", "icon": "svg:piu", "mac": "cmd+t"},
+    {"name": "Chiudi scheda", "icon": "svg:chiudi", "mac": "cmd+w"},
+    {"name": "Riapri scheda", "icon": "svg:annulla", "mac": "cmd+shift+t"},
+    {"name": "Rimpicciolisci", "icon": "svg:zoomout", "mac": "cmd+-"},
+    {"name": "Ingrandisci", "icon": "svg:zoomin", "mac": "cmd+plus"},
+    {"name": "Misura normale", "icon": "svg:adatta", "mac": "cmd+0"},
+    {"name": "Inizio pagina", "icon": "svg:su", "mac": "cmd+up"},
+    {"name": "Fine pagina", "icon": "svg:giu", "mac": "cmd+down"}
+  ]},
  "safari": {
   "name": "Safari", "app": "com.apple.Safari", "color": "#0e4f7a",
   "page": "Naviga", "page_icon": "svg:globo",

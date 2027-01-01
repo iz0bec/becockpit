@@ -1,0 +1,204 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 934" font-family="Helvetica, Arial, sans-serif"><title>Collegamento dei tasti e della manopola al Raspberry Pi 5</title><rect width="1180" height="934" fill="#fff"/><text x="40" y="48" font-size="27" text-anchor="start" fill="#1f2937" font-weight="700">Collegamento dei tasti e della manopola</text>
+<text x="40" y="76" font-size="16" text-anchor="start" fill="#dc2626" font-weight="600">Raspberry spento e scollegato mentre si collegano i fili. Mai 5 V su questi piedini.</text>
+<rect x="525" y="128" width="100" height="744" rx="10" fill="#14532d"/>
+<text x="575" y="118" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="600">Raspberry Pi 5, connettore a 40 piedini</text>
+<path d="M50 175 L50 894 L485 894" fill="none" stroke="#fff" stroke-width="8.5" stroke-linejoin="round"/>
+<path d="M50 175 L50 894 L485 894" fill="none" stroke="#1f2937" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M200 175 L460 175 L460 338 L555 338" fill="none" stroke="#fff" stroke-width="7.5" stroke-linejoin="round"/>
+<path d="M200 175 L460 175 L460 338 L555 338" fill="none" stroke="#e11d48" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M50 175 L110 175" fill="none" stroke="#fff" stroke-width="7.5" stroke-linejoin="round"/>
+<path d="M50 175 L110 175" fill="none" stroke="#1f2937" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="50" cy="175" r="5" fill="#1f2937"/>
+<rect x="110" y="148" width="90" height="54" rx="9" fill="#e5e7eb" stroke="#6b7280" stroke-width="2"/>
+<text x="155" y="181" font-size="16" text-anchor="middle" fill="#1f2937" font-weight="700">Tasto 1</text>
+<circle cx="110" cy="175" r="5" fill="#1f2937"/>
+<circle cx="200" cy="175" r="5" fill="#e11d48"/>
+<text x="210" y="166" font-size="14" text-anchor="start" fill="#e11d48" font-weight="700">GPIO 17 · piedino 11</text>
+<path d="M200 257 L438 257 L438 374 L555 374" fill="none" stroke="#fff" stroke-width="7.5" stroke-linejoin="round"/>
+<path d="M200 257 L438 257 L438 374 L555 374" fill="none" stroke="#ea580c" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M50 257 L110 257" fill="none" stroke="#fff" stroke-width="7.5" stroke-linejoin="round"/>
+<path d="M50 257 L110 257" fill="none" stroke="#1f2937" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="50" cy="257" r="5" fill="#1f2937"/>
+<rect x="110" y="230" width="90" height="54" rx="9" fill="#e5e7eb" stroke="#6b7280" stroke-width="2"/>
+<text x="155" y="263" font-size="16" text-anchor="middle" fill="#1f2937" font-weight="700">Tasto 2</text>
+<circle cx="110" cy="257" r="5" fill="#1f2937"/>
+<circle cx="200" cy="257" r="5" fill="#ea580c"/>
+<text x="210" y="248" font-size="14" text-anchor="start" fill="#ea580c" font-weight="700">GPIO 27 · piedino 13</text>
+<path d="M200 339 L416 339 L416 410 L555 410" fill="none" stroke="#fff" stroke-width="7.5" stroke-linejoin="round"/>
+<path d="M200 339 L416 339 L416 410 L555 410" fill="none" stroke="#ca8a04" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M50 339 L110 339" fill="none" stroke="#fff" stroke-width="7.5" stroke-linejoin="round"/>
+<path d="M50 339 L110 339" fill="none" stroke="#1f2937" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="50" cy="339" r="5" fill="#1f2937"/>
+<rect x="110" y="312" width="90" height="54" rx="9" fill="#e5e7eb" stroke="#6b7280" stroke-width="2"/>
+<text x="155" y="345" font-size="16" text-anchor="middle" fill="#1f2937" font-weight="700">Tasto 3</text>
+<circle cx="110" cy="339" r="5" fill="#1f2937"/>
+<circle cx="200" cy="339" r="5" fill="#ca8a04"/>
+<text x="210" y="330" font-size="14" text-anchor="start" fill="#ca8a04" font-weight="700">GPIO 22 · piedino 15</text>
+<path d="M1130 175 L1130 894 L485 894" fill="none" stroke="#fff" stroke-width="8.5" stroke-linejoin="round"/>
+<path d="M1130 175 L1130 894 L485 894" fill="none" stroke="#1f2937" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M980 175 L748 175 L748 410 L595 410" fill="none" stroke="#fff" stroke-width="7.5" stroke-linejoin="round"/>
+<path d="M980 175 L748 175 L748 410 L595 410" fill="none" stroke="#16a34a" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1130 175 L1070 175" fill="none" stroke="#fff" stroke-width="7.5" stroke-linejoin="round"/>
+<path d="M1130 175 L1070 175" fill="none" stroke="#1f2937" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1130" cy="175" r="5" fill="#1f2937"/>
+<rect x="980" y="148" width="90" height="54" rx="9" fill="#e5e7eb" stroke="#6b7280" stroke-width="2"/>
+<text x="1025" y="181" font-size="16" text-anchor="middle" fill="#1f2937" font-weight="700">Tasto 4</text>
+<circle cx="1070" cy="175" r="5" fill="#1f2937"/>
+<circle cx="980" cy="175" r="5" fill="#16a34a"/>
+<text x="970" y="166" font-size="14" text-anchor="end" fill="#16a34a" font-weight="700">GPIO 23 · piedino 16</text>
+<path d="M980 257 L768 257 L768 446 L595 446" fill="none" stroke="#fff" stroke-width="7.5" stroke-linejoin="round"/>
+<path d="M980 257 L768 257 L768 446 L595 446" fill="none" stroke="#0284c7" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1130 257 L1070 257" fill="none" stroke="#fff" stroke-width="7.5" stroke-linejoin="round"/>
+<path d="M1130 257 L1070 257" fill="none" stroke="#1f2937" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1130" cy="257" r="5" fill="#1f2937"/>
+<rect x="980" y="230" width="90" height="54" rx="9" fill="#e5e7eb" stroke="#6b7280" stroke-width="2"/>
+<text x="1025" y="263" font-size="16" text-anchor="middle" fill="#1f2937" font-weight="700">Tasto 5</text>
+<circle cx="1070" cy="257" r="5" fill="#1f2937"/>
+<circle cx="980" cy="257" r="5" fill="#0284c7"/>
+<text x="970" y="248" font-size="14" text-anchor="end" fill="#0284c7" font-weight="700">GPIO 24 · piedino 18</text>
+<path d="M980 339 L788 339 L788 518 L595 518" fill="none" stroke="#fff" stroke-width="7.5" stroke-linejoin="round"/>
+<path d="M980 339 L788 339 L788 518 L595 518" fill="none" stroke="#7c3aed" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1130 339 L1070 339" fill="none" stroke="#fff" stroke-width="7.5" stroke-linejoin="round"/>
+<path d="M1130 339 L1070 339" fill="none" stroke="#1f2937" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1130" cy="339" r="5" fill="#1f2937"/>
+<rect x="980" y="312" width="90" height="54" rx="9" fill="#e5e7eb" stroke="#6b7280" stroke-width="2"/>
+<text x="1025" y="345" font-size="16" text-anchor="middle" fill="#1f2937" font-weight="700">Tasto 6</text>
+<circle cx="1070" cy="339" r="5" fill="#1f2937"/>
+<circle cx="980" cy="339" r="5" fill="#7c3aed"/>
+<text x="970" y="330" font-size="14" text-anchor="end" fill="#7c3aed" font-weight="700">GPIO 25 · piedino 22</text>
+<path d="M555 842 L485 842 L485 894" fill="none" stroke="#fff" stroke-width="8.5" stroke-linejoin="round"/>
+<path d="M555 842 L485 842 L485 894" fill="none" stroke="#1f2937" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="485" cy="894" r="5" fill="#1f2937"/>
+<text x="64" y="884" font-size="14" text-anchor="start" fill="#1f2937" font-weight="600">massa (GND), comune a tutti: piedino 39</text>
+<rect x="110" y="560" width="210" height="250" rx="14" fill="#e5e7eb" stroke="#6b7280" stroke-width="2"/>
+<circle cx="185" cy="685" r="54" fill="#9ca3af" stroke="#4b5563" stroke-width="3"/>
+<text x="185" y="681" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">Manopola</text>
+<text x="185" y="699" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">EC11</text>
+<text x="308" y="605" font-size="14" text-anchor="end" fill="#0f766e" font-weight="700">A</text>
+<path d="M320 600 L492 600 L492 662 L555 662" fill="none" stroke="#fff" stroke-width="7.5" stroke-linejoin="round"/>
+<path d="M320 600 L492 600 L492 662 L555 662" fill="none" stroke="#0f766e" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="332" y="591" font-size="14" text-anchor="start" fill="#0f766e" font-weight="700">GPIO 5 · pied. 29</text>
+<circle cx="320" cy="600" r="5" fill="#0f766e"/>
+<text x="308" y="665" font-size="14" text-anchor="end" fill="#be185d" font-weight="700">B</text>
+<path d="M320 660 L474 660 L474 734 L555 734" fill="none" stroke="#fff" stroke-width="7.5" stroke-linejoin="round"/>
+<path d="M320 660 L474 660 L474 734 L555 734" fill="none" stroke="#be185d" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="332" y="651" font-size="14" text-anchor="start" fill="#be185d" font-weight="700">GPIO 13 · pied. 33</text>
+<circle cx="320" cy="660" r="5" fill="#be185d"/>
+<text x="308" y="730" font-size="14" text-anchor="end" fill="#4338ca" font-weight="700">Press.</text>
+<path d="M320 725 L456 725 L456 806 L555 806" fill="none" stroke="#fff" stroke-width="7.5" stroke-linejoin="round"/>
+<path d="M320 725 L456 725 L456 806 L555 806" fill="none" stroke="#4338ca" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="332" y="716" font-size="14" text-anchor="start" fill="#4338ca" font-weight="700">GPIO 26 · pied. 37</text>
+<circle cx="320" cy="725" r="5" fill="#4338ca"/>
+<text x="308" y="780" font-size="14" text-anchor="end" fill="#1f2937" font-weight="700">GND</text>
+<path d="M320 775 L400 775 L400 894" fill="none" stroke="#fff" stroke-width="7.5" stroke-linejoin="round"/>
+<path d="M320 775 L400 775 L400 894" fill="none" stroke="#1f2937" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="400" cy="894" r="5" fill="#1f2937"/>
+<circle cx="320" cy="775" r="5" fill="#1f2937"/>
+<circle cx="555" cy="158" r="12" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+<text x="555" y="162" font-size="11" text-anchor="middle" fill="#1f2937" font-weight="700">1</text>
+<circle cx="595" cy="158" r="12" fill="#7f1d1d" stroke="#fff" stroke-width="2"/>
+<text x="595" y="162" font-size="11" text-anchor="middle" fill="#fff" font-weight="700">2</text>
+<circle cx="555" cy="194" r="12" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+<text x="555" y="198" font-size="11" text-anchor="middle" fill="#1f2937" font-weight="700">3</text>
+<circle cx="595" cy="194" r="12" fill="#7f1d1d" stroke="#fff" stroke-width="2"/>
+<text x="595" y="198" font-size="11" text-anchor="middle" fill="#fff" font-weight="700">4</text>
+<circle cx="555" cy="230" r="12" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+<text x="555" y="234" font-size="11" text-anchor="middle" fill="#1f2937" font-weight="700">5</text>
+<circle cx="595" cy="230" r="12" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+<text x="595" y="234" font-size="11" text-anchor="middle" fill="#1f2937" font-weight="700">6</text>
+<circle cx="555" cy="266" r="12" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+<text x="555" y="270" font-size="11" text-anchor="middle" fill="#1f2937" font-weight="700">7</text>
+<circle cx="595" cy="266" r="12" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+<text x="595" y="270" font-size="11" text-anchor="middle" fill="#1f2937" font-weight="700">8</text>
+<circle cx="555" cy="302" r="12" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+<text x="555" y="306" font-size="11" text-anchor="middle" fill="#1f2937" font-weight="700">9</text>
+<circle cx="595" cy="302" r="12" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+<text x="595" y="306" font-size="11" text-anchor="middle" fill="#1f2937" font-weight="700">10</text>
+<circle cx="555" cy="338" r="12" fill="#e11d48" stroke="#fff" stroke-width="2"/>
+<text x="555" y="342" font-size="11" text-anchor="middle" fill="#fff" font-weight="700">11</text>
+<circle cx="595" cy="338" r="12" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+<text x="595" y="342" font-size="11" text-anchor="middle" fill="#1f2937" font-weight="700">12</text>
+<circle cx="555" cy="374" r="12" fill="#ea580c" stroke="#fff" stroke-width="2"/>
+<text x="555" y="378" font-size="11" text-anchor="middle" fill="#fff" font-weight="700">13</text>
+<circle cx="595" cy="374" r="12" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+<text x="595" y="378" font-size="11" text-anchor="middle" fill="#1f2937" font-weight="700">14</text>
+<circle cx="555" cy="410" r="12" fill="#ca8a04" stroke="#fff" stroke-width="2"/>
+<text x="555" y="414" font-size="11" text-anchor="middle" fill="#fff" font-weight="700">15</text>
+<circle cx="595" cy="410" r="12" fill="#16a34a" stroke="#fff" stroke-width="2"/>
+<text x="595" y="414" font-size="11" text-anchor="middle" fill="#fff" font-weight="700">16</text>
+<circle cx="555" cy="446" r="12" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+<text x="555" y="450" font-size="11" text-anchor="middle" fill="#1f2937" font-weight="700">17</text>
+<circle cx="595" cy="446" r="12" fill="#0284c7" stroke="#fff" stroke-width="2"/>
+<text x="595" y="450" font-size="11" text-anchor="middle" fill="#fff" font-weight="700">18</text>
+<circle cx="555" cy="482" r="12" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+<text x="555" y="486" font-size="11" text-anchor="middle" fill="#1f2937" font-weight="700">19</text>
+<circle cx="595" cy="482" r="12" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+<text x="595" y="486" font-size="11" text-anchor="middle" fill="#1f2937" font-weight="700">20</text>
+<circle cx="555" cy="518" r="12" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+<text x="555" y="522" font-size="11" text-anchor="middle" fill="#1f2937" font-weight="700">21</text>
+<circle cx="595" cy="518" r="12" fill="#7c3aed" stroke="#fff" stroke-width="2"/>
+<text x="595" y="522" font-size="11" text-anchor="middle" fill="#fff" font-weight="700">22</text>
+<circle cx="555" cy="554" r="12" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+<text x="555" y="558" font-size="11" text-anchor="middle" fill="#1f2937" font-weight="700">23</text>
+<circle cx="595" cy="554" r="12" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+<text x="595" y="558" font-size="11" text-anchor="middle" fill="#1f2937" font-weight="700">24</text>
+<circle cx="555" cy="590" r="12" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+<text x="555" y="594" font-size="11" text-anchor="middle" fill="#1f2937" font-weight="700">25</text>
+<circle cx="595" cy="590" r="12" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+<text x="595" y="594" font-size="11" text-anchor="middle" fill="#1f2937" font-weight="700">26</text>
+<circle cx="555" cy="626" r="12" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+<text x="555" y="630" font-size="11" text-anchor="middle" fill="#1f2937" font-weight="700">27</text>
+<circle cx="595" cy="626" r="12" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+<text x="595" y="630" font-size="11" text-anchor="middle" fill="#1f2937" font-weight="700">28</text>
+<circle cx="555" cy="662" r="12" fill="#0f766e" stroke="#fff" stroke-width="2"/>
+<text x="555" y="666" font-size="11" text-anchor="middle" fill="#fff" font-weight="700">29</text>
+<circle cx="595" cy="662" r="12" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+<text x="595" y="666" font-size="11" text-anchor="middle" fill="#1f2937" font-weight="700">30</text>
+<circle cx="555" cy="698" r="12" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+<text x="555" y="702" font-size="11" text-anchor="middle" fill="#1f2937" font-weight="700">31</text>
+<circle cx="595" cy="698" r="12" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+<text x="595" y="702" font-size="11" text-anchor="middle" fill="#1f2937" font-weight="700">32</text>
+<circle cx="555" cy="734" r="12" fill="#be185d" stroke="#fff" stroke-width="2"/>
+<text x="555" y="738" font-size="11" text-anchor="middle" fill="#fff" font-weight="700">33</text>
+<circle cx="595" cy="734" r="12" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+<text x="595" y="738" font-size="11" text-anchor="middle" fill="#1f2937" font-weight="700">34</text>
+<circle cx="555" cy="770" r="12" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+<text x="555" y="774" font-size="11" text-anchor="middle" fill="#1f2937" font-weight="700">35</text>
+<circle cx="595" cy="770" r="12" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+<text x="595" y="774" font-size="11" text-anchor="middle" fill="#1f2937" font-weight="700">36</text>
+<circle cx="555" cy="806" r="12" fill="#4338ca" stroke="#fff" stroke-width="2"/>
+<text x="555" y="810" font-size="11" text-anchor="middle" fill="#fff" font-weight="700">37</text>
+<circle cx="595" cy="806" r="12" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+<text x="595" y="810" font-size="11" text-anchor="middle" fill="#1f2937" font-weight="700">38</text>
+<circle cx="555" cy="842" r="12" fill="#1f2937" stroke="#fff" stroke-width="2"/>
+<text x="555" y="846" font-size="11" text-anchor="middle" fill="#fff" font-weight="700">39</text>
+<circle cx="595" cy="842" r="12" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+<text x="595" y="846" font-size="11" text-anchor="middle" fill="#1f2937" font-weight="700">40</text>
+<text x="637" y="163" font-size="14" text-anchor="start" fill="#dc2626" font-weight="700">5 V: non usare</text>
+<text x="637" y="199" font-size="14" text-anchor="start" fill="#dc2626" font-weight="700">5 V: non usare</text>
+<text x="513" y="163" font-size="14" text-anchor="end" fill="#92400e" font-weight="700">3,3 V</text>
+<g transform="translate(-25 336)">
+<rect x="770" y="190" width="380" height="320" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+<text x="790" y="222" font-size="17" text-anchor="start" fill="#1f2937" font-weight="700">I contatti, visti da sotto</text>
+<rect x="800" y="242" width="96" height="96" rx="8" fill="#e5e7eb" stroke="#6b7280" stroke-width="2"/><circle cx="848" cy="290" r="11" fill="#fff" stroke="#6b7280" stroke-width="2"/>
+<circle cx="872" cy="262" r="5" fill="#e11d48"/>
+<circle cx="823" cy="275" r="5" fill="#1f2937"/>
+<text x="848" y="360" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">Switch MX</text>
+<text x="848" y="378" font-size="12" text-anchor="middle" fill="#1f2937" font-weight="400">2 contatti, senza verso</text>
+<rect x="980" y="256" width="110" height="76" rx="8" fill="#e5e7eb" stroke="#6b7280" stroke-width="2"/>
+<circle cx="1008" cy="332" r="5" fill="#0f766e"/>
+<text x="1008" y="352" font-size="12" text-anchor="middle" fill="#0f766e" font-weight="700">A</text>
+<circle cx="1035" cy="332" r="5" fill="#1f2937"/>
+<text x="1035" y="352" font-size="12" text-anchor="middle" fill="#1f2937" font-weight="700">GND</text>
+<circle cx="1062" cy="332" r="5" fill="#be185d"/>
+<text x="1062" y="352" font-size="12" text-anchor="middle" fill="#be185d" font-weight="700">B</text>
+<circle cx="1014" cy="256" r="5" fill="#4338ca"/>
+<text x="1014" y="246" font-size="12" text-anchor="middle" fill="#4338ca" font-weight="700">Press.</text>
+<circle cx="1058" cy="256" r="5" fill="#1f2937"/>
+<text x="1058" y="246" font-size="12" text-anchor="middle" fill="#1f2937" font-weight="700">GND</text>
+<text x="1035" y="378" font-size="13" text-anchor="middle" fill="#1f2937" font-weight="700">EC11: 3 + 2 contatti</text>
+<text x="790" y="418" font-size="14" text-anchor="start" fill="#1f2937" font-weight="700">Con il modulo KY-040, al posto dell'EC11:</text>
+<text x="790" y="442" font-size="14" text-anchor="start" fill="#1f2937" font-weight="400">CLK = A,  DT = B,  SW = pressione</text>
+<text x="790" y="466" font-size="14" text-anchor="start" fill="#dc2626" font-weight="400">GND = massa,  + = 3,3 V (piedino 1), mai 5 V</text>
+<text x="790" y="490" font-size="14" text-anchor="start" fill="#1f2937" font-weight="400">Se gira al contrario, scambiare A e B.</text>
+</g></svg>

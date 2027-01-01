@@ -13,7 +13,7 @@ NAMED.update({f"f{i}": 0x3A + i - 1 for i in range(1, 13)})
 NAMED.update({f"f{i}": 0x68 + i - 13 for i in range(13, 25)})
 
 MEDIA = {"volup": 0xE9, "voldown": 0xEA, "mute": 0xE2, "playpause": 0xCD,
-         "next": 0xB5, "prev": 0xB6, "stop": 0xB7}
+         "next": 0xB5, "prev": 0xB6, "stop": 0xB7, "brightup": 0x6F, "brightdown": 0x70}
 
 _BASE = {c: (0x04 + i, ()) for i, c in enumerate("abcdefghijklmnopqrstuvwxyz")}
 _BASE.update({c: (0x1E + i, ()) for i, c in enumerate("1234567890")})

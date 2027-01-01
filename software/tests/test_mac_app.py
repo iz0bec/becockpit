@@ -192,6 +192,12 @@ class MacApp(unittest.IsolatedAsyncioTestCase):
                          ["OK", "ERR Wirecast non disponibile", "ERR sequenza"])
         self.assertEqual(await talk("y" * 40, [(1, "PING")]), [None])  # token sbagliato: chiude senza rispondere
 
+    async def test_volume(self):
+        device = self.device()
+        self.assertEqual(await device.send("U 45", query=True), "OK VOL 45 0")  # in prova non cambia nulla
+        self.assertRegex(await device.send("U", query=True), r"^(OK VOL \d{1,3} [01]|ERR .*)$")
+        self.assertTrue((await device.send("U 101", query=True)).startswith("ERR"))
+
     async def test_front(self):
         self.assertRegex(await self.device().send("W", query=True), r"^OK FRONT (-|[A-Za-z0-9.-]+ .{1,30})$")
 
