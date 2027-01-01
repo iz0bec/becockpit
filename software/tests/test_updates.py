@@ -1,6 +1,7 @@
 # Copyright (C) 2026 Bartolomeo SANTORO IZ0BEC
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Aggiornamenti: con un GitHub finto e cartelle provvisorie, mai in rete."""
+import asyncio
 import hashlib
 import io
 import json
@@ -142,7 +143,7 @@ class Api(unittest.IsolatedAsyncioTestCase):
         self.release = {"tag_name": "v9.9", "assets": []}
         self.zip = pack({"server/app.py": "", "server/version.txt": "9.9"})
         github = web.Application()
-        github.add_routes([web.get("/latest", lambda r: web.json_response(self.release)), web.get("/get/x.zip", lambda r: web.Response(body=self.zip))])
+        github.add_routes([web.get("/latest", self.latest), web.get("/get/x.zip", lambda r: web.Response(body=self.zip))])
         self.github = TestServer(github)
         await self.github.start_server()
         for name, value in (("LATEST", str(self.github.make_url("/latest"))), ("DOWNLOADS", str(self.github.make_url("/get/")))):
@@ -163,6 +164,16 @@ class Api(unittest.IsolatedAsyncioTestCase):
         await self.client.close()
         await self.github.close()
         self.tmp.cleanup()
+
+    async def latest(self, request):
+        """Come GitHub vero: la risposta arriva a pezzi."""
+        text = json.dumps(self.release).encode()
+        reply = web.StreamResponse()
+        await reply.prepare(request)
+        for part in (text[:20], text[20:]):
+            await reply.write(part)
+            await asyncio.sleep(0.05)
+        return reply
 
     def offer(self, **change):
         self.release["assets"] = [{"name": "BeCockpit-9.9-Raspberry.zip", "browser_download_url": str(self.github.make_url("/get/x.zip")),

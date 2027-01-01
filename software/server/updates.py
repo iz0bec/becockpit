@@ -62,7 +62,12 @@ class Updates:
             async with web.get(LATEST) as reply:
                 if reply.status != 200:
                     raise ConnectionError(f"GitHub risponde {reply.status}")
-                self.read(json.loads(await reply.content.read(1 << 20)))
+                text = bytearray()
+                async for part in reply.content.iter_chunked(1 << 16):  # arriva a pezzi: serve tutta
+                    text += part
+                    if len(text) > 1 << 20:
+                        raise ConnectionError("risposta troppo lunga")
+                self.read(json.loads(text))
         await self.changed()
 
     def read(self, release):
