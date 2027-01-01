@@ -1,0 +1,19 @@
+#!/bin/sh
+# Copyright (C) 2026 Bartolomeo SANTORO IZ0BEC
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Sessione con la sola pulsantiera: niente desktop ne' barra del Raspberry.
+[ -r /usr/bin/setup_env ] && . /usr/bin/setup_env
+CONF="$HOME/.config/becockpit-sessione"
+mkdir -p "$CONF" "$HOME/.config/labwc" "$HOME/.config/kanshi"
+touch "$HOME/.config/kanshi/config"
+cp /usr/local/share/becockpit/autostart "$CONF/autostart"
+echo '<?xml version="1.0"?><openbox_menu><menu id="root-menu" label=""></menu></openbox_menu>' > "$CONF/menu.xml"
+# Tocco, schermo e tastiera restano quelli scelti nel desktop.
+for f in rc.xml environment; do [ -e "$HOME/.config/labwc/$f" ] && ln -sf "$HOME/.config/labwc/$f" "$CONF/$f"; done
+export WLR_DRM_FORCE_LIBLIFTOFF=1
+up() { cut -d. -f1 /proc/uptime; }
+START="$(up)"
+labwc -C "$CONF"
+# Chiusa subito: qualcosa non va, si torna al desktop normale.
+[ $(($(up) - START)) -lt 15 ] && [ -x /usr/bin/labwc-pi ] && exec /usr/bin/labwc-pi
+exit 0

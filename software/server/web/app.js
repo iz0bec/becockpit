@@ -129,8 +129,7 @@ function switchTo(id) {
   if (edit) edit.active = edit.profiles[id] ? id : edit.active;
   api("/api/profiles", "PUT", { ...state.doc, active: id }).catch((e) => toast(e.message));
 }
-const profileIcon = (id) => state.profile_icons[id]
-  || { icon: state.doc.profiles[id].name.trim().slice(0, 2).toUpperCase(), color: "#2b3a55" };
+const profileIcon = (id, p = state.doc.profiles[id]) => p.icon || state.profile_icons[id] || p.name.trim().slice(0, 2).toUpperCase();
 let profileShown = "", dockShown = "", noticeShown = "";
 // Si ridisegna solo se cambia: un aggiornamento non deve annullare un tocco ne' ripetere l'avviso.
 function renderBar() {
@@ -281,10 +280,11 @@ const busyConfig = () => !$("#config").hidden;
 }
 function goPage(page, sheet = 0) {
   if (busyConfig()) return;
-  $("#picker").hidden = true;
+  $("#picker").hidden = $("#pages").hidden = true;
   api("/api/page", "POST", { page, sheet }).catch((e) => toast(e.message));
 }
 let pickerOrder = [];
+const byName = (profiles) => Object.entries(profiles).sort(([, a], [, b]) => a.name.localeCompare(b.name, "it", { numeric: true, sensitivity: "base" }));
 function fillPicker() {
   const picker = $("#picker"), dock = state.doc.dock || [], all = state.doc.profiles;
   const how = away(), name = how && appName(state.linked[state.doc.active]);
@@ -295,14 +295,14 @@ function fillPicker() {
   launch.push(el("button", { className: "key", onclick: openWrite }, iconNode("⌨"), el("span", { className: "label", textContent: "Scrivi un testo" })));
   const badge = (id) => state.computers && state.windows?.[id] ? el("span", { className: "note win-" + state.windows[id], textContent: WINDOWS[state.windows[id]] }) : "";
   picker.replaceChildren(...launch, ...pickerOrder.filter((id) => all[id]).map((id) => [id, all[id]]).map(([id, p]) => el("div", { className: "pick" },
-    el("button", { className: "key" + (onWindows() && state.windows?.[id] === "no" ? " off" : ""), onclick: () => switchTo(id) }, iconNode(profileIcon(id).icon), el("span", { className: "label", textContent: p.name }), badge(id)),
+    el("button", { className: "key" + (onWindows() && state.windows?.[id] === "no" ? " off" : ""), onclick: () => switchTo(id) }, iconNode(profileIcon(id)), el("span", { className: "label", textContent: p.name }), badge(id)),
     el("button", { className: "pin" + (dock.includes(id) ? " on" : ""), textContent: "📌", title: "Metti tra i primi", onclick: () => togglePin(id) }))),
   el("button", { className: "key", textContent: "✕ Chiudi", onclick: () => (picker.hidden = true) }));
 }
 function openPicker() {
+  $("#pages").hidden = true;
   const dock = state.doc.dock || [];
-  const open = (id) => state.apps.running.includes(state.linked[id]), rest = Object.keys(state.doc.profiles).filter((id) => !dock.includes(id));
-  pickerOrder = [...dock, ...rest.filter(open), ...rest.filter((id) => !open(id))];  // prima i fissati, poi i programmi aperti
+  pickerOrder = [...dock, ...byName(state.doc.profiles).map(([id]) => id).filter((id) => !dock.includes(id))];  // prima i fissati, poi per nome
   fillPicker();
   // Ritardo: evita che lo stesso tocco prema un profilo appena comparso.
   setTimeout(() => ($("#picker").hidden = false), 50);
@@ -353,7 +353,7 @@ function renderConfig() {
     return b;
   };
   const header = el("div", { className: "row" },
-    select(Object.fromEntries(Object.entries(edit.profiles).map(([id, p]) => [id, p.name + (state.windows?.[id] ? `  (${WINDOWS[state.windows[id]]})` : "")])), editProfile,
+    select(Object.fromEntries(byName(edit.profiles).map(([id, p]) => [id, p.name + (state.windows?.[id] ? `  (${WINDOWS[state.windows[id]]})` : "")])), editProfile,
       (v) => { editProfile = v; editPage = 0; renderConfig(); }),
     input(profile.name, (v) => { profile.name = v; dirty = true; }, { maxLength: 30 }),
     select({ "": "Nessun programma", ...state.app_names, ...(appOf(profile) ? { [appOf(profile)]: appName(appOf(profile)) } : {}) },
@@ -381,26 +381,27 @@ function renderConfig() {
     el("label", { textContent: editPage ? "Vuoto = come nella prima pagina." : "La barra scorre col dito. Se sono tutti vuoti mostra i tasti fisici da 1 a 5." }));
   const level = state.windows?.[editProfile];
   const windows = level ? el("label", { textContent: `${WINDOWS[level]}. Su un PC Windows ${WINDOWS_TEXT[level]}${dirty ? " Si aggiorna quando salvi." : ""}` }) : "";
-  $("#config").replaceChildren(header, windows, pageForm(profile, page), el("div", { className: "cols" }, grid, keyForm(page)), backupForm(), OFFLINE ? "" : settingsForm());
+  const icon = iconPicker({ icon: profileIcon(editProfile, profile) }, ({ icon: v }) => { profile.icon = v; dirty = true; renderConfig(); }, "Icona del profilo ");
+  $("#config").replaceChildren(header, windows, icon, pageForm(profile, page), el("div", { className: "cols" }, grid, keyForm(page)), backupForm(), OFFLINE ? "" : powerForm(), OFFLINE ? "" : settingsForm());
   if (OFFLINE) $("#config").prepend(syncForm());
 }
 function pageForm(profile, page) {
   const pages = profile.pages || [], nameField = editPage ? "name" : "page", iconField = editPage ? "icon" : "page_icon";
-  const names = [profile.page || "Principale", ...pages.map((p) => p.name)];
+  const names = [profile.page, ...pages.map((p) => p.name)];  // senza nome: "Pagina n"
   const icon = { icon: page[iconField] || "svg:griglia" };
   return el("div", {}, el("div", { className: "row" },
-    select(Object.fromEntries(names.map((n, i) => [i, `Pagina ${i + 1}: ${n}`])), String(editPage), (v) => { editPage = Number(v); renderConfig(); }),
-    input(page[nameField] || (editPage ? "" : "Principale"), (v) => { page[nameField] = v; dirty = true; }, { maxLength: 20, title: "Nome della pagina" }),
+    select(Object.fromEntries(names.map((n, i) => [i, `Pagina ${i + 1}${n ? ": " + n : ""}`])), String(editPage), (v) => { editPage = Number(v); renderConfig(); }),
+    input(page[nameField] || "", (v) => { page[nameField] = v; dirty = true; }, { id: "pagename", maxLength: 20, title: "Nome della pagina", placeholder: `Pagina ${editPage + 1}` }),
     el("button", { textContent: "➕ Pagina", onclick: () => {
       if (pages.length >= 5) return toast("Massimo 5 pagine oltre alla prima");
-      profile.pages = [...pages, { name: "Nuova", icon: "svg:griglia", keys: {} }];
+      profile.pages = [...pages, { name: "", icon: "svg:griglia", keys: {} }];
       editPage = profile.pages.length; dirty = true; renderConfig();
     } }),
     editPage ? el("button", { textContent: "🗑 Pagina", onclick: () => {
       if (!confirm(`Eliminare la pagina "${page.name}"?`)) return;
       profile.pages.splice(editPage - 1, 1); editPage = 0; dirty = true; renderConfig();
     } }) : ""),
-    iconPicker(icon, ({ icon: v }) => { page[iconField] = v; dirty = true; renderConfig(); }));
+    iconPicker(icon, ({ icon: v }) => { page[iconField] = v; dirty = true; renderConfig(); }, "Icona della pagina "));
 }
 function removeProfile() {
   if (Object.keys(edit.profiles).length === 1) return toast("Serve almeno un profilo");
@@ -429,7 +430,7 @@ function keyForm(profile) {
     items.forEach((item, i) => { if (item[platform]) library[`${category}|${i}`] = `${category}: ${item.name} (${item[platform]})`; });
   let value;
   if (key.type === "media") value = select({ "": "— scegli —", ...MEDIA }, key.value, (v) => change("value", v));
-  else if (key.type === "profile") value = select({ "": "— scegli —", ...Object.fromEntries(Object.entries(edit.profiles).map(([id, p]) => [id, p.name])) }, key.value, (v) => change("value", v));
+  else if (key.type === "profile") value = select({ "": "— scegli —", ...Object.fromEntries(byName(edit.profiles).map(([id, p]) => [id, p.name])) }, key.value, (v) => change("value", v));
   else if (key.type === "obs") {
     const options = { "": "— scegli —", record: "Avvia/ferma registrazione", stream: "Avvia/ferma diretta", transition: "Manda in onda (modalità Studio)", mixer: "Mixer",
       pause: "Pausa registrazione", studio: "Modalità Studio sì/no" };
@@ -462,15 +463,36 @@ function keyForm(profile) {
     el("button", { textContent: "Svuota tasto", onclick: () => { delete profile.keys[selected]; dirty = true; renderConfig(); } }));
 }
 
-function iconPicker(key, set) {
-  const names = Object.keys(ICONS);
-  return el("details", {}, el("summary", {}, "Icona: scegli dal set o carica la tua ", iconNode(key.icon)),
-    el("div", { className: "icons" }, ...names.map((name) => {
-      const b = el("button", { title: name, onclick: () => set({ icon: "svg:" + name }) }, iconNode("svg:" + name));
-      return b;
-    })), myIcons(key, set));
+let iconSet = Object.keys(ICON_SETS)[0];  // ultimo set scelto
+function iconPicker(key, set, title = "Icona del tasto ") {
+  const box = el("div"), now = key.icon?.startsWith("svg:") ? key.icon.slice(4) : "";
+  const draw = () => box.replaceChildren(
+    el("div", { className: "iconsets" }, ...[...Object.keys(ICON_SETS), "Le tue icone"].map((name) =>
+      el("button", { className: name === iconSet ? "sel" : "", textContent: name, onclick: () => { iconSet = name; draw(); } }))),
+    iconSet === "Le tue icone" ? myIcons(key, set) : el("div", { className: "icons" }, ...ICON_SETS[iconSet].split(" ").map((name) =>
+      el("button", { className: name === now ? "sel" : "", title: name, onclick: () => set({ icon: "svg:" + name }) }, iconNode("svg:" + name)))));
+  const details = el("details", {}, el("summary", {}, title, iconNode(key.icon)), box);
+  details.ontoggle = () => {
+    if (!details.open) return;
+    iconSet = key.icon?.startsWith("png:") ? "Le tue icone" : Object.keys(ICON_SETS).find((s) => now && ICON_SETS[s].split(" ").includes(now)) || iconSet;
+    draw();
+  };
+  return details;
 }
 
+// Riavvio e spegnimento, solo sul Raspberry e sempre con una conferma.
+function powerForm() {
+  if (!state.can_power) return "";
+  const button = (text, action, question, done) => el("button", { textContent: text, onclick: async () => {
+    if (!confirm((dirty ? "Hai modifiche non salvate: andranno perse.\n\n" : "") + question)) return;
+    try { await api("/api/power", "POST", { action }); dirty = false; $("#config").hidden = true; toast(done); }
+    catch (e) { toast(e.message); }
+  } });
+  return el("div", {}, el("h3", { textContent: "Riavvia o spegni" }), el("div", { className: "row" },
+    button("↻ Riavvia pulsantiera", "restart", "Riavviare solo la pulsantiera? Torna in pochi secondi.", "Riavvio la pulsantiera…"),
+    button("↻ Riavvia Raspberry", "reboot", "Riavviare il Raspberry? Torna in uno o due minuti.", "Riavvio il Raspberry…"),
+    button("⏻ Spegni Raspberry", "poweroff", "Spegnere il Raspberry? Per riaccenderlo dovrai andare al dispositivo.", "Spengo: aspetta che la spia verde smetta di lampeggiare")));
+}
 function settingsForm() {
   const s = { ...state.settings };
   return el("div", {},

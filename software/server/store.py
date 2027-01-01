@@ -64,6 +64,64 @@ def template_pages(pid, platform):
                   **{slot: key(item) for slot, item in page.get("hard", {}).items() if platform in item}}} for page in template["pages"]]}
 
 
+# Tasti rapidi della touch bar, per nome: si prendono dal profilo, altrimenti dai comandi comuni.
+# OBS e Wirecast restano fuori: scorrendo la barra non si deve rischiare di registrare o andare in onda.
+EDIT = ["Annulla", "Ripeti", "Copia", "Incolla", "Salva"]
+WEB = ["Indietro", "Avanti", "Ricarica", "Nuova scheda", "Chiudi scheda", "Riapri scheda", "Indirizzo", "Cerca", "Copia", "Incolla"]
+BARS = {
+    "base": [*EDIT, "Taglia", "Seleziona tutto", "Cerca", "Nuovo", "Stampa"],
+    "photoshop": ["Pennello", "Gomma", "Più piccolo", "Più grande", "Scambia colori", "Trasforma", "Nuovo livello", "Deseleziona", "Annulla", "Salva"],
+    "illustrator": ["Selezione", "Sel. diretta", "Penna", "Testo", "Contagocce", "Raggruppa", "Separa", *EDIT],
+    "finalcut": ["Play", "Selezione", "Lama", "Taglia qui", "Attacco", "Stacco", "Marcatore", "Aggancio", "Adatta timeline", "Annulla"],
+    "logic": ["Play / Stop", "Ciclo", "Metronomo", "Mixer", "Piano roll", "Dividi qui", "Unisci", "Automazione", "Annulla", "Salva"],
+    "indesign": ["Selezione", "Sel. diretta", "Testo", "Inserisci file", "Raggruppa", "Anteprima", *EDIT],
+    "davinci": ["Play", "Selezione", "Lama", "Taglia qui", "Attacco", "Stacco", "Marcatore", "Pagina Edit", "Pagina Color", "Annulla"],
+    "blender": ["Edit mode", "Sposta", "Ruota", "Scala", "Estrudi", "Loop cut", "Duplica", "Play", "Annulla", "Salva"],
+    "bambu": ["Importa", "Sposta", "Ruota", "Scala", "Appoggia faccia", "Disponi", "Slice piatto", "3D / Anteprima", "Annulla", "Salva"],
+    "iterm": ["Nuova scheda", "Scheda prima", "Scheda dopo", "Dividi verticale", "Ingrandisci", "Cerca", "Copia", "Incolla", "Storia incolla", "Pulisci"],
+    "solidcraft": ["Estrudi", "Premi/Tira", "Raccordo", "Foro", "Misura", "Isometrica", "Inquadra", "Annulla", "Ripeti", "Salva"],
+    "mitcad": ["Estrudi", "Premi/Tira", "Raccordo", "Foro", "Misura", "Isometrica", "Vista iniziale", "Annulla", "Ripeti", "Salva"],
+    "cadcraft": ["Linea", "Polilinea", "Cerchio", "Sposta", "Copia", "Taglia", "Offset", "Conferma", "Annulla", "Salva"],
+    "vectorcraft": ["Selezione", "Selez. diretta", "Penna", "Testo", "Contagocce", "Raggruppa", "Separa", *EDIT],
+    "photocraft": ["Pennello", "Gomma", "Scambia colori", "Trasforma", "Nuovo livello", "Deseleziona", *EDIT],
+    "vlc": ["Precedente", "Play / Pausa", "Successivo", "Indietro corto", "Avanti corto", "Volume VLC -", "Volume VLC +", "Muto VLC", "Sottotitoli", "Traccia audio"],
+    "iina": ["Precedente", "Play / Pausa", "Successivo", "Indietro 5 s", "Avanti 5 s", "Volume IINA -", "Volume IINA +", "Muto IINA", "Sottotitoli", "Schermo intero"],
+    "spotify": ["Precedente", "Play / Pausa", "Successivo", "Casuale", "Ripeti", "Mi piace", "Cerca", "Coda"],
+    "music": ["Precedente", "Play / Pausa", "Successivo", "Volume Musica -", "Volume Musica +", "Brano attuale", "Cerca", "Equalizzatore"],
+    "photos": ["Precedente", "Successiva", "Preferita", "Modifica", "Ruota", "Migliora", "Informazioni", "Esporta", "Schermo intero", "Annulla"],
+    "zoom": ["Microfono", "Video", "Alza la mano", "Chat", "Partecipanti", "Vista", "Schermo intero"],
+    "meet": ["Microfono", "Video", "Alza la mano", "Chat", "Partecipanti", "Sottotitoli"],
+    "streamyard": ["Microfono", "Video", "Layout 1", "Layout 2", "Layout 3", "Layout 4"],
+    "finder": ["Anteprima", "Nuova cartella", "Nuova scheda", "Cartella su", "Informazioni", "Duplica", "Cerca", "Copia", "Incolla", "Annulla"],
+    "kodi": ["Indietro", "Play / Pausa", "Stop", "Info", "Menu", "Sottotitoli", "Torna al video", "Muto"],
+    "firefox": WEB, "safari": WEB, "chrome": WEB, "opera": WEB,
+    "powerpoint": ["Nuova diapositiva", "Duplica", "Grassetto", "Raggruppa", "Copia formato", "Incolla formato", *EDIT, "Da qui"],
+    "keynote": ["Nuova diapositiva", "Duplica", "Grassetto", "Raggruppa", "Copia stile", "Incolla stile", *EDIT, "Presenta"],
+    "word": ["Grassetto", "Corsivo", "Sottolineato", "Elenco puntato", "A sinistra", "Al centro", *EDIT, "Cerca"],
+    "excel": ["Somma", "Modifica cella", "Ricopia giù", "Filtro", "Formato celle", "Grassetto", *EDIT, "Trova"],
+    "pages": ["Grassetto", "Corsivo", "Sottolineato", "Più piccolo", "Più grande", "Copia stile", "Incolla stile", *EDIT],
+    "numbers": ["Formula", "Modifica cella", "Riga sotto", "Colonna dopo", "Ordina", "Filtri", *EDIT, "Cerca"]}
+
+
+def has_bar(profile):
+    return any(slot in BAR_SLOTS for keys in (profile["keys"], *(p["keys"] for p in profile.get("pages", []))) for slot in keys)
+
+
+def add_bar(pid, profile, platform):
+    """Riempie la touch bar di un profilo che non ne ha una, con i comandi che il profilo ha gia'."""
+    if pid not in BARS or has_bar(profile):
+        return False
+    m, known = "cmd" if platform == "mac" else "ctrl", {}
+    for label, icon, keys in COMMON:
+        known[label] = {"label": label, "icon": "svg:" + icon, "type": "shortcut", "value": f"{m}+{keys}"}
+    for keys in reversed([profile["keys"], *(p["keys"] for p in profile.get("pages", []))]):
+        for slots in (HARD_SLOTS, SCREEN_SLOTS):  # prima lo schermo, poi i tasti fisici
+            known.update({keys[s]["label"]: keys[s] for s in slots if keys.get(s, {}).get("label")})
+    found = [known[name] for name in BARS[pid] if name in known]
+    profile["keys"].update({slot: {**key, "color": "#2b3a55"} for slot, key in zip(BAR_SLOTS, found)})
+    return bool(found)
+
+
 def default_profiles(platform, only=None):
     """Profili pronti; only = solo questi (per aggiungere i nuovi a un elenco esistente)."""
     m = "cmd" if platform == "mac" else "ctrl"
@@ -92,6 +150,8 @@ def default_profiles(platform, only=None):
                          "type": item.get("type", "shortcut")} for i, item in enumerate(template["keys"])}
         profiles[pid] = {"name": template["name"], "keys": {**keys, **{s: dict(k) for s, k in hard.items()}},
                          **template_pages(pid, platform)}
+    for pid, profile in profiles.items():
+        add_bar(pid, profile, platform)
     return {"active": "base", "profiles": profiles}
 
 
@@ -155,7 +215,7 @@ def validate(doc, layout):
         pages = profile.get("pages", [])
         if not isinstance(pages, list) or len(pages) > 5:
             raise ValueError("troppe pagine (massimo 5 oltre alla prima)")
-        for text in [profile.get("page", ""), profile.get("page_icon", ""),
+        for text in [profile.get("icon", ""), profile.get("page", ""), profile.get("page_icon", ""),
                      *(p.get(f) for p in pages for f in ("name", "icon"))]:
             if not isinstance(text, str) or len(text) > 30:
                 raise ValueError("nome o icona della pagina non validi")
@@ -184,7 +244,7 @@ def common_profile(name, app):
     hard = default_profiles("mac", [])["profiles"]["base"]["keys"]
     keys = {str(i): {"label": label, "icon": "svg:" + icon, "color": "#334155", "type": "shortcut", "value": "cmd+" + key}
             for i, (label, icon, key) in enumerate(COMMON)}
-    return {"name": name, "app": app, "keys": {**keys, **{s: k for s, k in hard.items() if s in HARD_SLOTS}}}
+    return {"name": name, "app": app, "keys": {**keys, **{s: k for s, k in hard.items() if s in HARD_SLOTS + BAR_SLOTS}}}
 
 
 # Modelli per un programma nuovo: per tipo, ciascuno preso da un profilo pronto ("" = solo i comandi comuni).
@@ -205,7 +265,7 @@ def model_profile(name, app, model="comuni"):
         return common
     ready = default_profiles("mac", [source])["profiles"][source]
     pages = [*ready.get("pages", []), {"name": "Comuni", "icon": "svg:copia", "keys": {s: k for s, k in common["keys"].items() if s.isdigit()}}]
-    return {**common, "page": ready.get("page", "Principale"), "page_icon": ready.get("page_icon", "svg:griglia"), "keys": ready["keys"], "pages": pages}
+    return {**common, "page": ready.get("page", ""), "page_icon": ready.get("page_icon", "svg:griglia"), "keys": ready["keys"], "pages": pages}
 
 
 FORMAT, KEEP = "becockpit-profili", 30
@@ -273,12 +333,30 @@ class Store:
                 for pid, pages in new.items():
                     self.doc["profiles"][pid].update(pages)
                 save(self.profiles_path, self.doc)
+            self.fill_bars(folder)
             self.add_new_templates(folder)
         else:
             self.doc = default_profiles(self.config["platform"])
             save(self.profiles_path, self.doc)
+        self.config["bars"] = True
         self.config["templates"] = sorted(TEMPLATES)
         save(self.config_path, self.config)
+
+    def fill_bars(self, folder):
+        """Una volta sola: tasti rapidi nei profili che non ne hanno. Se poi l'utente li toglie, non tornano."""
+        if self.config.get("bars"):
+            return
+        doc, done = copy.deepcopy(self.doc), False
+        for pid, profile in doc["profiles"].items():
+            done |= add_bar(pid, profile, self.config["platform"])
+            if profile.get("app"):  # creato dalla pulsantiera e mai modificato
+                ready = common_profile(profile["name"], profile["app"])
+                if profile == {**ready, "keys": {s: k for s, k in ready["keys"].items() if s not in BAR_SLOTS}}:
+                    doc["profiles"][pid], done = ready, True
+        if done:
+            shutil.copy2(self.profiles_path, folder / "profiles.prima-della-barra.json")
+            self.doc = doc
+            save(self.profiles_path, doc)
 
     def add_new_templates(self, folder):
         """Aggiunge i profili pronti arrivati con un aggiornamento; quelli cancellati dall'utente non tornano."""

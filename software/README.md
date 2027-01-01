@@ -50,7 +50,7 @@ Funziona solo dopo l'accesso dell'utente. "OK" significa tasto consegnato a macO
 - Barra: touch bar (`web/touchbar.js`) o dock, impostazione `bar_style`. Tasti rapidi `b1`–`b16` nei profili; se vuoti si vedono `k1`–`k5`. Volume letto e impostato dall'app (`app/volume.swift`, comando `U`).
 - Macro (`web/macro.js`, `play_macro` in `server/app.py`): massimo 30 passi; si ferma con qualsiasi tasto o se cambia il programma davanti.
 - Icone personali (`web/myicons.js`): PNG in `data/icons/`, riferimento `png:codice`; viaggiano nei file esportati, non nelle copie automatiche.
-- 📌 nell'elenco dei profili (☰) mette un profilo tra i primi (massimo 8).
+- 📌 nell'elenco dei profili (☰) mette un profilo tra i primi (massimo 8). Gli altri sono in ordine alfabetico.
 - Programma attivo (solo con l'app per Mac): se il programma del profilo non è in primo piano, ☰ diventa arancione e i tasti dello schermo chiedono se aprirlo invece di partire. ☰ apre sempre l'elenco dei profili, con "Apri …" come prima voce.
 - "Passa a …", sempre in basso a destra, compare quando sul Mac passi a un programma che ha un profilo. Il profilo non cambia mai da solo.
 - Profilo OBS: gli spazi liberi mostrano da soli le scene, nell'ordine di OBS; si aggiornano se le aggiungi, rinomini o elimini. In modalità Studio: bordo rosso = in onda, verde = anteprima; il tocco su una scena la mette in anteprima e "Manda in onda" fa il passaggio. Le miniature (in onda ogni secondo, anteprima ogni due) si spengono nelle impostazioni. Un audio muto è rosso con scritto "MUTO". La diretta chiede sempre conferma, la registrazione no.

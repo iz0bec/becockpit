@@ -8,7 +8,8 @@ Apple l'ha tolta dai MacBook. BeCockpit te la riporta accanto alla tastiera, **s
 
 - **esc e F1–F12** sempre a portata di dito
 - **volume e luminosità** con il cursore: tocca e trascina
-- **i tuoi tasti rapidi**, diversi per ogni programma, che scorrono con il dito
+- **i tuoi tasti rapidi**, diversi per ogni programma, già pronti e che scorrono con il dito
+- **le pagine del programma** con una pressione lunga
 - **musica, Mission Control e muto** con un tocco
 
 E sopra la barra c'è quello che la Touch Bar non aveva: una pulsantiera intera, che sa quale programma stai usando.
@@ -53,6 +54,7 @@ Mostra i comandi del programma che usi: tasti, ma anche slider, rotelle e gesti.
 - **Conosce il programma che hai davanti.** Ti propone "Passa a Logic", ma decidi tu: non cambia mai profilo da solo.
 - **Non solo tasti.** Gesti sul pad per Blender, mixer e rotelle per Logic Pro, scene e audio per OBS.
 - **Macro e icone tue.** Più azioni con un tocco, e le tue immagini PNG sui tasti. Ogni tessera ricorda la sua scorciatoia.
+- **193 icone in 9 set**, tutte originali, per profili, pagine e tasti.
 - **Evita i tasti nel posto sbagliato.** Se il programma del profilo non è in primo piano, chiede prima di inviare.
 - **Profili già pronti** per ufficio (Word, Excel, PowerPoint, Pages, Numbers, Keynote), CAD, grafica, video, musica, 3D, browser, riunioni e dirette. Per un programma nuovo scegli il tipo e ne crea uno, con le scorciatoie comuni già dentro.
 - **Si prepara anche da spenta.** I profili si modificano nell'app per Mac e si inviano quando vuoi.
@@ -69,6 +71,11 @@ modello 3D, con il collegamento al Mac simulato.*
 |---|---|
 | ![Schermata per Photoshop](docs/img/schermata-photoshop.png) | ![Schermata per Blender](docs/img/schermata-blender.png) |
 | ![Schermata per Logic Pro](docs/img/schermata-logic.png) | ![Scelta del profilo](docs/img/schermata-scelta-profilo.png) |
+
+## Sul Raspberry, un vero dispositivo
+Si accende con la sua schermata d'avvio e va dritto alla pulsantiera, senza mostrare il desktop. Si riavvia e si spegne dal display.
+
+![La schermata d'avvio di BeCockpit](docs/img/avvio.png)
 
 ## A che punto è
 | Parte | Stato |

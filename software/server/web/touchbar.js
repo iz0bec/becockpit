@@ -16,6 +16,10 @@ function renderTouch() {
   $("#strip").hidden = $("#ctrl").hidden = $("#esc").hidden = !on;
   $("#totouch").hidden = on;
   if (!$("#totouch").firstChild) { $("#totouch").append(iconNode("svg:touchbar")); $("#totouch").onclick = () => sendWs({ bar_style: "touch" }); }
+  if (!$("#pages").hidden) {  // profilo cambiato altrove: la scelta non vale piu'
+    if (!on || $("#pages").dataset.pid !== state.doc.active) $("#pages").hidden = true;
+    else fillPages();
+  }
   if (!on) { $("#dock").hidden = false; return closeSlide(); }
   if (!$("#ctrl").firstChild) drawControls();
   $("#ctrl .more").textContent = row === "wide" ? "›" : "‹";
@@ -30,6 +34,24 @@ function renderTouch() {
   if (owner !== stripOwner) $("#mid").scrollLeft = 0;  // profilo nuovo: si riparte dall'inizio
   stripOwner = owner;
   edges();
+}
+// Scelta della pagina, con i nomi per intero.
+let pagesShown = "";
+function fillPages() {
+  const { pages, page } = state.view, text = JSON.stringify([state.doc.active, pages, page]), close = () => ($("#pages").hidden = true);
+  if (text === pagesShown) return;
+  pagesShown = text;
+  const tile = (icon, name, onclick, kind = "") => el("button", { className: "key" + kind, onclick }, iconNode(icon), el("span", { className: "label", textContent: name }));
+  $("#pages").replaceChildren(...pages.map((p, i) => tile(p.icon, p.name, () => goPage(i), i === page ? " current" : "")),
+    pages[page].mixer ? "" : tile("✎", "Rinomina questa", () => { close(); openConfig(); $("#pagename")?.focus(); }), tile("✕", "Chiudi", close));
+}
+function openPages() {
+  if (busyConfig()) return;
+  $("#picker").hidden = true;
+  pagesShown = "";
+  fillPages();
+  $("#pages").dataset.pid = state.doc.active;
+  $("#pages").hidden = false;
 }
 const barKey = (title, onclick, ...inside) => el("button", { title, onclick }, ...inside);
 const touchKey = (name) => () => sendWs({ touch: name });
@@ -64,6 +86,27 @@ function edges() {
   mid.onscroll = edges;
   window.addEventListener("resize", edges);
   // Con il mouse: rotella verticale = scorrimento orizzontale.
+  // Pressione lunga e ferma: con due pagine l'altra, con di piu' si sceglie. Il tasto sotto il dito non parte.
+  let timer = null, from = null, turned = false;
+  const stop = () => { clearTimeout(timer); timer = null; };
+  mid.addEventListener("pointerdown", (e) => {
+    stop();
+    turned = false;
+    from = [e.clientX, e.clientY];
+    if (!state || !touch() || row || state.view.pages.length < 2) return;
+    timer = setTimeout(() => {
+      timer = null;
+      turned = true;
+      const pages = state.view.pages, next = 1 - state.view.page;
+      if (!$("#pages").hidden) $("#pages").hidden = true;
+      else if (pages.length > 2) openPages();
+      else { goPage(next); toast(pages[next].name); }
+    }, 500);
+  });
+  mid.addEventListener("pointermove", (e) => { if (timer && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 10) stop(); });
+  for (const name of ["pointerup", "pointercancel", "pointerleave", "scroll"]) mid.addEventListener(name, stop);
+  mid.addEventListener("click", (e) => { if (turned) { turned = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  mid.addEventListener("contextmenu", (e) => e.preventDefault());
   mid.addEventListener("wheel", (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) mid.scrollLeft += e.deltaY; }, { passive: true });
 }
 

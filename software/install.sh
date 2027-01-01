@@ -19,8 +19,8 @@ systemctl --user restart wireplumber 2>/dev/null || true
 sudo tee /etc/systemd/system/becockpit.service >/dev/null <<UNIT
 [Unit]
 Description=BeCockpit
-After=network-online.target
-Wants=network-online.target
+# Non aspetta la rete: la pulsantiera compare prima, i collegamenti arrivano da soli
+After=network.target
 
 [Service]
 User=$USER
@@ -34,6 +34,11 @@ Restart=on-failure
 [Install]
 WantedBy=multi-user.target
 UNIT
+# I pulsanti Riavvia e Spegni del configuratore: permesso solo per questi tre comandi.
+RULES="$(mktemp)"
+echo "$USER ALL=(root) NOPASSWD: /usr/bin/systemctl --no-block restart becockpit, /usr/bin/systemctl --no-block reboot, /usr/bin/systemctl --no-block poweroff" > "$RULES"
+if sudo visudo -cqf "$RULES"; then sudo install -m 440 -o root -g root "$RULES" /etc/sudoers.d/becockpit; fi
+rm -f "$RULES"
 sudo systemctl daemon-reload
 sudo systemctl enable becockpit
 sudo systemctl restart becockpit
@@ -47,6 +52,7 @@ if [ -n "$BROWSER" ]; then
     echo "(sleep 5; $BROWSER --kiosk --noerrdialogs --disable-infobars --password-store=basic http://localhost:8080) &" >> "$AUTOSTART"
 fi
 
+[ -x "$DIR/splash/installa.sh" ] && echo "Schermata d'avvio BeCockpit, senza desktop (facoltativa): $DIR/splash/installa.sh"
 sleep 2
 echo
 echo "PIN e token (in $DIR/data/config.json):"

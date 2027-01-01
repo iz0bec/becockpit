@@ -108,6 +108,12 @@ Da sapere:
 4. Alla fine compaiono un **PIN** e un **token**. Il token serve tra poco, sul Mac.
 5. Riavvia: la pulsantiera si apre a tutto schermo.
 
+**Schermata d'avvio BeCockpit (facoltativa).** All'accensione mostra il logo e poi direttamente la pulsantiera, senza il desktop del Raspberry:
+
+       splash/installa.sh
+
+Riscrive alcuni file d'avvio, dopo averne fatto una copia: non togliere la corrente mentre lavora. Poi riavvia. `splash/installa.sh --desktop` fa tornare il desktop, `splash/installa.sh --togli` rimette tutto come prima. Serve Raspberry Pi OS con desktop e accesso automatico.
+
 PIN e token sono come password: non pubblicarli e non metterli in una foto.
 
 ## 4. App per Mac

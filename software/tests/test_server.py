@@ -677,8 +677,15 @@ class Server(unittest.IsolatedAsyncioTestCase):
                 asyncio.get_running_loop().call_later(0.3, setattr, self, "app", command[2:])
             return "OK"
         deck.device.send = send
-        await asyncio.sleep(0.1)  # finisce la domanda gia' partita verso la S3 finta
+        # Il controllo riparte da capo: una risposta in ritardo della S3 finta farebbe credere che non ci sia un Mac.
+        old = [t for t in asyncio.all_tasks() if t.get_coro().__name__ == "watch_apps"]
+        for task in old:
+            task.cancel()
+        await asyncio.gather(*old, return_exceptions=True)
         deck.no_apps = None
+        watch = asyncio.create_task(deck.watch_apps())
+        self.addCleanup(watch.cancel)
+        await asyncio.sleep(0.1)
         return sent
 
     async def run_macro(self, steps, slot="0", during=None):
@@ -737,10 +744,13 @@ class Server(unittest.IsolatedAsyncioTestCase):
 
     async def test_touch_bar(self):
         deck, sent = self.deck, await self.fake_mac()
-        self.assertEqual(list(deck.state()["view"]["strip"]), ["k1", "k2", "k3", "k4", "k5"])  # senza tasti rapidi: quelli fisici
+        self.assertEqual(len(deck.state()["view"]["strip"]), 10)  # i profili pronti hanno gia' la barra piena
         self.assertEqual(deck.state()["view"]["keys"]["0"]["hint"], "cmd+c")
         doc = json.loads(json.dumps(deck.store.doc))
-        doc["profiles"]["base"]["keys"]["b2"] = {"label": "Salva", "type": "shortcut", "value": "cmd+s"}
+        keys = doc["profiles"]["base"]["keys"] = {s: k for s, k in doc["profiles"]["base"]["keys"].items() if s[0] != "b"}
+        await self.client.put("/api/profiles", json={**doc, "active": "base"})
+        self.assertEqual(list(deck.state()["view"]["strip"]), ["k1", "k2", "k3", "k4", "k5"])  # senza tasti rapidi: quelli fisici
+        keys["b2"] = {"label": "Salva", "type": "shortcut", "value": "cmd+s"}
         await self.client.put("/api/profiles", json={**doc, "active": "base"})
         self.assertEqual(list(deck.state()["view"]["strip"]), ["b2"])
         self.assertNotIn("hint", deck.store.doc["profiles"]["base"]["keys"]["b2"])  # il promemoria non si salva
@@ -762,6 +772,39 @@ class Server(unittest.IsolatedAsyncioTestCase):
                 break
         self.assertEqual(json.loads(deck.store.config_path.read_text())["bar_style"], "touch")
         await ws.close()
+
+    async def test_bars(self):
+        """Tasti rapidi aggiunti una volta sola, dai comandi del profilo, senza toccare quelli scelti dall'utente."""
+        import store
+        for profile in store.BARS.values():
+            self.assertLessEqual(len(profile), len(store.BAR_SLOTS))
+        ready = default_profiles("mac")["profiles"]
+        for pid, names in store.BARS.items():
+            self.assertEqual([ready[pid]["keys"][s]["label"] for s in store.BAR_SLOTS[:len(names)]], names, pid)
+        self.assertFalse(store.has_bar(ready["obs"]) or store.has_bar(ready["wirecast"]))
+        with tempfile.TemporaryDirectory() as folder:
+            old = default_profiles("mac")
+            old["profiles"]["app-uno"] = common_profile("Uno", "com.test.uno")
+            old["profiles"]["app-due"] = {**common_profile("Due", "com.test.due"), "keys": {"0": {"label": "A", "type": "text", "value": "a"}}}
+            for p in old["profiles"].values():
+                p["keys"] = {s: k for s, k in p["keys"].items() if s not in store.BAR_SLOTS}
+            mine = old["profiles"]["iterm"]["keys"]["b3"] = {"label": "Mio", "type": "text", "value": "x"}
+            old["profiles"]["word"]["keys"]["5"]["value"] = "ctrl+g"  # Grassetto corretto dall'utente
+            before = json.loads(json.dumps(old))
+            Path(folder, "profiles.json").write_text(json.dumps(old))
+            new = Store(folder).doc["profiles"]
+            for pid, p in before["profiles"].items():  # i tasti di prima restano identici
+                self.assertEqual({s: new[pid]["keys"][s] for s in p["keys"]}, p["keys"], pid)
+            bar = lambda pid: [s for s in new[pid]["keys"] if s in store.BAR_SLOTS]
+            self.assertEqual((bar("iterm"), new["iterm"]["keys"]["b3"], new["word"]["keys"]["b1"]["value"]), (["b3"], mine, "ctrl+g"))
+            self.assertEqual([len(bar(p)) for p in ("app-uno", "app-due", "obs", "base")], [10, 0, 0, 10])
+            self.assertTrue(Path(folder, "profiles.prima-della-barra.json").exists())
+            doc = json.loads(Path(folder, "profiles.json").read_text())
+            doc["profiles"]["word"]["keys"].pop("b1")
+            for s in store.BAR_SLOTS:
+                doc["profiles"]["word"]["keys"].pop(s, None)
+            Path(folder, "profiles.json").write_text(json.dumps(doc))
+            self.assertFalse(store.has_bar(Store(folder).doc["profiles"]["word"]))  # tolti dall'utente: non tornano
 
     async def test_models(self):
         """Profilo per un programma nuovo: modello scelto piu' i comandi comuni; tutti validi con le due tastiere."""
@@ -835,6 +878,54 @@ class Server(unittest.IsolatedAsyncioTestCase):
                 first.save_config()
                 self.assertEqual(store.Store(folder).config["device_host"], "10.0.0.9")
         self.assertFalse(deck_app.allowed_host("mio-mac.local:8080"))
+
+    async def test_power(self):
+        """Riavvia e spegni: solo tre comandi fissi, solo sul Raspberry, mai senza autorizzazione."""
+        ran, code = [], 0
+
+        async def systemctl(*args):
+            ran.append(args)
+            return code
+        old = deck_app.systemctl, deck_app.can_power
+        self.addCleanup(lambda: (setattr(deck_app, "systemctl", old[0]), setattr(deck_app, "can_power", old[1])))
+        deck_app.systemctl = systemctl
+        ask = lambda action: self.client.post("/api/power", json={"action": action})
+        self.assertFalse(self.deck.state()["can_power"])
+        self.assertEqual((await ask("reboot")).status, 400)  # non e' un Raspberry
+        deck_app.can_power = lambda: True
+        self.assertTrue(self.deck.state()["can_power"])
+        for bad in ("halt", "", None, ["reboot"], "reboot; ls"):
+            self.assertEqual((await ask(bad)).status, 400)
+        self.assertEqual(ran, [])
+        for action in ("restart", "reboot", "poweroff"):
+            self.assertEqual((await ask(action)).status, 200)
+        self.assertEqual(ran, [("restart", "becockpit"), ("reboot",), ("poweroff",)])
+        code = -15  # il riavvio della pulsantiera ferma anche il comando: non e' un errore
+        self.assertEqual((await ask("restart")).status, 200)
+        code = 1
+        self.assertEqual((await ask("reboot")).status, 400)
+        real = deck_app.authorized
+        self.addCleanup(setattr, deck_app, "authorized", real)
+        deck_app.authorized = lambda *a: False
+        ran.clear()
+        self.assertEqual(((await ask("poweroff")).status, ran), (401, []))
+
+    async def test_profile_icons(self):
+        """Ogni profilo pronto ha un'icona sua, presente nel set; l'utente puo' cambiarla."""
+        js = (Path(deck_app.__file__).parent / "web" / "icons.js").read_text("utf-8")
+        for name in {*deck_app.PROFILE_ICONS.values(), *deck_app.APP_ICONS.values()}:
+            self.assertIn(f'"{name}": "M', js)
+        ready = self.deck.state()["profile_icons"]
+        self.assertEqual(set(ready), set(self.deck.store.doc["profiles"]))
+        self.assertEqual(len(set(ready.values())), len(ready))
+        self.assertEqual(deck_app.profile_icon("app-x", {"app": "com.apple.TextEdit"}), "svg:righetesto")
+        self.assertEqual(deck_app.profile_icon("app-org-xbmc-kodi", {"app": deck_app.TEMPLATES["kodi"]["app"]}), ready["kodi"])
+        self.assertEqual(deck_app.profile_icon("p1", {}), "")
+        doc = json.loads(json.dumps(self.deck.store.doc))
+        for icon, status in (("svg:razzo", 200), (3, 400), ("x" * 31, 400)):
+            doc["profiles"]["word"]["icon"] = icon
+            self.assertEqual((await self.client.put("/api/profiles", json=doc)).status, status)
+        self.assertEqual(self.deck.store.doc["profiles"]["word"]["icon"], "svg:razzo")
 
     async def test_icons(self):
         """Icone personali: solo PNG vere, tolte solo se inutilizzate, dentro il file esportato."""

@@ -38,7 +38,15 @@ Da sinistra:
 
 **Touch bar o dock.** Per passare alla dock, con le sole pagine: **‹** e poi **Dock**. Per tornare indietro, il pulsante a destra della dock. Nelle impostazioni si sceglie anche se tenere la barra in basso o in alto.
 
-**Tasti rapidi.** Nel configuratore sono i posti da "Barra 1" a "Barra 16", diversi per ogni profilo. Se sono vuoti, la barra mostra i tasti fisici da 1 a 5.
+**Tasti rapidi.** I profili pronti li hanno già, da 6 a 12 comandi tra i più usati. Non ci sono in OBS e Wirecast, per non andare in onda per sbaglio mentre scorri: lì la barra mostra i tasti fisici da 1 a 5.
+
+**Scorrere.** Se i tasti non ci stanno tutti, il bordo della parte centrale sfuma. Trascina il dito sulle icone, a sinistra o a destra. I lati restano fermi. Un tocco breve preme il tasto.
+
+**Cambiare pagina.** Tocca la pagina che vuoi, oppure tieni premuto mezzo secondo, senza muovere il dito, su un punto qualsiasi della parte centrale. Se le pagine sono due passi all'altra; se sono di più si apre la scelta. Il tasto sotto il dito non parte.
+
+**Nome delle pagine.** Nella scelta tocca **Rinomina questa**, oppure apri il configuratore: il nome è accanto all'elenco delle pagine. Poi **Salva**. Senza un nome si chiamano "Pagina 1", "Pagina 2" e così via.
+
+**Cambiarli.** Nel configuratore sono i posti da "Barra 1" a "Barra 16", diversi per ogni profilo.
 
 ## 3. Cambiare un tasto
 1. Tieni premuto ☰ per un secondo, oppure apri **Profili…** nell'app per Mac.
@@ -77,11 +85,16 @@ Da sapere:
 - Una macro non può avviare la diretta, cambiare profilo o chiamare un'altra macro.
 - **Non scrivere password** nei testi: i profili finiscono nei file e nelle copie.
 
-## 5. Le tue icone
+## 5. Le icone
+Nel configuratore puoi cambiare tre icone: **Icona del profilo**, **Icona della pagina** e **Icona del tasto**. Toccane una per aprire la scelta.
+
+Ci sono 193 disegni in 9 set: Comandi, Ufficio, Disegno e foto, 3D e CAD, Video, Musica, Riunioni, Web e computer, Simboli. Il decimo, **Le tue icone**, raccoglie le tue immagini.
+
+### Le tue icone
 ![Due tessere con icone personali](img/manuale-icone.png)
 
-1. Nel configuratore scegli un tasto e apri **Icona**.
-2. In fondo, sotto **Le tue icone**, premi **Carica PNG**. Puoi sceglierne più di una.
+1. Nel configuratore scegli un tasto e apri **Icona del tasto**.
+2. Tocca il set **Le tue icone** e premi **Carica PNG**. Puoi sceglierne più di una.
 3. Le icone restano nel tuo set, pronte per tutti i tasti.
 
 - Meglio quadrate e con lo sfondo trasparente. Vengono ridotte a 144 x 144 punti.
@@ -170,7 +183,46 @@ Gli stessi modelli sono nel configuratore, alla voce **➕ Profilo**.
 
 Un modello è un punto di partenza: ogni programma ha le sue scorciatoie. Provale e correggi quelle sbagliate.
 
+### Ordine dell'elenco
+In **☰** vengono prima i profili fissati con 📌 (massimo 8), poi tutti gli altri in ordine alfabetico.
+
+### Più profili per lo stesso programma
+Un profilo è una **raccolta di scorciatoie**. Lo stesso programma può averne più di una: per esempio "Word" per le lettere e "Word tesi" per i testi lunghi, tutte e due collegate a Word. La pulsantiera non cambia mai raccolta da sola.
+
+Ogni raccolta ha fino a 6 pagine. Se i comandi servono insieme, bastano le pagine; se servono per lavori diversi, meglio due raccolte.
+
+- Se stai già usando uno dei due, resta quello.
+- Se sei su un altro profilo, **"Passa a …"** propone il primo dell'elenco. L'altro si sceglie da **☰**.
+
+### Dove trovare altre scorciatoie
+Il posto più sicuro è **la barra dei menu del programma**: accanto a ogni comando c'è la scorciatoia giusta per la tua versione e la tua lingua. Per il resto:
+
+| Sito o app | Che cosa offre |
+|---|---|
+| [Apple](https://support.apple.com/it-it/102650) | scorciatoie ufficiali del Mac, in italiano, con rimandi a molte app Apple |
+| [KeyClu](https://sergii.tatarenkov.name/keyclu/support/) | app gratuita per Mac: mostra le scorciatoie del programma che hai davanti |
+| [DefKey](https://defkey.com/) | catalogo di oltre 2.400 programmi, in inglese |
+| [UseTheKeyboard](https://usethekeyboard.com/) | app per Mac, programmi Windows e siti, in inglese |
+| [KeyCombiner](https://keycombiner.com/collections/) | raccolte pubbliche con ricerca, in inglese |
+| [KeyMap](https://github.com/kumardeepak16/keymap) | oltre 60 app, Mac e Windows, dati aperti |
+| [Hotkys](https://github.com/solomkinmv/hotkys) | raccolta aperta, consultabile anche da Raycast |
+
+Sono siti di altri, visti il 01/01/2027: BeCockpit non ne controlla i contenuti. Una scorciatoia trovata lì può valere per un'altra versione o per la tastiera americana: provala su un documento di prova.
+
 ## 12. Due computer
 Con un ESP32 puoi comandare un secondo computer senza installare nulla. Il pulsante accanto a ☰ sceglie chi riceve i tasti. Se il computer in uso non risponde da 10 secondi e l'altro sì, si passa all'altro.
 
 Al secondo computer arrivano solo tasti e testo: niente programma attivo, apertura di programmi o valori veri. Quando comandi un PC Windows, i tasti che non funzionano appaiono spenti e ☰ dice quali profili vanno bene. Leggi anche [che cosa funziona e che cosa no](USO-SU-PC.md).
+
+## 13. Riavviare o spegnere il Raspberry
+Tieni premuto **☰** per un secondo e scorri fino a **Riavvia o spegni**. Ogni pulsante chiede conferma.
+
+| Pulsante | Che cosa fa |
+|---|---|
+| **Riavvia pulsantiera** | riavvia solo il programma, in pochi secondi. Provalo per primo se qualcosa si blocca |
+| **Riavvia Raspberry** | riavvia tutto il dispositivo, in uno o due minuti |
+| **Spegni Raspberry** | da usare prima di togliere la corrente. Aspetta che la spia verde smetta di lampeggiare |
+
+Per riaccenderlo dopo lo spegnimento, stacca e riattacca l'alimentazione. Non togliere la corrente a dispositivo acceso: la microSD può rovinarsi.
+
+I pulsanti compaiono solo con il Raspberry. Se premendoli esce "Il Raspberry non lo permette", esegui di nuovo `install.sh`. Con Docker il server si riavvia dal Mac.

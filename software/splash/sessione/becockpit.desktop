@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=BeCockpit
+Comment=Solo la pulsantiera, a schermo intero
+Exec=/usr/local/bin/becockpit-sessione

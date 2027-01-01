@@ -1,0 +1,76 @@
+# Copyright (C) 2026 Bartolomeo SANTORO IZ0BEC
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Schermata d'avvio: logo, slogan e una touch bar che si accende con l'avanzamento.
+# Le immagini sono disegnate per 1024x600 e si adattano allo schermo.
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+W = Window.GetWidth();
+H = Window.GetHeight();
+S = H / 600;
+if (W / 1024 < S) S = W / 1024;
+KEYS = 9;
+STEP = 64;
+
+fun load(name) {
+  local.picture = Image(name);
+  return picture.Scale(picture.GetWidth() * S, picture.GetHeight() * S);
+}
+
+fun place(picture, x, y, z) {
+  local.item = Sprite(picture);
+  item.SetPosition(W / 2 + x * S - picture.GetWidth() / 2, H / 2 + y * S - picture.GetHeight() / 2, z);
+  return item;
+}
+
+mode = Plymouth.GetMode();
+logo = place(load("logo.png"), 0, -115, 1);
+name = place(load("nome.png"), 0, 35, 1);
+if (mode == "shutdown") text = place(load("spengo.png"), 0, 90, 1);
+else if (mode == "reboot") text = place(load("riavvio.png"), 0, 90, 1);
+else text = place(load("slogan.png"), 0, 90, 1);
+
+key_off = load("tasto.png");
+key_on = load("acceso.png");
+for (i = 0; i < KEYS; i++) {
+  off[i] = place(key_off, (i - (KEYS - 1) / 2) * STEP, 180, 1);
+  on[i] = place(key_on, (i - (KEYS - 1) / 2) * STEP, 180, 2);
+  on[i].SetOpacity(0);
+  light[i] = 0;
+}
+
+target = 0;
+fun progress_callback(time, progress) {
+  target = progress * KEYS;
+}
+
+# Allo spegnimento i tasti partono accesi e si spengono uno alla volta.
+closing = 0;
+if (mode == "shutdown" || mode == "reboot") {
+  closing = 1;
+  target = KEYS;
+  for (i = 0; i < KEYS; i++) light[i] = 1;
+}
+
+fun refresh_callback() {
+  if (closing && target > 0) target = target - 0.08;
+  for (i = 0; i < KEYS; i++) {
+    want = target - i;
+    if (want > 1) want = 1;
+    if (want < 0) want = 0;
+    light[i] = light[i] + (want - light[i]) * 0.12;
+    on[i].SetOpacity(light[i]);
+  }
+}
+
+Plymouth.SetBootProgressFunction(progress_callback);
+Plymouth.SetRefreshFunction(refresh_callback);
+
+# Messaggi del sistema (per esempio il controllo del disco), in piccolo.
+note = Sprite();
+fun message_callback(words) {
+  line = Image.Text(words, 0.6, 0.6, 0.65);
+  note.SetImage(line);
+  note.SetPosition(W / 2 - line.GetWidth() / 2, H * 0.93, 3);
+}
+Plymouth.SetUpdateStatusFunction(message_callback);
+Plymouth.SetMessageFunction(message_callback);

@@ -1,0 +1,11 @@
+# Sessione BeCockpit: sfondo, schermo e pulsantiera. Se il browser si chiude, riparte.
+swaybg -m fit -c 000000 -i /usr/local/share/becockpit/sfondo.png &
+kanshi &
+(
+  BROWSER="$(command -v chromium || command -v chromium-browser)"
+  until curl -s -o /dev/null -m 2 http://localhost:8080/; do sleep 0.3; done
+  while :; do
+    "$BROWSER" --kiosk --noerrdialogs --disable-infobars --password-store=basic --force-dark-mode http://localhost:8080
+    sleep 1
+  done
+) &

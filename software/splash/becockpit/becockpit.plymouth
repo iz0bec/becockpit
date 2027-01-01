@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=BeCockpit
+Description=BeCockpit, di Bartolomeo SANTORO IZ0BEC
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/becockpit
+ScriptFile=/usr/share/plymouth/themes/becockpit/becockpit.script
