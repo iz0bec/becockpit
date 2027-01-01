@@ -218,6 +218,8 @@ Prova un solo tasto prima di saldare gli altri. Le funzioni si scelgono nel conf
 
 **Raspberry:** dalla cartella `becockpit`, `git pull` e poi `cd software && ./install.sh`. Profili, PIN e token restano.
 
+**Pulsante per aggiornare il sistema del Raspberry:** chi installa da zero ce l'ha già. Chi aggiorna con un tocco lo prepara una volta sola: dalla cartella `software`, `./sistema/installa.sh` (per toglierlo, `--togli`).
+
 **Docker:** dalla cartella `becockpit`, `git pull` e poi `cd software && docker compose up -d --build`. Profili, PIN e token restano.
 
 **App per Mac:** scarica la versione nuova e sostituisci quella vecchia. Con l'app scaricata, macOS può chiedere di nuovo il permesso Accessibilità: se i tasti non partono, in Privacy e sicurezza > Accessibilità togli BeCockpit dall'elenco e aggiungilo di nuovo.

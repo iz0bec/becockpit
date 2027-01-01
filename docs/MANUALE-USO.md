@@ -160,7 +160,21 @@ Le scorciatoie degli altri profili pronti sono **in gran parte da provare**: se 
 | Browser | Firefox, Safari, Chrome, Opera |
 | Sistema | Finder, iTerm |
 
-Premiere Pro, After Effects e Lightroom sono nella libreria del configuratore, da aggiungere tasto per tasto.
+### Nella libreria, da aggiungere con un tocco
+Questi non compaiono da soli, per non riempirti l'elenco. Quando apri il programma sul Mac tocca **＋ Profilo per …**: arriva quello già fatto. Oppure, nel configuratore, **➕ Profilo > Pronto: …**
+
+| Tipo | Programmi |
+|---|---|
+| Suite ArtCraft | DeckCraft, WordCraft, GridCraft, DesignCraft, FigCraft, FilmCraft, EffectCraft, LightCraft, AniCraft, SoundCraft, PdfCraft, TextureCraft, MaterialCraft, StencilCraft |
+| Altri programmi "Craft" | MailCraft, ShapeCraft, PCBCraft, ConstructCraft |
+| Utilità del Mac | Vorssaint, Raycast |
+| Adobe | Premiere Pro, After Effects, Lightroom |
+
+Le scorciatoie dei programmi "Craft" e di Vorssaint sono state lette nei programmi stessi o nei loro sorgenti, versioni di gennaio 2027. Non sono ancora state provate una per una.
+
+**Vorssaint:** molte sue scorciatoie sono spente finché non le accendi nelle impostazioni di Vorssaint. Se un tasto non fa niente, guarda prima lì. Se ne hai cambiata una, cambiala anche nel tasto.
+
+**Raycast:** i tasti della pagina Comandi aprono Raycast con ⌘Spazio, scrivono il nome del comando e premono Invio. Se lo apri con un'altra combinazione, cambiala nei tasti. Serve Raycast in inglese.
 
 Le scorciatoie di Word, Excel, PowerPoint, Pages, Numbers e Keynote vengono dalle guide di Microsoft e Apple. Come quasi tutte le altre, **non sono ancora state provate nei programmi**.
 
@@ -188,7 +202,9 @@ Gli stessi modelli sono nel configuratore, alla voce **➕ Profilo**.
 Un modello è un punto di partenza: ogni programma ha le sue scorciatoie. Provale e correggi quelle sbagliate.
 
 ### Ordine dell'elenco
-In **☰** vengono prima i profili fissati con 📌 (massimo 8), poi tutti gli altri in ordine alfabetico.
+In **☰** tocca un profilo per usarlo. **Tienilo premuto mezzo secondo** per passare anche al suo programma sul Mac: se è aperto viene davanti, se è chiuso si apre.
+
+Vengono prima i profili fissati con 📌 (massimo 8), poi tutti gli altri in ordine alfabetico.
 
 ### Più profili per lo stesso programma
 Un profilo è una **raccolta di scorciatoie**. Lo stesso programma può averne più di una: per esempio "Word" per le lettere e "Word tesi" per i testi lunghi, tutte e due collegate a Word. La pulsantiera non cambia mai raccolta da sola.
@@ -254,6 +270,16 @@ Non togliere la corrente mentre aggiorna. Durante una registrazione o una dirett
 
 Tieni premuto **☰** e scorri fino ad **Aggiornamenti** per vedere la versione installata o premere **Controlla ora**.
 
+### Aggiornare il sistema del Raspberry
+È un'altra cosa: riguarda Raspberry Pi OS, cioè sicurezza, browser e Bluetooth. Nella configurazione, **Aggiornamento del sistema > Controlla ora**, poi **Installa**. Da terminale: `becockpit sistema`.
+
+- Cerca da solo una volta a settimana, ma **non installa mai da solo**.
+- Prima controlla alimentazione, spazio e disco, e salva una copia di profili e impostazioni. Se qualcosa non va, si ferma senza toccare niente.
+- Dura da pochi minuti a mezz'ora. Puoi chiudere la pagina: il Raspberry va avanti da solo. **Non togliere la corrente** e non farlo durante una diretta.
+- Alla fine controlla che BeCockpit risponda, e dice se serve un riavvio. Se si è interrotto, riprova: riparte da dove era rimasto.
+- A differenza di BeCockpit, il sistema **non torna da solo alla versione di prima**. Ogni tanto fai una copia completa della microSD, con la scheda nel computer.
+- Con Docker questa sezione non c'è: il sistema è quello del computer che lo ospita.
+
 **Privacy.** Una volta al giorno BeCockpit chiede a GitHub il numero dell'ultima versione. Non invia nulla di tuo; come ogni sito, GitHub vede il tuo indirizzo Internet. Per spegnere il controllo: Impostazioni > **Avviso di nuove versioni**, e nel menu dell'app **Avvisa delle nuove versioni**.
 
 ## 15. Dal terminale (facoltativo)
@@ -284,12 +310,19 @@ Poi scrivi `becockpit`: compare l'elenco. Con Docker si scrive sul computer dove
       becockpit schermo spegni         ferma la pagina sul display: senza schermo scalda di meno  [R]
       becockpit schermo accendi        la fa ripartire (succede anche al riavvio)      [R]
 
+      becockpit disco                  salute di microSD o SSD                         [R]
+      becockpit disco prova            la legge tutta, senza scrivere: alcuni minuti   [R]
+
       becockpit copie                  copie automatiche dei profili
       becockpit copie salva > FILE     scrive tutti i profili in un file
       becockpit copie ripristina NOME  torna a una copia
 
       becockpit aggiorna               cerca una versione nuova
       becockpit aggiorna installa      la installa
+      becockpit sistema                aggiornamenti di Raspberry Pi OS                [R]
+      becockpit sistema controlla      li cerca adesso                                 [R]
+      becockpit sistema installa       li installa, poi dice se serve un riavvio       [R]
+
       becockpit log                    ultimi messaggi (log segui: in diretta)
       becockpit riavvia                riavvia solo il programma
       becockpit riavvia raspberry      riavvia tutto                                   [R]
@@ -298,6 +331,7 @@ Poi scrivi `becockpit`: compare l'elenco. Con Docker si scrive sul computer dove
     [R] = solo sul Raspberry, non nel container
 
 - **Senza schermo, per entrare dal browser:** `becockpit pin` mostra indirizzo e PIN.
+- **Salute del disco:** `becockpit disco` controlla errori e spazio di microSD o SSD. Le microSD non dicono quanto sono consumate; gli SSD sì, con `sudo apt install smartmontools`. `becockpit disco prova` legge tutto il disco, senza scrivere: ci mette alcuni minuti.
 - PIN e token sono segreti: non incollarli in chat, email o richieste di aiuto. `becockpit stato` non li mostra mai.
 - I comandi che spengono, riavviano o cambiano qualcosa di importante chiedono conferma.
 - `becockpit wifi collega` interrompe il collegamento ssh: la pulsantiera passa all'altra rete.

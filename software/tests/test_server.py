@@ -958,7 +958,7 @@ class Server(unittest.IsolatedAsyncioTestCase):
         import store
         for profile in store.BARS.values():
             self.assertLessEqual(len(profile), len(store.BAR_SLOTS))
-        ready = default_profiles("mac")["profiles"]
+        ready = {**default_profiles("mac")["profiles"], **{pid.removeprefix("pronto-"): p for pid, p in store.ready_profiles().items()}}
         for pid, names in store.BARS.items():
             self.assertEqual([ready[pid]["keys"][s]["label"] for s in store.BAR_SLOTS[:len(names)]], names, pid)
         self.assertFalse(store.has_bar(ready["obs"]) or store.has_bar(ready["wirecast"]))
@@ -993,7 +993,10 @@ class Server(unittest.IsolatedAsyncioTestCase):
             validate(default_profiles("mac"), layout)
             validate({"active": "cad3d", "profiles": {m: store.model_profile("X", "com.x", m) for m in store.MODELS}}, layout)
         models = await (await self.client.get("/api/models")).json()
-        self.assertEqual(list(models), list(store.MODELS))
+        ready = [m for m in models if m.startswith("pronto-")]
+        self.assertEqual([m for m in models if m not in ready], list(store.MODELS))
+        self.assertEqual(set(ready), set(self.deck.state()["ready"]))
+        models = {m: p for m, p in models.items() if m not in ready}
         for name, model in models.items():
             labels = [k["label"] for p in [model, *model.get("pages", [])] for k in p["keys"].values()]
             self.assertLessEqual({"Nuovo", "Apri", "Salva", "Copia", "Incolla", "Annulla", "Stampa", "Esci"}, set(labels), name)
@@ -1058,6 +1061,75 @@ class Server(unittest.IsolatedAsyncioTestCase):
                 first.save_config()
                 self.assertEqual(store.Store(folder).config["device_host"], "10.0.0.9")
         self.assertFalse(deck_app.allowed_host("mio-mac.local:8080"))
+
+    async def test_library_profiles(self):
+        """Profili solo in libreria: non si aggiungono da soli, ma aprendo il programma arriva quello completo."""
+        import store
+        craft = [pid for pid, t in store.TEMPLATES.items() if not t.get("default", True) and "app" in t]
+        self.assertGreaterEqual(len(craft), 18)
+        self.assertFalse(set(craft) & set(default_profiles("mac")["profiles"]))
+        ready = store.ready_profiles()
+        for layout in ("it", "us"):
+            validate({"active": "pronto-deckcraft", "profiles": ready}, layout)
+        made = store.model_profile("DeckCraft", "ai.storyteller.deckcraft")
+        self.assertEqual((made["app"], made["page"], [p["name"] for p in made["pages"]]), ("ai.storyteller.deckcraft", "Crea", ["Presenta", "Altro"]))
+        self.assertEqual(deck_app.profile_icon("app-x", made), "svg:torta")
+        macro = next(k for p in ready["pronto-raycast"]["pages"] for k in p["keys"].values() if k["label"] == "Cerca file")
+        self.assertEqual((macro["type"], [s["type"] for s in macro["steps"]]), ("macro", ["shortcut", "wait", "text", "wait", "shortcut"]))
+        sound = ready["pronto-soundcraft"]["keys"]  # scorrendo la touch bar non si deve registrare
+        self.assertNotIn("Registra", [sound[s]["label"] for s in store.BAR_SLOTS if s in sound])
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertFalse(set(craft) & set(Store(folder).doc["profiles"]))
+
+    async def test_system_update(self):
+        """Aggiornamento del sistema: due comandi fissi, stato letto dal file, niente riavvii mentre installa."""
+        import sistema
+        from unittest import mock
+        ran, code = [], 0
+
+        async def systemctl(*args):
+            ran.append(args)
+            return code
+        ask = lambda action, path="/api/system": self.client.post(path, json={"action": action})
+        with tempfile.TemporaryDirectory() as folder:
+            file, boot = Path(folder) / "stato.json", Path(folder) / "boot"
+            boot.write_text("uno\n")
+            write = lambda **d: file.write_text(json.dumps({"action": "installa", "running": False, "ok": True, "count": 0, "security": 0, "reboot": False, "text": "x", "when": 1, "boot": "uno", **d}))
+            with mock.patch.multiple(sistema, FILE=file, BOOT=boot, PROGRAM=Path(folder) / "manca"), mock.patch.object(deck_app, "systemctl", systemctl), \
+                    mock.patch.object(deck_app, "can_power", lambda: True):
+                self.assertIsNone(self.deck.state()["system"])
+                self.assertEqual((await ask("install")).status, 400)  # non preparato
+                sistema.PROGRAM = boot
+                self.assertEqual(self.deck.state()["system"], {})
+                for bad in ("installa", "", None, ["install"], "install; ls"):
+                    self.assertEqual((await ask(bad)).status, 400)
+                self.assertEqual(ran, [])
+                self.assertEqual([(await ask(a)).status for a in ("check", "install")], [200, 200])
+                self.assertEqual(ran, [("start", "becockpit-sistema@controlla.service"), ("start", "becockpit-sistema@installa.service")])
+                write(running=True)
+                self.assertEqual((await ask("reboot", "/api/power")).status, 400)  # a meta' non si riavvia
+                write(running=True, boot="prima")  # e' mancata la corrente
+                found = (await (await self.client.get("/api/system")).json())["system"]
+                self.assertEqual((found["running"], found["ok"]), (False, False))
+                self.assertEqual((await ask("reboot", "/api/power")).status, 200)
+                code = 1
+                self.assertEqual((await ask("check")).status, 400)
+        self.assertIsNone(self.deck.state()["system"])  # fuori dal Raspberry
+
+    def test_disk_health(self):
+        """Salute del disco: SSD NVMe e SATA dal rapporto di smartctl, errori del kernel riconosciuti."""
+        import cli
+        nvme = {"smart_status": {"passed": True}, "nvme_smart_health_information_log": {"percentage_used": 3, "media_errors": 0}, "temperature": {"current": 41}, "power_on_time": {"hours": 120}}
+        lines, problems = cli.smart_lines(nvme)
+        self.assertEqual((dict(lines)["Usura"], problems), ("3% della vita prevista", []))
+        sata = {"smart_status": {"passed": False}, "ata_smart_attributes": {"table": [{"id": 231, "value": 7, "raw": {"value": 7}}, {"id": 197, "value": 100, "raw": {"value": 4}}]}}
+        lines, problems = cli.smart_lines(sata)
+        self.assertEqual((dict(lines)["Usura"], len(problems)), ("93% della vita prevista", 3))
+        self.assertEqual(cli.smart_lines({})[1], [])
+        for bad in ("blk_update_request: I/O error, dev mmcblk0, sector 1", "EXT4-fs error (device mmcblk0p2): x", "mmc0: Timeout waiting for hardware interrupt", "nvme nvme0: I/O 1 QID 2 timeout, reset controller"):
+            self.assertTrue(cli.DISK_ERRORS.search(bad), bad)
+        for good in ("mmcblk0: mmc0:0001 SPCC 14.6 GiB", "EXT4-fs (mmcblk0p2): mounted filesystem", "mmc0: new ultra high speed SDR104 SDHC card at address 0001"):
+            self.assertFalse(cli.DISK_ERRORS.search(good), good)
 
     async def test_power(self):
         """Riavvia e spegni: solo tre comandi fissi, solo sul Raspberry, mai senza autorizzazione."""

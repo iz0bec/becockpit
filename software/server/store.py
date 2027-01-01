@@ -56,7 +56,7 @@ def template_pages(pid, platform):
 
     def key(item):
         return {"label": item["name"], "icon": item["icon"], "color": template["color"],
-                "type": item.get("type", "shortcut"), "value": item[platform]}
+                "type": item.get("type", "shortcut"), "value": item[platform], **({"steps": [dict(s) for s in item["steps"]]} if "steps" in item else {})}
 
     return {"page": template["page"], "page_icon": template["page_icon"], "pages": [
         {"name": page["name"], "icon": page["icon"],
@@ -100,7 +100,8 @@ BARS = {
     "word": ["Grassetto", "Corsivo", "Sottolineato", "Elenco puntato", "A sinistra", "Al centro", *EDIT, "Cerca"],
     "excel": ["Somma", "Modifica cella", "Ricopia giù", "Filtro", "Formato celle", "Grassetto", *EDIT, "Trova"],
     "pages": ["Grassetto", "Corsivo", "Sottolineato", "Più piccolo", "Più grande", "Copia stile", "Incolla stile", *EDIT],
-    "numbers": ["Formula", "Modifica cella", "Riga sotto", "Colonna dopo", "Ordina", "Filtri", *EDIT, "Cerca"]}
+    "numbers": ["Formula", "Modifica cella", "Riga sotto", "Colonna dopo", "Ordina", "Filtri", *EDIT, "Cerca"],
+    **{pid: t["bar"] for pid, t in TEMPLATES.items() if "bar" in t}}
 
 
 def has_bar(profile):
@@ -144,7 +145,7 @@ def default_profiles(platform, only=None):
         # Final Cut e Logic esistono solo su Mac: senza tasti "win" il profilo si salta.
         if only is not None and pid not in only:
             continue
-        if not template.get("default", True) or any(platform not in item for item in template["keys"]):
+        if (only is None and not template.get("default", True)) or any(platform not in item for item in template["keys"]):
             continue
         keys = {str(i): {**key(item["name"], item["icon"][4:], item[platform], template["color"]),
                          "type": item.get("type", "shortcut")} for i, item in enumerate(template["keys"])}
@@ -254,8 +255,22 @@ MODELS = {"comuni": ("Solo comandi comuni", ""), "documento": ("Documenti", "wor
           "browser": ("Browser", "chrome"), "lettore": ("Musica e video", "vlc")}
 
 
+def ready_for(app):
+    """Profilo pronto che sta solo nella libreria ("default": false) per questo programma, oppure ""."""
+    return next((pid for pid, t in TEMPLATES.items() if app and t.get("app") == app), "")
+
+
+def ready_profiles():
+    """Profili pronti che non si aggiungono da soli: si scelgono dal configuratore."""
+    wanted = [pid for pid, t in TEMPLATES.items() if not t.get("default", True)]
+    return {f"pronto-{pid}": {**default_profiles("mac", [pid])["profiles"][pid], **({"app": TEMPLATES[pid]["app"]} if "app" in TEMPLATES[pid] else {})} for pid in wanted}
+
+
 def model_profile(name, app, model="comuni"):
     """Profilo per un programma nuovo: le pagine del modello, piu' una pagina con i comandi comuni a tutti."""
+    if ready_for(app):  # c'e' gia' quello fatto apposta
+        pid = ready_for(app)
+        return {**default_profiles("mac", [pid])["profiles"][pid], "name": name, "app": app}
     if model not in MODELS:
         raise ValueError("modello sconosciuto")
     common = common_profile(name, app)
@@ -360,7 +375,7 @@ class Store:
 
     def add_new_templates(self, folder):
         """Aggiunge i profili pronti arrivati con un aggiornamento; quelli cancellati dall'utente non tornano."""
-        new = set(TEMPLATES) - set(self.config.get("templates", FIRST_TEMPLATES)) - set(self.doc["profiles"])
+        new = {pid for pid, t in TEMPLATES.items() if t.get("default", True)} - set(self.config.get("templates", FIRST_TEMPLATES)) - set(self.doc["profiles"])
         found = default_profiles(self.config["platform"], new)["profiles"]
         found.pop("base")
         # Il profilo di partenza creato dalla pulsantiera, se nessuno l'ha toccato, lascia il posto a quello pronto.

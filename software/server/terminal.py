@@ -14,11 +14,12 @@ ALLOWED = {
     "collegamento": "", "collegamento auto": "", "collegamento rete": "", "collegamento bluetooth": "Usare solo il Bluetooth verso il Mac?",
     "c3": "", "c3 accendi": "", "c3 spegni": "", "c3 abbina": "", "c3 dimentica": "Dimenticare tutti i computer abbinati al C3?",
     "schermo": "", "schermo accendi": "", "schermo spegni": "Fermare la pagina sul display? Per riaverla serve un altro dispositivo, o un riavvio.",
-    "copie": "", "aggiorna": "", "aggiorna installa": "Installare la versione nuova? Il Cockpit si riavvia.", "log": "",
+    "disco": "", "ssd": "", "copie": "", "aggiorna": "", "aggiorna installa": "Installare la versione nuova? Il Cockpit si riavvia.", "log": "",
+    "sistema": "", "sistema controlla": "", "sistema installa": "Aggiornare il sistema? Non togliere la corrente finché non ha finito.",
     "riavvia": "Riavviare il programma? Torna in pochi secondi.", "riavvia raspberry": "Riavviare il Raspberry?",
     "spegni": "Spegnere il Raspberry? Per riaccenderlo dovrai andare al dispositivo.",
 }
-ONLY_SSH = ("token", "pin", "wifi collega", "bluetooth abbina", "copie salva", "log segui", "bash")
+ONLY_SSH = ("token", "pin", "wifi collega", "bluetooth abbina", "disco prova", "ssd prova", "copie salva", "log segui", "bash")
 CLEAN = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|[^\n\t\x20-\x7e\u00a0-\uffff]")
 LIMIT, PATIENCE = 40_000, 75
 busy = asyncio.Lock()

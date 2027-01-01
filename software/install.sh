@@ -39,6 +39,7 @@ RULES="$(mktemp)"
 echo "$USER ALL=(root) NOPASSWD: /usr/bin/systemctl --no-block restart becockpit, /usr/bin/systemctl --no-block reboot, /usr/bin/systemctl --no-block poweroff" > "$RULES"
 if sudo visudo -cqf "$RULES"; then sudo install -m 440 -o root -g root "$RULES" /etc/sudoers.d/becockpit; fi
 rm -f "$RULES"
+"$DIR/sistema/installa.sh"
 sudo systemctl daemon-reload
 sudo systemctl enable becockpit
 sudo systemctl restart becockpit

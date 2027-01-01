@@ -1,0 +1,82 @@
+#!/bin/bash
+# Copyright (C) 2026 Bartolomeo SANTORO IZ0BEC
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Aggiorna Raspberry Pi OS. Lo lancia systemd come root (becockpit-sistema@.service), mai la pagina web:
+# cosi' va avanti anche se si chiude la pagina o cade la rete. Uso: becockpit-sistema controlla | installa
+# Non toglie mai pacchetti, tiene le configurazioni esistenti e non riavvia da solo.
+set -uo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C.UTF-8 DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l APT_LISTCHANGES_FRONTEND=none
+ACTION="${1:-}"; DIR=/var/lib/becockpit-sistema; LOG="$DIR/ultimo.log"; COUNT=0; SAFE=0; REBOOT=0; DONE=0
+case "$ACTION" in controlla|installa) ;; *) echo "Uso: becockpit-sistema controlla | installa"; exit 2;; esac
+install -d -m 755 "$DIR"
+exec 9> /run/becockpit-sistema.lock
+flock -n 9 || { echo "Un controllo o un aggiornamento è già in corso"; exit 0; }
+
+state() {  # state in_corso riuscito "testo"
+  python3 -I - "$DIR/stato.json" "$ACTION" "$1" "$2" "$COUNT" "$SAFE" "$REBOOT" "$3" <<'PY'
+import json, os, sys, time
+path, action, running, ok, count, security, reboot, text = sys.argv[1:]
+boot = open("/proc/sys/kernel/random/boot_id").read().strip()
+data = {"action": action, "running": running == "1", "ok": ok == "1", "count": int(count), "security": int(security),
+        "reboot": reboot == "1", "text": text, "when": int(time.time()), "boot": boot}
+with open(path + ".nuovo", "w", encoding="utf-8") as file:
+    json.dump(data, file, ensure_ascii=False)
+os.chmod(path + ".nuovo", 0o644)
+os.replace(path + ".nuovo", path)
+PY
+  echo "$3"
+}
+fail() { DONE=1; state 0 0 "$1"; exit 1; }
+trap '[ "$DONE" = 1 ] || state 0 0 "Interrotto. Riprova: riparte da dove era rimasto."' EXIT
+trap 'exit 1' TERM INT
+apt() { apt-get -o DPkg::Lock::Timeout=120 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "$@" >> "$LOG" 2>&1 < /dev/null; }
+pending() {  # quanti aggiornamenti, e quanti di sicurezza
+  local list; list="$(apt-get -s --with-new-pkgs upgrade 2>/dev/null | grep '^Inst ' || true)"
+  COUNT=$(grep -c . <<< "$list"); SAFE=$(grep -ci 'security' <<< "$list")
+}
+need_reboot() {
+  local running newest; running="$(uname -r)"
+  newest="$(ls /lib/modules 2>/dev/null | grep -F -- "${running##*-}" | sort -V | tail -1)"
+  [ -e /run/reboot-required ] || { [ -n "$newest" ] && [ "$newest" != "$running" ]; }
+}
+free_mb() { df --output=avail -m "$1" 2>/dev/null | tail -1 | tr -d ' '; }
+: > "$LOG"; chmod 644 "$LOG"
+
+if [ "$ACTION" = installa ]; then
+  state 1 0 "Controllo alimentazione, spazio e disco"
+  if command -v vcgencmd > /dev/null; then
+    power="$(vcgencmd get_throttled | cut -d= -f2)"
+    [ $(( ${power:-0} & 0x5 )) -eq 0 ] || fail "Alimentazione insufficiente: serve un alimentatore da 5 V e 5 A. Non ho toccato niente."
+  fi
+  [ "$(free_mb /)" -ge 1500 ] || fail "Serve almeno 1,5 GB libero. Non ho toccato niente."
+  [ ! -d /boot/firmware ] || [ "$(free_mb /boot/firmware)" -ge 100 ] || fail "Poco spazio nella partizione di avvio. Non ho toccato niente."
+  errors="$(cat "/sys/fs/ext4/$(basename "$(findmnt -no SOURCE /)")/errors_count" 2>/dev/null)"
+  [ "${errors:-0}" = 0 ] || fail "Il disco ha registrato errori: becockpit disco. Non ho toccato niente."
+  if [ -d "${BECOCKPIT_DATA:-}" ]; then
+    state 1 0 "Salvo una copia di profili e impostazioni"
+    ( umask 077; tar -C "$BECOCKPIT_DATA" -czf "$DIR/dati.tar.gz.nuovo" . 2>> "$LOG" && mv "$DIR/dati.tar.gz.nuovo" "$DIR/dati.tar.gz" ) || fail "Non riesco a salvare la copia dei profili. Non ho toccato niente."
+  fi
+  dpkg --configure -a >> "$LOG" 2>&1 < /dev/null || fail "C'è un aggiornamento rimasto a metà che non si chiude da solo: $LOG"
+fi
+
+state 1 0 "Cerco gli aggiornamenti"
+apt -o APT::Update::Error-Mode=any update || fail "Non riesco a cercare gli aggiornamenti: controlla la rete e riprova."
+pending
+if [ "$ACTION" = installa ] && [ "$COUNT" -gt 0 ]; then
+  total=$COUNT
+  state 1 0 "Scarico $total aggiornamenti"
+  apt -y --with-new-pkgs --download-only upgrade || fail "Scaricamento non riuscito: la rete è caduta? Non ho installato niente."
+  state 1 0 "Installo $total aggiornamenti: non togliere la corrente"
+  apt -y --with-new-pkgs upgrade || fail "L'installazione si è fermata. Riprova; se non basta: $LOG"
+  apt-get clean; sync
+  pending; need_reboot && REBOOT=1
+  if systemctl is-enabled --quiet becockpit 2>/dev/null; then
+    state 1 0 "Controllo che BeCockpit risponda"
+    for _ in $(seq 30); do curl -fs -m 3 -o /dev/null http://127.0.0.1:8080/ && answer=1 && break; sleep 1; done
+    [ "${answer:-0}" = 1 ] || fail "$total aggiornamenti installati, ma BeCockpit non risponde: becockpit log"
+  fi
+  DONE=1; state 0 1 "$total aggiornamenti installati.$([ $REBOOT = 1 ] && echo " Per completarli serve un riavvio.")"
+  exit 0
+fi
+need_reboot && REBOOT=1
+DONE=1; state 0 1 "$([ "$COUNT" -gt 0 ] && echo "$COUNT aggiornamenti disponibili" || echo "Il sistema è aggiornato").$([ $REBOOT = 1 ] && echo " C'è un riavvio in sospeso.")"

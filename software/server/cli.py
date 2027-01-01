@@ -16,6 +16,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+import sistema
+
 PORT = int(os.environ.get("BECOCKPIT_PORT", 8080))
 ASKED = os.environ.get("BECOCKPIT_YES") == "1"  # confermato nella pagina web (terminal.py)
 CONTAINER = os.environ.get("BECOCKPIT_CONTAINER") == "1"
@@ -43,12 +45,19 @@ HELP = """BeCockpit, comandi dal terminale
   becockpit schermo spegni         ferma la pagina sul display: senza schermo scalda di meno  [R]
   becockpit schermo accendi        la fa ripartire (succede anche al riavvio)      [R]
 
+  becockpit disco                  salute di microSD o SSD                         [R]
+  becockpit disco prova            la legge tutta, senza scrivere: alcuni minuti   [R]
+
   becockpit copie                  copie automatiche dei profili
   becockpit copie salva > FILE     scrive tutti i profili in un file
   becockpit copie ripristina NOME  torna a una copia
 
   becockpit aggiorna               cerca una versione nuova
   becockpit aggiorna installa      la installa
+  becockpit sistema                aggiornamenti di Raspberry Pi OS                [R]
+  becockpit sistema controlla      li cerca adesso                                 [R]
+  becockpit sistema installa       li installa, poi dice se serve un riavvio       [R]
+
   becockpit log                    ultimi messaggi (log segui: in diretta)
   becockpit riavvia                riavvia solo il programma
   becockpit riavvia raspberry      riavvia tutto                                   [R]
@@ -196,9 +205,137 @@ def status():
     if power:
         bits = int(power.split("=")[1], 16)
         show("Alimentazione", "buona" if not bits & 0x50005 else "INSUFFICIENTE adesso" if bits & 5 else "c'è stato un calo dall'accensione")
-    disk = shutil.disk_usage("/")
-    show("MicroSD", f"liberi {disk.free / 1e9:.1f} GB su {disk.total / 1e9:.0f}")
+    try:
+        kind, lines, problems = disk_report()
+        show(kind, "DA CONTROLLARE: becockpit disco" if problems else f"nessun errore, {lines[1][1]}")
+    except Stop as exc:
+        show("Disco", exc)
+    show("Sistema", system_text(sistema.read()))
     show("Acceso da", uptime())
+
+
+DISK_ERRORS = re.compile(r"I/O error|EXT4-fs (error|warning)|critical (medium|target) error|mmc\d+: .*(error|timeout|timed out)|nvme\S* .*(timeout|reset controller)", re.I)
+
+
+def smart_lines(data):
+    """Righe e problemi dal rapporto di smartctl (JSON): gli SSD dicono la loro usura, le microSD no."""
+    lines, problems = [], []
+    passed = (data.get("smart_status") or {}).get("passed")
+    if passed is None:
+        return [("Salute", "questo SSD, collegato così, non la comunica")], []
+    lines.append(("Salute", "buona, secondo l'SSD" if passed else "l'SSD segnala un GUASTO"))
+    if not passed:
+        problems.append("L'SSD dice che si sta guastando")
+    nvme = data.get("nvme_smart_health_information_log") or {}
+    table = {a["id"]: a for a in (data.get("ata_smart_attributes") or {}).get("table", [])}
+    used = nvme.get("percentage_used")
+    if used is None:  # SATA: la vita che resta e' il valore normalizzato, con numeri diversi secondo la marca
+        left = next((table[i]["value"] for i in (231, 233, 177) if i in table and table[i]["value"] <= 100), None)
+        used = None if left is None else 100 - left
+    if used is not None:
+        lines.append(("Usura", f"{used}% della vita prevista"))
+        if used >= 90:
+            problems.append("L'SSD è quasi a fine vita")
+    bad = nvme.get("media_errors") or sum(table[i]["raw"]["value"] for i in (197, 198) if i in table)
+    if bad:
+        problems.append(f"L'SSD ha {bad} errori di lettura")
+    heat = (data.get("temperature") or {}).get("current")
+    if heat is not None:
+        lines.append(("Temperatura", f"{heat} °C"))
+    hours = (data.get("power_on_time") or {}).get("hours")
+    if hours is not None:
+        lines.append(("Ore di lavoro", hours))
+    return lines, problems
+
+
+def root_disk():
+    """Partizione e disco da cui parte il sistema, per esempio mmcblk0p2 e mmcblk0."""
+    part = run("findmnt", "-no", "SOURCE", "/").removeprefix("/dev/")
+    name = run("lsblk", "-no", "PKNAME", f"/dev/{part}").split("\n")[0].strip() if part else ""
+    if not name:
+        raise Stop("non riesco a capire quale sia")
+    return part, name
+
+
+def disk_report():
+    """Tipo di disco, righe da mostrare (la seconda e' lo spazio) e problemi trovati. Legge soltanto."""
+    part, name = root_disk()
+    device, ext4 = Path(f"/sys/block/{name}/device"), Path(f"/sys/fs/ext4/{part}")
+
+    def read(path):
+        try:
+            return path.read_text().strip()
+        except OSError:
+            return ""
+    kind = "MicroSD" if name.startswith("mmcblk") else "SSD" if read(Path(f"/sys/block/{name}/queue/rotational")) == "0" else "Disco"
+    size, free = shutil.disk_usage("/").total, shutil.disk_usage("/").free
+    made = read(device / "date")
+    lines = [("Modello", (read(device / "name") or read(device / "model") or "sconosciuto") + (f", fabbricata {made}" if made else "")),
+             ("Spazio", f"liberi {free / 1e9:.1f} GB su {size / 1e9:.0f}")]
+    problems = ["È quasi piena"] if free < size * 0.1 else []
+    if "ro" in run("findmnt", "-no", "OPTIONS", "/").split(","):
+        problems.append("Si può solo leggere: di solito succede dopo un guasto")
+    count = read(ext4 / "errors_count")
+    lines.append(("Archivio file", "non controllabile" if not count else "nessun errore registrato" if count == "0" else f"{count} ERRORI registrati"))
+    if count not in ("", "0"):
+        problems.append("Il sistema ha registrato errori sui file")
+    messages = run("journalctl", "-k", "-b", "--no-pager", "-o", "cat")
+    bad = [line for line in messages.splitlines() if DISK_ERRORS.search(line)]
+    lines.append(("Dall'accensione", "messaggi non leggibili" if not messages else f"{len(bad)} ERRORI di lettura o scrittura" if bad else "nessun errore di lettura o scrittura"))
+    if bad:
+        problems.append("Ultimo errore: " + bad[-1][:110])
+    written = read(ext4 / "lifetime_write_kbytes")
+    if written:
+        lines.append(("Scritti finora", f"{int(written) / 1e6:.0f} GB, da quando è stata preparata"))
+    if kind == "MicroSD":
+        lines.append(("Usura", "le microSD non la comunicano: la si vede solo dagli errori"))
+    elif not shutil.which("smartctl", path="/usr/sbin:/usr/bin:/sbin"):
+        lines.append(("Usura", "per leggerla:  sudo apt install smartmontools"))
+    else:
+        try:
+            more, found = smart_lines(json.loads(run("sudo", *(["-n"] if ASKED else []), "smartctl", "-j", "-H", "-A", f"/dev/{name}") or "{}"))
+        except ValueError:
+            more, found = [("Salute", "non leggibile")], []
+        lines += more
+        problems += found
+    return kind, lines, problems
+
+
+def disk(action=""):
+    raspberry()
+    if action not in ("", "prova"):
+        raise Stop("Si usa:  becockpit disco [prova]")
+    kind, lines, problems = disk_report()
+    print(f"  {kind}")
+    for name, value in lines:
+        show(name, value)
+    if action:
+        problems += disk_trial()
+    print()
+    for problem in problems:
+        print("  ATTENZIONE:", problem)
+    print("  Fai subito una copia:  becockpit copie salva > profili.json  e prepara un disco nuovo." if problems else "  Nessun problema trovato.")
+    if problems:
+        raise Stop("Da controllare.")
+
+
+def disk_trial():
+    """Legge tutto il disco e confronta i file di sistema con gli originali. Non scrive niente."""
+    name, problems = root_disk()[1], []
+    print("\n  Leggo tutto il disco, alcuni minuti. Ctrl+C per fermare.", flush=True)
+    if subprocess.run(["sudo", "nice", "ionice", "-c3", "dd", f"if=/dev/{name}", "of=/dev/null", "bs=4M", "status=progress"]).returncode:
+        problems.append("La lettura si è fermata: una parte del disco non si legge, oppure l'hai interrotta")
+    print("  Confronto i file di sistema con gli originali.", flush=True)
+    found = subprocess.run(["sudo", "nice", "ionice", "-c3", "dpkg", "--verify"], capture_output=True, text=True).stdout.splitlines()
+    missing = [line.split()[-1] for line in found if line.startswith("missing")]
+    changed = [line.split()[-1] for line in found if not line.startswith("missing") and " c " not in line]
+    show("File mancanti", len(missing))
+    show("File diversi", len(changed))
+    for path in (missing + changed)[:12]:
+        print("   ", path)
+    if missing or changed:
+        print("  Non è per forza un guasto: alcuni li cambia Raspberry Pi OS.")
+    return problems
 
 
 def pin(action=""):
@@ -325,6 +462,49 @@ def update(action=""):
     print("  Avviato: fra un minuto controlla con  becockpit stato")
 
 
+def system_text(data):
+    if data is None:
+        return "da preparare: software/sistema/installa.sh"
+    if not data:
+        return "mai controllato: becockpit sistema controlla"
+    return ("IN CORSO: " if data["running"] else "") + data["text"] + (f" Di sicurezza: {data['security']}." if data["security"] and data["action"] == "controlla" else "") \
+        + time.strftime(" (%d/%m %H:%M)", time.localtime(data["when"]))
+
+
+def system(action=""):
+    """Aggiornamenti del sistema: il lavoro lo fa systemd, qui si puo' anche chiudere."""
+    raspberry()
+    names = {"": "", "controlla": "check", "installa": "install"}
+    if action not in names:
+        raise Stop("Si usa:  becockpit sistema [controlla | installa]")
+    if action:
+        if action == "installa":
+            sure("Aggiorno il sistema? Da pochi minuti a mezz'ora: non togliere la corrente.")
+        began = int(time.time())
+        call("/api/system", {"action": names[action]})
+        if ASKED and action == "installa":
+            return print("  Avviato, va avanti da solo. A che punto è:  becockpit sistema")
+        last = ""
+        while True:  # Ctrl+C ferma solo questo racconto, non l'aggiornamento
+            time.sleep(1)
+            data = sistema.read() or {}
+            if data.get("when", 0) < began and not data.get("running"):
+                if time.time() - began > 30:
+                    raise Stop("Non è partito. Guarda: journalctl -u 'becockpit-sistema@*'")
+                continue
+            if not data["running"]:
+                break
+            if data["text"] != last:
+                last = data["text"]
+                print("  …", last, flush=True)
+    data = sistema.read()
+    show("Sistema", system_text(data))
+    if data and not data["running"] and data["reboot"]:
+        show("Riavvio", "consigliato: becockpit riavvia raspberry")
+    elif data and not data["running"] and data["count"]:
+        show("Per installarli", "becockpit sistema installa")
+
+
 def log(action=""):
     raspberry()
     subprocess.run(["journalctl", "-u", "becockpit", "-n", "60", "--no-pager", "-o", "short", *(["-f"] if action == "segui" else [])])
@@ -334,6 +514,8 @@ def restart(what=""):
     raspberry()
     if what not in ("", "raspberry"):
         raise Stop("Si usa:  becockpit riavvia [raspberry]")
+    if sistema.busy():
+        raise Stop("Il sistema si sta aggiornando: aspetta che finisca.")
     if what:
         sure("Riavvio il Raspberry?")
     subprocess.run(["sudo", "/usr/bin/systemctl", "--no-block", *(["reboot"] if what else ["restart", "becockpit"])])
@@ -356,12 +538,15 @@ def bash(action=""):
 
 def off():
     raspberry()
+    if sistema.busy():
+        raise Stop("Il sistema si sta aggiornando: aspetta che finisca.")
     sure("Spengo il Raspberry? Per riaccenderlo serve il suo tasto, o staccare e riattaccare la corrente.")
     subprocess.run(["sudo", "/usr/bin/systemctl", "--no-block", "poweroff"])
 
 
 COMMANDS = {"stato": status, "pin": pin, "token": token, "wifi": wifi, "bluetooth": bluetooth, "collegamento": link, "c3": c3, "schermo": screen,
-            "copie": copies, "aggiorna": update, "log": log, "riavvia": restart, "spegni": off, "bash": bash}
+            "disco": disk, "ssd": disk, "microsd": disk,
+            "copie": copies, "aggiorna": update, "sistema": system, "log": log, "riavvia": restart, "spegni": off, "bash": bash}
 
 
 def main(words):

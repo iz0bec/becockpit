@@ -130,7 +130,33 @@ function away() {
 function switchTo(id) {
   $("#picker").hidden = true;
   if (edit) edit.active = edit.profiles[id] ? id : edit.active;
-  api("/api/profiles", "PUT", { ...state.doc, active: id }).catch((e) => toast(e.message));
+  return api("/api/profiles", "PUT", { ...state.doc, active: id }).then(() => true, (e) => toast(e.message));
+}
+// Tessera tenuta premuta: il profilo e, sul Mac, il suo programma davanti; se e' chiuso lo apre.
+async function switchAndOpen(id) {
+  const app = state.linked[id], { status, front, running } = state.apps, name = app && appName(app);
+  if (!await switchTo(id)) return;
+  if (!app) return toast("Questo profilo non ha un programma da aprire");
+  if (status === "offline") return toast("Mac non collegato");
+  if (front === app) return;
+  try { const r = await api("/api/app", "POST", { open: true }); toast(r.error || (running.includes(app) ? `Passo a ${name}` : `Apro ${name}…`)); }
+  catch (e) { toast(e.message); }
+}
+// Tocco breve e pressione lunga sulla stessa tessera. Scorrendo col dito non parte niente.
+function tapOrHold(button, tap, hold) {
+  let timer = null, from = null, held = false;
+  const stop = () => { clearTimeout(timer); timer = null; button.classList.remove("holding"); };
+  button.onpointerdown = (e) => {
+    stop(); held = false; from = [e.clientX, e.clientY];
+    if (e.button) return;
+    button.classList.add("holding");
+    timer = setTimeout(() => { stop(); held = true; hold(); }, 600);
+  };
+  button.onpointermove = (e) => { if (timer && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 10) stop(); };
+  button.onpointerup = button.onpointerleave = button.onpointercancel = stop;
+  button.oncontextmenu = button.ondragstart = (e) => e.preventDefault();
+  button.onclick = () => { if (!held) tap(); held = false; };
+  return button;
 }
 const profileIcon = (id, p = state.doc.profiles[id]) => p.icon || state.profile_icons[id] || p.name.trim().slice(0, 2).toUpperCase();
 let profileShown = "", dockShown = "", noticeShown = "";
@@ -199,8 +225,8 @@ function renderNew() {
     api("/api/newprofile", "POST", { id, never, model }).then(() => toast(never ? `Non lo chiederò più per ${name}` : `Profilo ${name} creato`), (e) => toast(e.message));
   };
   box.replaceChildren(el("div", { className: "box" },
-    el("p", { textContent: `Che tipo di programma è ${name}? I comandi comuni (apri, salva, copia, incolla, annulla…) ci sono sempre.` }),
-    el("div", { className: "models" }, ...Object.entries(state.models).map(([model, text]) =>
+    el("p", { textContent: state.unknown.ready ? `Per ${name} c'è già un profilo pronto.` : `Che tipo di programma è ${name}? I comandi comuni (apri, salva, copia, incolla, annulla…) ci sono sempre.` }),
+    el("div", { className: "models" }, ...Object.entries(state.unknown.ready ? { comuni: "Aggiungi il profilo" } : state.models).map(([model, text]) =>
       el("button", { className: "yes", textContent: text, onclick: reply(false, model) }))),
     el("div", { className: "row" },
       el("button", { textContent: "Non ora", onclick: () => { asking = ""; box.hidden = true; } }),
@@ -307,7 +333,8 @@ function fillPicker() {
     el("span", { className: "label", textContent: "Versione " + state.update.latest }), el("span", { className: "note", textContent: state.update.can ? "tocca per aggiornare" : "disponibile" })));
   const badge = (id) => state.computers && state.windows?.[id] ? el("span", { className: "note win-" + state.windows[id], textContent: WINDOWS[state.windows[id]] }) : "";
   picker.replaceChildren(...launch, ...pickerOrder.filter((id) => all[id]).map((id) => [id, all[id]]).map(([id, p]) => el("div", { className: "pick" },
-    el("button", { className: "key" + (onWindows() && state.windows?.[id] === "no" ? " off" : ""), onclick: () => switchTo(id) }, iconNode(profileIcon(id)), el("span", { className: "label", textContent: p.name }), badge(id)),
+    tapOrHold(el("button", { className: "key" + (onWindows() && state.windows?.[id] === "no" ? " off" : "") }, iconNode(profileIcon(id)), el("span", { className: "label", textContent: p.name }), badge(id)),
+      () => switchTo(id), () => switchAndOpen(id)),
     el("button", { className: "pin" + (dock.includes(id) ? " on" : ""), textContent: "📌", title: "Metti tra i primi", onclick: () => togglePin(id) }))),
   el("button", { className: "key", textContent: "✕ Chiudi", onclick: () => (picker.hidden = true) }));
 }
@@ -370,7 +397,7 @@ function renderConfig() {
     input(profile.name, (v) => { profile.name = v; dirty = true; }, { maxLength: 30 }),
     select({ "": "Nessun programma", ...state.app_names, ...(appOf(profile) ? { [appOf(profile)]: appName(appOf(profile)) } : {}) },
       appOf(profile), (v) => { profile.app = v; dirty = true; }),
-    select({ "": "➕ Profilo", vuoto: "Vuoto", ...state.models }, "", async (model) => {
+    select({ "": "➕ Profilo", vuoto: "Vuoto", ...state.models, ...Object.fromEntries(Object.entries(state.ready || {}).sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => [id, `Pronto: ${name}`])) }, "", async (model) => {
       try {
         const id = "p" + Date.now().toString(36), ready = model === "vuoto" ? null : (OFFLINE ? state.model_profiles : await api("/api/models"))?.[model];
         edit.profiles[id] = ready ? structuredClone(ready) : { name: "Nuovo profilo", keys: {} };
@@ -394,7 +421,7 @@ function renderConfig() {
   const level = state.windows?.[editProfile];
   const windows = level ? el("label", { textContent: `${WINDOWS[level]}. Su un PC Windows ${WINDOWS_TEXT[level]}${dirty ? " Si aggiorna quando salvi." : ""}` }) : "";
   const icon = iconPicker({ icon: profileIcon(editProfile, profile) }, ({ icon: v }) => { profile.icon = v; dirty = true; renderConfig(); }, "Icona del profilo ");
-  $("#config").replaceChildren(header, windows, icon, pageForm(profile, page), el("div", { className: "cols" }, grid, keyForm(page)), backupForm(), OFFLINE ? "" : updateForm(), OFFLINE ? "" : powerForm(), terminalForm(), OFFLINE ? "" : settingsForm());
+  $("#config").replaceChildren(header, windows, icon, pageForm(profile, page), el("div", { className: "cols" }, grid, keyForm(page)), backupForm(), OFFLINE ? "" : updateForm(), OFFLINE ? "" : systemForm(), powerForm(), terminalForm(), OFFLINE ? "" : settingsForm());
   if (OFFLINE) $("#config").prepend(syncForm());
 }
 function pageForm(profile, page) {
@@ -520,6 +547,40 @@ function showUpdate() {  // pallino su ☰ e avanzamento
   showUpdate.told = u?.message;
 }
 // Riavvio e spegnimento, solo sul Raspberry e sempre con una conferma.
+// Aggiornamenti di Raspberry Pi OS: lavora il Raspberry da solo, qui si avvia e si guarda a che punto e'.
+function systemForm() {
+  if (!state.can_power) return "";
+  const text = el("p", { className: "hint" }), row = el("div", { className: "row" }), box = el("div", {}, el("h3", { textContent: "Aggiornamento del sistema" }), text, row);
+  let asked = 0;
+  const start = async (action) => {
+    try { await api("/api/system", "POST", { action }); asked = Date.now(); setTimeout(look, 1500); show({ running: true, text: "Avviato…" }); }
+    catch (e) { toast(e.message); }
+  };
+  const reboot = async () => {
+    if (!confirm("Riavviare il Raspberry? Torna in uno o due minuti.")) return;
+    try { await api("/api/power", "POST", { action: "reboot" }); toast("Riavvio il Raspberry…"); } catch (e) { toast(e.message); }
+  };
+  const show = (s) => {
+    const day = s?.when ? new Date(s.when * 1000).toLocaleString("it-IT", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "";
+    text.textContent = !s ? "Da preparare una volta sola sul Raspberry, in ssh: software/sistema/installa.sh"
+      : s.running ? `⏳ ${s.text}. Puoi chiudere questa pagina: il Raspberry va avanti da solo.`
+      : s.text ? `${s.ok ? "" : "⚠️ "}${s.text}${s.security && s.action === "controlla" ? ` Di sicurezza: ${s.security}.` : ""} (${day})` : "Mai controllato.";
+    row.replaceChildren(...(!s || s.running ? [] : [el("button", { textContent: "Controlla ora", onclick: () => start("check") }),
+      s.count ? el("button", { className: "yes", textContent: `Installa ${s.count} aggiornamenti`, onclick: () => confirm("Aggiornare il sistema del Raspberry?\n\nDura da pochi minuti a mezz'ora. Non farlo durante una registrazione o una diretta, e non togliere la corrente.\n\nPrima salva una copia di profili e impostazioni.") && start("install") }) : "",
+      s.reboot ? el("button", { textContent: "↻ Riavvia per completare", onclick: reboot }) : ""].filter(Boolean)));
+  };
+  const look = async () => {
+    if (!box.isConnected) return;
+    let s;
+    try { s = (await api("/api/system")).system; } catch { return setTimeout(look, 4000); }  // la pulsantiera puo' riavviarsi
+    if (s && !s.running && s.when * 1000 < asked - 3000 && Date.now() - asked < 20000) return setTimeout(look, 1500);  // non ancora partito
+    show(s);
+    if (s?.running) setTimeout(look, 2000);
+  };
+  show(state.system);
+  setTimeout(look, 0);
+  return box;
+}
 function powerForm() {
   if (!state.can_power) return "";
   const button = (text, action, question, done) => el("button", { textContent: text, onclick: async () => {

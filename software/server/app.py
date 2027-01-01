@@ -19,6 +19,7 @@ from pathlib import Path
 from aiohttp import WSMsgType, web
 
 import gpio
+import sistema
 import terminal
 from device import Link
 from keymap import MEDIA, parse_shortcut, text_to_chords
@@ -27,7 +28,7 @@ try:
     import shell
 except ImportError:  # Windows: niente terminali Unix
     shell = None
-from store import BAR_SLOTS, MODELS, SCREEN_SLOTS, TEMPLATES, Store, model_profile, profile_app, save
+from store import BAR_SLOTS, MODELS, SCREEN_SLOTS, TEMPLATES, Store, model_profile, profile_app, ready_for, ready_profiles, save
 from updates import Updates
 
 WEB = Path(__file__).parent / "web"
@@ -41,7 +42,11 @@ PROFILE_ICONS = {  # una diversa per profilo; si cambia nel configuratore ("icon
     "photocraft": "immagine", "vlc": "riproduttore", "iina": "finestravideo", "spotify": "disco", "music": "musica", "photos": "foto",
     "zoom": "webcam", "meet": "persone", "streamyard": "regia", "finder": "cartella", "kodi": "telecomando", "firefox": "globo",
     "safari": "paginaweb", "chrome": "schede", "opera": "bussolaweb", "powerpoint": "presentazione", "keynote": "leggio", "word": "doctesto",
-    "excel": "tabella", "pages": "scrivipagina", "numbers": "barre"}
+    "excel": "tabella", "pages": "scrivipagina", "numbers": "barre",
+    "deckcraft": "torta", "wordcraft": "titolo", "gridcraft": "somma", "designcraft": "griglia", "figcraft": "forma", "filmcraft": "trim",
+    "effectcraft": "stella", "lightcraft": "lumsu", "anicraft": "pellicola", "soundcraft": "onda", "pdfcraft": "documento",
+    "texturecraft": "secchiello", "materialcraft": "render", "stencilcraft": "timbro", "mailcraft": "busta", "shapecraft": "solido",
+    "pcbcraft": "chip", "constructcraft": "squadra", "vorssaint": "chiaveinglese", "raycast": "razzo"}
 APP_ICONS = {  # programmi comuni senza un profilo pronto
     "com.apple.TextEdit": "righetesto", "com.apple.mail": "busta", "com.apple.iCal": "calendario", "com.apple.Notes": "appunto",
     "com.apple.reminders": "elenco", "com.apple.MobileSMS": "commento", "com.apple.Preview": "occhio", "com.apple.calculator": "calcolatrice",
@@ -620,13 +625,13 @@ class Deck:
                 "macro": self.macro, "icons": self.store.icons,
                 "tbar": self.tbar, "live": self.live, "apps": self.apps, "linked": self.linked(),
                 "in_browser": self.is_web() and self.apps["front"] in BROWSERS,
-                "unknown": self.unknown, "app_names": {**{app: self.store.doc["profiles"][pid]["name"] for pid, app in self.linked().items()}, **{t["app"]: t["name"] for t in TEMPLATES.values() if "app" in t}}, "profile_icons": {pid: icon for pid, p in self.store.doc["profiles"].items() if (icon := profile_icon(pid, p))}, "version": VERSION, "library": self.library,
+                "unknown": {**self.unknown, **({"ready": True} if ready_for(self.unknown.get("id")) else {})}, "app_names": {**{app: self.store.doc["profiles"][pid]["name"] for pid, app in self.linked().items()}, **{t["app"]: t["name"] for t in TEMPLATES.values() if "app" in t}}, "profile_icons": {pid: icon for pid, p in self.store.doc["profiles"].items() if (icon := profile_icon(pid, p))}, "version": VERSION, "library": self.library,
                 "settings": {k: cfg[k] for k in ("platform", "layout", "link", "bar", "bar_style", "hints", "updates", "terminal", "device_host", "obs_host", "obs_port", "obs_thumbs",
                                                  "pc_link", "pc_name", "pc_host", "pc_platform", "pc_layout")},
                 "entry": {k: self.entry[k] for k in ("code", "ip")} if self.asking_entry() else None,
-                "models": {k: name for k, (name, _) in MODELS.items()},
+                "models": {k: name for k, (name, _) in MODELS.items()}, "ready": {f"pronto-{pid}": t["name"] for pid, t in TEMPLATES.items() if not t.get("default", True)},
                 "windows": {pid: self.support(pid) for pid in self.store.doc["profiles"]} if cfg["platform"] == "mac" else {},
-                "can_power": can_power(), "bash": can_bash(self.store), "update": self.updates.state(can_update()), "computers": {"target": cfg["target"], "seen": self.seen} if cfg["pc_link"] else None}
+                "can_power": can_power(), "system": sistema.read() if can_power() else None, "bash": can_bash(self.store), "update": self.updates.state(can_update()), "computers": {"target": cfg["target"], "seen": self.seen} if cfg["pc_link"] else None}
 
     async def broadcast(self):
         for ws in list(self.clients):
@@ -1120,7 +1125,7 @@ async def new_profile(request):
 
 async def get_models(request):
     """I modelli completi, per creare un profilo dal configuratore."""
-    return web.json_response({k: model_profile("Nuovo profilo", "", k) for k in MODELS})
+    return web.json_response({**{k: model_profile("Nuovo profilo", "", k) for k in MODELS}, **ready_profiles()})
 
 
 # Comandi fissi: dal browser arriva solo il nome. In install.sh il permesso vale soltanto per questi tre.
@@ -1154,9 +1159,28 @@ async def power(request):
         raise ValueError("comando sconosciuto")
     if not can_power():
         raise ValueError("Si può fare solo sul Raspberry")
+    if sistema.busy():
+        raise ValueError("Il sistema si sta aggiornando: aspetta che finisca")
     print("Richiesto:", action)
     if await systemctl(*POWER[action]) > 0:  # negativo = fermato insieme alla pulsantiera: il riavvio e' partito
         raise ValueError("Il Raspberry non lo permette: esegui di nuovo install.sh")
+    return web.json_response({"ok": True})
+
+
+async def get_system(request):
+    return web.json_response({"system": sistema.read() if can_power() else None})
+
+
+async def system(request):
+    """Aggiornamenti di Raspberry Pi OS: {"action": "check" | "install"}. Lavora systemd, qui si avvia soltanto."""
+    action = (await request.json())["action"]
+    if not isinstance(action, str) or action not in sistema.UNITS:
+        raise ValueError("comando sconosciuto")
+    if not can_power() or sistema.read() is None:
+        raise ValueError("Da preparare una volta sola sul Raspberry: software/sistema/installa.sh")
+    print("Aggiornamento del sistema:", action, "da", request["client"], flush=True)
+    if await systemctl("start", sistema.UNITS[action]) > 0:
+        raise ValueError("Il Raspberry non lo permette: esegui di nuovo software/sistema/installa.sh")
     return web.json_response({"ok": True})
 
 
@@ -1292,7 +1316,7 @@ def make_app(data_dir):
                     web.get("/api/icon/{icon:[0-9a-f]{16}}.png", get_icon), web.get("/api/icons", get_icons), web.post("/api/icons", change_icons),
                     web.get("/api/export", export_profiles), web.post("/api/backups", load_backup),
                     web.post("/api/stream", answer_stream), web.post("/api/obs", obs_action),
-                    web.post("/api/page", go_page), web.post("/api/power", power), web.post("/api/terminal", use_terminal), web.get("/api/bash", use_shell), web.post("/api/update", update), web.post("/api/newprofile", new_profile), web.get("/api/models", get_models),
+                    web.post("/api/page", go_page), web.post("/api/power", power), web.get("/api/system", get_system), web.post("/api/system", system), web.post("/api/terminal", use_terminal), web.get("/api/bash", use_shell), web.post("/api/update", update), web.post("/api/newprofile", new_profile), web.get("/api/models", get_models),
                     web.get("/ws", websocket),
                     web.get("/", lambda r: web.FileResponse(WEB / "index.html")),
                     web.static("/static", WEB)])
